@@ -1,6 +1,6 @@
 /**
- * Cash top8 arm, one scan: NBA board → market-EV ≥ 3% → live reprice → fill remaining ET-day
- * top-8 slots → admin-only post. No member push; no LLM review (the edge is the price).
+ * Cash arm, one scan: NBA board → market-EV ≥ 3% → live reprice → fill remaining slate room
+ * (≤2 props/game, day budget = games × 2) → admin-only post. No member push; no LLM review.
  */
 
 import { alternateBooks } from '@/lib/aiPicks/books';
@@ -14,6 +14,8 @@ import { AI_CASH_POLICY, AI_CASH_TRACK, trackWatchKey, type AiPicksParams } from
 import { claimTrackWatch, insertPick, listTrackPicksPostedSince, listTrackWatchRows, releaseWatch, type TrackWatchMeta } from '@/lib/aiPicks/server';
 import {
   cashCandidate,
+  cashDayLimit,
+  cashDayRoom,
   cashEligible,
   cashMarketEv,
   cashProposal,
@@ -197,7 +199,7 @@ export async function runCashArm(input: {
     board: 0,
     eligible: 0,
     dayCount: 0,
-    dayRoom: CASH_LIMITS.perDay,
+    dayRoom: 0,
     proposals: [],
     posted: [],
     skipped: [],
@@ -222,9 +224,12 @@ export async function runCashArm(input: {
     return summary;
   }
   summary.dayCount = state.dayCount;
-  summary.dayRoom = Math.max(0, CASH_LIMITS.perDay - state.dayCount);
+  const dayLimit = cashDayLimit(eligible, state, nowMs);
+  summary.dayRoom = cashDayRoom(eligible, state, nowMs);
   if (!summary.dayRoom) {
-    summary.skipped.push(`Cash day full (${CASH_LIMITS.perDay} already posted ${state.dayKey})`);
+    summary.skipped.push(
+      `Cash slate full (${state.dayCount}/${dayLimit} = games×${CASH_LIMITS.perGame} on ${state.dayKey})`
+    );
     return summary;
   }
 

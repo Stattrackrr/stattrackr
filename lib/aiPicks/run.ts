@@ -115,7 +115,7 @@ export type AiPicksRunSummary = {
   paused: boolean;
   skipped: string[];
   review: { model: string | null; tokensIn: number; tokensOut: number; error: string | null } | null;
-  /** Admin-only cash top8 arm (market EV ≥ 3%, 8/ET day); failures stay here, not in `errors`. */
+  /** Admin-only cash arm (market EV ≥ 3%, ≤2/game, slate-sized day); failures stay here, not in `errors`. */
   cash?: CashRunSummary;
   /** Seconds spent in each step, to spot a slow source. */
   timings?: Record<string, number>;
@@ -563,7 +563,7 @@ export async function runAiPicks(nowMs = Date.now(), fixedParams?: AiPicksParams
       }
     }
 
-    // Admin-only cash top8 arm: market EV shopping, max 8/ET day. Never alerts members; errors stay local.
+    // Admin-only cash arm: market EV shopping, ≤2/game, slate-sized day. Never alerts members; errors stay local.
     if (!settings.paused && Date.now() - startedAt <= REVIEW_CUTOFF_MS) {
       try {
         const stale = nbaStaleness(scan, nowMs);

@@ -73,7 +73,7 @@ export const AI_PUNTER_POLICY = 'nba-punter-v1';
 export const AI_PUNTER_LABEL = 'Punter · retired';
 
 /**
- * Admin-only cash arm (lib/aiPicks/cash): NBA props at market EV ≥ 3%, top 8 by EV per US-East day.
+ * Admin-only cash arm (lib/aiPicks/cash): NBA props at market EV ≥ 3%, ≤2/game by EV (slate-sized day budget).
  * Backtested on logged Arm A shadow bets. Readable by admin only (migrations/ai_picks_track.sql);
  * never counts in the live record, caps, learning or member alerts. New rules ⇒ new track id.
  */

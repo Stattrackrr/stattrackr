@@ -1,6 +1,7 @@
 /**
- * Cash top8 arm: market-EV shopping on NBA player props, capped at 8 posts per US-East day.
- * Mirrors the profit-mine winner (Arm A EV ≥ 3%, top 8/day). Pure; fixed for cash-v1.
+ * Cash arm: market-EV shopping on NBA player props.
+ * Day budget scales with the slate: at most 2 posts per game (not forced), ranked by EV.
+ * Absolute max 2/game; empty games stay empty if nothing clears EV ≥ 3%.
  */
 
 import { bettableQuote, distinctPrices, legCandidateKey, type AiCandidate, type CandidateQuote } from '@/lib/aiPicks/candidates/types';
@@ -20,11 +21,7 @@ export const CASH_LIMITS = {
   /** Soft-quote ceiling: beyond this is usually a feed error (Arm D). */
   maxMarketEv: 0.2,
   windowMs: POST_HORIZON_MS,
-  /** Profit-mine sweet spot. */
-  perDay: 8,
-  /** One scan should not dump the whole day if the board is wide. */
-  perRun: 8,
-  /** Keep a slate from stacking one game. */
+  /** Absolute max props per game — never forced; only taken if they clear EV. */
   perGame: 2,
   units: 1,
 } as const;
@@ -126,10 +123,27 @@ export function cashOrder(a: AiCandidate, b: AiCandidate): number {
 }
 
 /**
- * Fill remaining day slots with the fattest EV lines: one player once, ≤2 props/game, ≤8/ET day.
+ * Day budget = (tonight's slate games ∪ games already posted today) × max 2/game.
+ * Not a fill target — only posts that clear EV make it in.
+ */
+export function cashDayLimit(cands: AiCandidate[], state: CashState, nowMs: number): number {
+  const games = new Set<string>(Object.keys(state.propsByGame));
+  for (const c of cands) {
+    if (!cashEligible(c, nowMs).ok) continue;
+    games.add(gameIdentity(c));
+  }
+  return games.size * CASH_LIMITS.perGame;
+}
+
+export function cashDayRoom(cands: AiCandidate[], state: CashState, nowMs: number): number {
+  return Math.max(0, cashDayLimit(cands, state, nowMs) - state.dayCount);
+}
+
+/**
+ * Fill remaining slate room with the fattest EV lines: one player once, ≤2 props/game (not forced).
  */
 export function chooseCash(cands: AiCandidate[], state: CashState, nowMs: number, closed: ReadonlySet<string> = new Set()): AiCandidate[] {
-  const room = Math.max(0, CASH_LIMITS.perDay - state.dayCount);
+  const room = cashDayRoom(cands, state, nowMs);
   if (!room) return [];
   const ranked = cands
     .filter((c) => cashEligible(c, nowMs).ok)
@@ -139,7 +153,7 @@ export function chooseCash(cands: AiCandidate[], state: CashState, nowMs: number
   const takenByGame: Record<string, number> = {};
   const takenPlayers = new Set<string>();
   for (const c of ranked) {
-    if (out.length >= Math.min(room, CASH_LIMITS.perRun)) break;
+    if (out.length >= room) break;
     const game = gameIdentity(c);
     const player = (c.player ?? '').toLowerCase();
     if (player && (state.players.has(player) || takenPlayers.has(player))) continue;
@@ -164,11 +178,11 @@ export function cashProposal(c: AiCandidate): Proposal {
     book: c.bestBook,
     prob: c.prob,
     ev: c.ev,
-    reason: `Cash top8: market EV ${evPct}% at ${c.bestBook}`,
+    reason: `Cash slate: market EV ${evPct}% at ${c.bestBook}`,
   };
 }
 
 export function cashWriteUp(c: AiCandidate): string {
   const evPct = ((cashMarketEv(c) ?? c.ev) * 100).toFixed(1);
-  return `Cash top8 (nba-cash-v1): ${c.player} ${c.side} ${c.line} ${c.market} at $${c.bestPrice.toFixed(2)} (${c.bestBook}). Market EV ${evPct}% vs consensus fair — daily top-8 by EV.`;
+  return `Cash (nba-cash-v1): ${c.player} ${c.side} ${c.line} ${c.market} at $${c.bestPrice.toFixed(2)} (${c.bestBook}). Market EV ${evPct}% vs consensus fair — ≤2 props/game by EV, slate-sized day budget.`;
 }

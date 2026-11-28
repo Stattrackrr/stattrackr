@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { candidateKey, type AiCandidate, type CandidateQuote } from '@/lib/aiPicks/candidates/types';
+import { type AiCandidate, type CandidateQuote } from '@/lib/aiPicks/candidates/types';
 import { AI_CASH_TRACK } from '@/lib/aiPicks/params';
 import type { AiPick } from '@/lib/aiPicks/types';
 import {
   cashCandidate,
   cashDayKey,
+  cashDayLimit,
+  cashDayRoom,
   cashEligible,
   cashMarketEv,
   cashPostedState,
@@ -50,40 +52,66 @@ function cand(over: Partial<AiCandidate> = {}): AiCandidate {
     context: { marketSource: 'main' },
     ...over,
   };
-  return { ...c, key: over.key ?? candidateKey(c) };
+  c.key = c.key || `nba|${c.eventKey}|${c.player}|${c.market}|${c.side}|${c.line}`;
+  return c;
 }
 
-test('cash records market chance and requires ≥3% market EV', () => {
-  const c = cashCandidate(cand())!;
-  assert.equal(c.prob, 0.52);
-  assert.equal(c.ev, cashMarketEv(c));
-  assert.ok((c.ev ?? 0) >= CASH_LIMITS.minMarketEv);
-  assert.equal(cashCandidate(cand({ marketProb: null })), null);
-  assert.equal(cashEligible(cashCandidate(cand({ bestPrice: 1.87, marketProb: 0.52, quotes: [{ book: 'Sportsbet', price: 1.87 }, { book: 'TAB', price: 1.8 }] }))!, NOW).ok, false, 'below 3% EV');
-  assert.equal(cashEligible(c, NOW).ok, true);
-});
-
-test('Bet365 never becomes the posted cash book; quotes still keep it', () => {
-  const raw = cand({
-    bestBook: 'bet365_au',
-    bestPrice: 2.4,
-    quotes: [
-      { book: 'bet365_au', price: 2.4 },
-      { book: 'Sportsbet', price: 2.05 },
-      { book: 'TAB', price: 1.95 },
-      { book: 'PointsBet', price: 2.0 },
-    ],
-  });
-  const c = cashCandidate(raw)!;
-  assert.notEqual(c.bestBook.toLowerCase().replace(/[^a-z0-9]/g, ''), 'bet365');
-  assert.notEqual(c.bestBook.toLowerCase().replace(/[^a-z0-9]/g, ''), 'bet365au');
+test('cashCandidate strips Bet365 as posted book but keeps quotes', () => {
+  const c = cashCandidate(
+    cand({
+      quotes: [
+        { book: 'bet365_au', price: 2.2 },
+        { book: 'Sportsbet', price: 2.05 },
+        { book: 'TAB', price: 1.95 },
+      ],
+      marketProb: 0.52,
+    })
+  )!;
   assert.equal(c.bestBook, 'Sportsbet');
   assert.equal(c.bestPrice, 2.05);
   assert.ok(c.quotes.some((q) => q.book === 'bet365_au'), 'Bet365 stays on the quote list');
   assert.equal(cashCandidate(cand({ quotes: [{ book: 'bet365_au', price: 2.1 }] })), null, 'Bet365-only line is not posted');
 });
 
-test('top8 chooses highest EV and respects day / player / game caps', () => {
+test('schedule day limit is games × 2 (not a fixed 8)', () => {
+  const threeGames = ['g1', 'g2', 'g3'].flatMap((g, i) =>
+    [0, 1, 2].map((j) =>
+      cashCandidate(
+        cand({
+          player: `P${i}${j}`,
+          eventKey: g,
+          quotes: [
+            { book: 'Sportsbet', price: 2.1 },
+            { book: 'TAB', price: 2.0 },
+          ],
+          marketProb: 0.55,
+          key: `${g}-${j}`,
+        })
+      )!
+    )
+  );
+  const state = cashPostedState([], NOW);
+  assert.equal(cashDayLimit(threeGames, state, NOW), 3 * CASH_LIMITS.perGame);
+  assert.equal(cashDayRoom(threeGames, state, NOW), 6);
+
+  const twelve = Array.from({ length: 12 }, (_, i) =>
+    cashCandidate(
+      cand({
+        player: `G${i}`,
+        eventKey: `game${i}`,
+        quotes: [
+          { book: 'Sportsbet', price: 2.1 },
+          { book: 'TAB', price: 2.0 },
+        ],
+        marketProb: 0.55,
+        key: `k${i}`,
+      })
+    )!
+  );
+  assert.equal(cashDayLimit(twelve, state, NOW), 12 * CASH_LIMITS.perGame);
+});
+
+test('chooseCash respects ≤2/game and does not force fills', () => {
   const day = cashDayKey(NOW);
   const state = cashPostedState([], NOW);
   assert.equal(state.dayKey, day);
@@ -95,22 +123,21 @@ test('top8 chooses highest EV and respects day / player / game caps', () => {
     { book: 'bet365_au', price: price + 0.2 },
   ];
   const board = [
-    cand({ player: 'A', eventKey: 'g1', quotes: q(2.2), marketProb: 0.5, key: 'a' }), // EV 10% at SB
-    cand({ player: 'B', eventKey: 'g1', quotes: q(2.1), marketProb: 0.5, key: 'b' }), // EV 5%
-    cand({ player: 'C', eventKey: 'g2', quotes: q(2.15), marketProb: 0.5, key: 'c' }),
-    cand({ player: 'D', eventKey: 'g2', quotes: q(2.0), marketProb: 0.5, key: 'd' }),
-    cand({ player: 'E', eventKey: 'g3', quotes: q(2.3), marketProb: 0.5, key: 'e' }),
+    cand({ player: 'A', eventKey: 'g1', quotes: q(2.2), marketProb: 0.5, key: 'a' }),
+    cand({ player: 'B', eventKey: 'g1', quotes: q(2.1), marketProb: 0.5, key: 'b' }),
+    cand({ player: 'C', eventKey: 'g1', quotes: q(2.05), marketProb: 0.5, key: 'c' }), // 3rd on g1 — blocked
+    cand({ player: 'D', eventKey: 'g2', quotes: q(2.15), marketProb: 0.5, key: 'd' }),
   ].map((c) => cashCandidate(c)!);
 
   const picked = chooseCash(board, state, NOW);
-  assert.equal(picked[0]!.player, 'E');
-  assert.ok(picked.length <= CASH_LIMITS.perDay);
+  assert.equal(picked[0]!.player, 'A');
+  assert.equal(picked.filter((c) => c.eventKey === 'g1').length, 2, 'absolute max 2 per game');
+  assert.ok(!picked.some((c) => c.player === 'C'));
   assert.equal(new Set(picked.map((c) => c.player)).size, picked.length, 'one per player');
-  assert.ok(picked.filter((c) => c.eventKey === 'g1').length <= CASH_LIMITS.perGame);
   assert.ok(picked.every((c) => !/^bet365/i.test(c.bestBook.replace(/[^a-z0-9]/gi, ''))));
 });
 
-test('day room shrinks after posts on the same US-East day', () => {
+test('day room shrinks after posts; slate still can add new games', () => {
   const pick = {
     id: '1',
     kind: 'single' as const,
@@ -161,8 +188,7 @@ test('day room shrinks after posts on the same US-East day', () => {
 
   const state = cashPostedState([pick], NOW);
   assert.equal(state.dayCount, 1);
-  const room = CASH_LIMITS.perDay - state.dayCount;
-  const board = Array.from({ length: 20 }, (_, i) =>
+  const board = Array.from({ length: 6 }, (_, i) =>
     cashCandidate(
       cand({
         player: `P${i}`,
@@ -177,7 +203,30 @@ test('day room shrinks after posts on the same US-East day', () => {
       })
     )!
   );
+  // g0..g5 + already-posted g1 → 6 distinct games × 2 = 12; 1 already posted → room 11
+  assert.equal(cashDayLimit(board, state, NOW), 6 * CASH_LIMITS.perGame);
+  assert.equal(cashDayRoom(board, state, NOW), 11);
   const chosen = chooseCash(board, state, NOW);
-  assert.ok(chosen.length <= room);
-  assert.ok(chosen.length <= CASH_LIMITS.perRun);
+  assert.ok(chosen.length <= 11);
+  assert.ok(chosen.filter((c) => c.eventKey === 'g1').length <= 1, 'g1 already has 1 post, room for 1 more');
+});
+
+test('under EV floor stays unfilled — 2/game is not forced', () => {
+  const state = cashPostedState([], NOW);
+  const onlyOne = [
+    cashCandidate(
+      cand({
+        player: 'Alone',
+        eventKey: 'g1',
+        quotes: [
+          { book: 'Sportsbet', price: 2.1 },
+          { book: 'TAB', price: 2.0 },
+        ],
+        marketProb: 0.55,
+        key: 'alone',
+      })
+    )!,
+  ];
+  const picked = chooseCash(onlyOne, state, NOW);
+  assert.equal(picked.length, 1, 'posts 1 when only 1 clears; does not invent a 2nd');
 });

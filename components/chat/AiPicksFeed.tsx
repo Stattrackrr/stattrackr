@@ -960,7 +960,7 @@ export function AiPicksFeed() {
           <p className="mt-2 max-w-sm text-sm text-gray-500 dark:text-gray-400">
             {picks.length === 0
               ? showCash
-                ? 'No cash top8 picks yet. It posts the best NBA soft-price props (market EV ≥ 3%), up to 8 per US-East day. Only you can see them.'
+                ? 'No cash picks yet. It posts the best NBA soft-price props (market EV ≥ 3%), at most 2 per game — day size follows the slate. Only you can see them.'
                 : "No picks yet. Stattrackr AI watches NBL, NBA and tennis lines through the day and only posts when it finds a play worth taking."
               : tab === 'pending'
                 ? 'No pending picks right now. New plays show up here as soon as they are posted.'
