@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
 
+  const cronSecret = (process.env.CRON_SECRET ?? '').replace(/\r\n|\r|\n/g, '').trim();
+
   try {
     console.log('[DVP Cache Refresh] Starting refresh for all teams and positions...');
     const startTime = Date.now();
