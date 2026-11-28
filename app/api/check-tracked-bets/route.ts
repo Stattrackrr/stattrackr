@@ -39,22 +39,11 @@ export async function GET(request: Request) {
     let isAuthorized = false;
     let isCron = false;
     
-    // Check if this is a cron request (Vercel cron or manual with secret)
-    const url = new URL(request.url);
-    const querySecret = url.searchParams.get('secret');
-    const cronSecret = process.env.CRON_SECRET;
-    
-    // Check for cron secret in query parameter
-    if (querySecret && cronSecret && querySecret === cronSecret) {
+    // Cron auth (Bearer / X-Cron-Secret / ?secret=) — timing-safe via authorizeCronRequest
+    const authResult = authorizeCronRequest(request);
+    if (authResult.authorized) {
       isAuthorized = true;
       isCron = true;
-    } else {
-      // Check for cron authorization (Vercel cron or header-based)
-      const authResult = authorizeCronRequest(request);
-      if (authResult.authorized) {
-        isAuthorized = true;
-        isCron = true;
-      }
     }
     
     // If not a cron request, try to authenticate user
@@ -62,13 +51,15 @@ export async function GET(request: Request) {
     if (!isAuthorized) {
       try {
         const supabase = await createClient();
-        const { data: { session }, error } = await supabase.auth.getSession();
-        
-        if (session && session.user && !error) {
-          // User is authenticated via cookies
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser();
+
+        if (user && !error) {
           isAuthorized = true;
-          userId = session.user.id;
-          console.log('[check-tracked-bets] ✅ User authenticated via session');
+          userId = user.id;
+          console.log('[check-tracked-bets] ✅ User authenticated via getUser');
         }
       } catch (error: any) {
         // Auth check failed - do not authorize

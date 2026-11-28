@@ -31,21 +31,22 @@ export async function GET(request: NextRequest) {
     }
 
     const supabase = await createClient();
-    
-    // Get authenticated session first
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    console.log('Portal - Session check:', { 
-      hasSession: !!session, 
-      userId: session?.user?.id,
-      sessionError 
+
+    // getUser() validates the JWT with Supabase — never trust getSession() alone.
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+    console.log('Portal - User check:', {
+      hasUser: !!user,
+      userId: user?.id,
+      userError,
     });
-    
-    if (sessionError || !session) {
-      console.log('Portal - No session, redirecting to login');
+
+    if (userError || !user) {
+      console.log('Portal - No user, redirecting to login');
       return NextResponse.redirect(new URL('/login?redirect=/subscription', request.url));
     }
-    
-    const user = session.user;
     console.log('Portal - User found:', user.id);
 
     // Get Stripe customer ID and status from profile

@@ -1,8 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 
+/** Journal routes: only a verified JWT user (never an unverified cookie session). */
 export async function getJournalRouteUser(req: Request) {
   const supabase = await createClient();
-  let user: { id: string } | null = null;
 
   const authHeader = req.headers.get('Authorization');
   if (authHeader?.startsWith('Bearer ')) {
@@ -11,20 +11,14 @@ export async function getJournalRouteUser(req: Request) {
       data: { user: tokenUser },
       error: tokenError,
     } = await supabase.auth.getUser(token);
-    if (!tokenError && tokenUser) {
-      user = tokenUser;
-    }
+    if (!tokenError && tokenUser) return tokenUser;
   }
 
-  if (!user) {
-    const {
-      data: { session },
-      error: sessionError,
-    } = await supabase.auth.getSession();
-    if (!sessionError && session?.user) {
-      user = session.user;
-    }
-  }
-
-  return user;
+  // Cookie path: still validate with Auth server (getUser), not getSession().
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+  if (!error && user) return user;
+  return null;
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { authorizeCronRequest } from "@/lib/cronAuth";
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -9,15 +10,10 @@ export const runtime = 'nodejs';
  * Fetches all team stats and rankings to warm the cache
  */
 export async function GET(request: NextRequest) {
+  const auth = authorizeCronRequest(request);
+  if (!auth.authorized) return auth.response;
+
   try {
-    const authHeader = request.headers.get('authorization');
-    const cronSecret = process.env.CRON_SECRET;
-    const isLocal = process.env.NODE_ENV === 'development';
-
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}` && !isLocal) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     console.log('[Defensive Stats Cache Refresh] Starting refresh for all teams...');
     const startTime = Date.now();
 

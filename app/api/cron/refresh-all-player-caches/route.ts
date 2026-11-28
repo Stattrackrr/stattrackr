@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { authorizeCronRequest } from '@/lib/cronAuth';
 import { currentNbaSeason } from '@/lib/nbaUtils';
 
 export const runtime = 'nodejs';
@@ -134,15 +135,8 @@ export async function GET(request: NextRequest) {
   
   console.log(`[Refresh All Player Caches] 🕐 Started at ${timestamp}`);
 
-  // Authorization check
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-  const isLocal = process.env.NODE_ENV === 'development';
-
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}` && !isLocal) {
-    console.log(`[Refresh All Player Caches] ❌ Unauthorized`);
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = authorizeCronRequest(request);
+  if (!auth.authorized) return auth.response;
 
   try {
     const season = currentNbaSeason();

@@ -6,6 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { authorizeCronRequest } from "@/lib/cronAuth";
 import { fetchBettingProsData } from "@/lib/bettingpros-dvp";
 import { NBA_TEAMS } from "@/lib/nbaAbbr";
 import cache from "@/lib/cache";
@@ -19,19 +20,10 @@ const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C', 'ALL'] as const;
 const METRICS = ['pts', 'reb', 'ast', 'fg3m', 'fg_pct', 'stl', 'blk', 'to'] as const;
 
 export async function GET(request: NextRequest) {
-  try {
-    // Verify cron secret if provided (skip in development for local testing)
-    const authHeader = request.headers.get('authorization');
-    const cronSecret = process.env.CRON_SECRET;
-    const isDevelopment = process.env.NODE_ENV === 'development';
-    
-    if (cronSecret && !isDevelopment && authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+  const auth = authorizeCronRequest(request);
+  if (!auth.authorized) return auth.response;
 
+  try {
     console.log('[DVP Cache Refresh] Starting refresh for all teams and positions...');
     const startTime = Date.now();
 

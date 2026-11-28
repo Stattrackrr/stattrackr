@@ -29,7 +29,8 @@ async function bearerUser(request: Request): Promise<{ id: string; email: string
 
 /** Pro subscribers (or Tools/site admin) may use Tools APIs. */
 export async function allowToolsAccess(request: Request): Promise<boolean> {
-  if (process.env.TOOLS_DEV_OPEN === '1') return true;
+  // Never open Tools in production — even if someone sets TOOLS_DEV_OPEN by mistake.
+  if (process.env.TOOLS_DEV_OPEN === '1' && process.env.NODE_ENV !== 'production') return true;
 
   const admin = await authorizeAdminRequest(request);
   if (admin.authorized) return true;

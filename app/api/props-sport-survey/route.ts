@@ -72,14 +72,17 @@ async function getAuthenticatedSurveyUser(request: NextRequest): Promise<{ userI
   }
 
   const supabase = await createClient();
-  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError || !session?.user) {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError || !user) {
     return null;
   }
 
   return {
-    userId: session.user.id,
-    userEmail: session.user.email ?? null,
+    userId: user.id,
+    userEmail: user.email ?? null,
   };
 }
 

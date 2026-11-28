@@ -20,11 +20,14 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: Request) {
   try {
-    // Check authentication
+    // Check authentication (JWT validated via getUser)
     const supabase = await createClient();
-    const { data: { session }, error: authError } = await supabase.auth.getSession();
-    
-    if (!session || authError) {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (!user || authError) {
       return NextResponse.json(
         { error: 'Unauthorized - Must be authenticated' },
         { status: 401 }
@@ -68,7 +71,7 @@ export async function GET(request: Request) {
       .eq('sport', 'NBA')
       .in('result', ['win', 'loss'])
       .eq('status', 'completed')
-      .eq('user_id', session.user.id); // Only reset user's own bets
+      .eq('user_id', user.id); // Only reset user's own bets
 
     // Filter by date
     if (endDate) {
@@ -119,7 +122,7 @@ export async function GET(request: Request) {
         actual_value: null,
       })
       .in('id', betIds)
-      .eq('user_id', session.user.id); // Ensure we only update user's own bets
+      .eq('user_id', user.id); // Ensure we only update user's own bets
 
     if (updateError) {
       console.error('[reset-bets] Error resetting bets:', updateError);

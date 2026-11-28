@@ -318,21 +318,11 @@ export async function GET(request: Request) {
   if (!bypassAuth) {
     let isAuthorized = false;
 
-    const url = new URL(request.url);
-    const querySecret = url.searchParams.get('secret');
-    const cronSecret = process.env.CRON_SECRET;
-
-    // Query secret auth (manual)
-    if (querySecret && cronSecret && querySecret === cronSecret) {
+    // Cron auth (Bearer / X-Cron-Secret / ?secret=) — timing-safe via authorizeCronRequest
+    const authResult = authorizeCronRequest(request);
+    if (authResult.authorized) {
       isAuthorized = true;
       isCron = true;
-    } else {
-      // Header-based cron auth (Vercel cron / bearer)
-      const authResult = authorizeCronRequest(request);
-      if (authResult.authorized) {
-        isAuthorized = true;
-        isCron = true;
-      }
     }
 
     // If not cron, fall back to user session auth
@@ -340,13 +330,13 @@ export async function GET(request: Request) {
       try {
         const supabase = await createClient();
         const {
-          data: { session },
+          data: { user },
           error,
-        } = await supabase.auth.getSession();
+        } = await supabase.auth.getUser();
 
-        if (session?.user && !error) {
+        if (user && !error) {
           isAuthorized = true;
-          userId = session.user.id;
+          userId = user.id;
         }
       } catch (e: any) {
         console.error('[check-journal-bets] Auth check failed:', e?.message);

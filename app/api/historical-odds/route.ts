@@ -114,8 +114,11 @@ export async function POST(request: NextRequest) {
       // If admin auth failed, try user session
       try {
         const supabase = await createClient();
-        const { data: { session }, error } = await supabase.auth.getSession();
-        if (!session || error) {
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser();
+        if (!user || error) {
           return authResult.response; // Return admin auth error
         }
       } catch {
