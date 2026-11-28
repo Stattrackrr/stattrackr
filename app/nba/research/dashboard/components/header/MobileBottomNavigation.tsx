@@ -114,9 +114,8 @@ export function MobileBottomNavigation({
     if (typeof window === 'undefined') return;
     let frame = 0;
     const retryTimers: ReturnType<typeof setTimeout>[] = [];
-    // Closed-keyboard visual height only — never seed from innerHeight. After a long
-    // background, iOS often leaves innerHeight >> visualViewport.height (browser chrome),
-    // which used to look like a soft keyboard and hide this bar permanently.
+    // Closed-keyboard visual height. Remeasured on route/resume — never locked forever to a
+    // first paint. Never seed from innerHeight (stale after background / CSR).
     let baselineHeight = window.visualViewport?.height ?? window.innerHeight;
 
     const clearKeyboardHide = (bar: HTMLDivElement) => {
@@ -126,15 +125,6 @@ export function MobileBottomNavigation({
       bar.removeAttribute('aria-hidden');
     };
 
-    /** Drop to the CSS default bottom — used when iOS resume metrics are nonsense. */
-    const resetBarToBottom = (bar: HTMLDivElement) => {
-      clearKeyboardHide(bar);
-      bar.style.position = 'fixed';
-      bar.style.top = 'auto';
-      bar.style.bottom = `${NAV_VIEWPORT_GAP_PX}px`;
-      bar.style.transform = 'translateZ(0)';
-    };
-
     const isTextFieldFocused = () => {
       const active = document.activeElement as HTMLElement | null;
       if (!active) return false;
@@ -142,6 +132,11 @@ export function MobileBottomNavigation({
       return tag === 'INPUT' || tag === 'TEXTAREA' || active.isContentEditable;
     };
 
+    /**
+     * Remeasure every time from visualViewport — do not keep a sticky `bottom` derived from
+     * innerHeight (that is what left the bar mid-screen after Props↔Tools / app resume).
+     * Place with `top` at the visual bottom so URL-bar and CSR layout changes track live.
+     */
     const pinToVisualViewport = () => {
       const bar = barRef.current;
       if (!bar) return;
@@ -155,14 +150,14 @@ export function MobileBottomNavigation({
         return;
       }
       const vv = window.visualViewport;
-      const layoutH = window.innerHeight;
-      const visualH = vv?.height ?? layoutH;
-      // Soft keyboard shrinks the visual viewport. Require a focused text field too —
-      // resume/chrome gaps alone must not hide the nav.
+      const visualH = vv?.height ?? window.innerHeight;
+      const offsetTop = vv?.offsetTop ?? 0;
+      // Soft keyboard: shrink + focused field. Chrome-only gaps must not hide the nav.
       const shrink = baselineHeight - visualH > 140;
       const keyboardOpen = shrink && isTextFieldFocused();
       if (!keyboardOpen) {
-        baselineHeight = Math.max(baselineHeight, visualH);
+        // Remeasure closed height every pin — don't only grow a stale baseline.
+        baselineHeight = visualH;
       }
       if (keyboardOpen) {
         bar.style.top = 'auto';
@@ -175,14 +170,11 @@ export function MobileBottomNavigation({
         return;
       }
       clearKeyboardHide(bar);
-      // How far the visual viewport bottom sits above the layout viewport bottom.
-      // URL-bar chrome is usually <~100px. After a long background iOS often leaves
-      // innerHeight >> visualViewport, which used to set bottom:200+ and stick the bar mid-screen.
-      let inset = vv ? Math.max(0, Math.round(layoutH - (vv.offsetTop + vv.height))) : 0;
-      if (inset > 100) inset = 0;
+      const barH = bar.offsetHeight || 56;
+      const top = Math.round(offsetTop + visualH - barH - NAV_VIEWPORT_GAP_PX);
       bar.style.position = 'fixed';
-      bar.style.top = 'auto';
-      bar.style.bottom = `${inset + NAV_VIEWPORT_GAP_PX}px`;
+      bar.style.bottom = 'auto';
+      bar.style.top = `${Math.max(0, top)}px`;
       bar.style.transform = 'translateZ(0)';
     };
 
@@ -217,10 +209,15 @@ export function MobileBottomNavigation({
       });
     };
 
+    /** Route change, app resume, rotate — wipe any stuck inset and remeasure from live vv. */
     const onReturn = () => {
       baselineHeight = window.visualViewport?.height ?? window.innerHeight;
-      // Clear any mid-screen bottom inset before re-measuring — resume metrics lie for a beat.
-      if (barRef.current) resetBarToBottom(barRef.current);
+      const bar = barRef.current;
+      if (bar) {
+        clearKeyboardHide(bar);
+        bar.style.bottom = 'auto';
+        bar.style.top = '';
+      }
       schedulePin(true);
     };
     const onViewportChange = () => schedulePin(false);
@@ -249,8 +246,8 @@ export function MobileBottomNavigation({
       retryTimers.push(setTimeout(pinToVisualViewport, 280));
     };
 
-    // Hard pin on mount / route change / portal attach — covers Tools↔Props CSR.
-    schedulePin(true);
+    // Same hard remeasure on Props↔Tools CSR as on app resume (not a sticky first-paint bottom).
+    onReturn();
     document.addEventListener('visibilitychange', onVisible);
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
