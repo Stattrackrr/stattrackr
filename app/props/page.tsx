@@ -1705,6 +1705,7 @@ function readDashboardGamesFromSessionCache(): Game[] | null {
   return null;
 }
 const BATCH_DELAY_MS = 500;
+/** While the props tab stays open, poll this often; refresh only if board data is older than CACHE_TTL_MS. */
 const ODDS_CHECK_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
 const INITIAL_ODDS_CHECK_DELAY_MS = 30 * 1000; // 30 seconds
 const NOTIFICATION_STORAGE_KEY = 'stattrackr-notifications';
@@ -3085,6 +3086,12 @@ export default function NBALandingPage() {
   const combinedPartialTennisRefetchAttemptedRef = useRef(false);
   const combinedFetchInFlightRef = useRef(false);
   const combinedLoadPromiseRef = useRef<Promise<void> | null>(null);
+  /** Force next combined/NBA fetch to bypass warm early-exits (visibility / long-open auto-refresh). */
+  const forcePropsBoardRefreshRef = useRef(false);
+  /** Bumps the combined-mode fetch effect when auto-refresh needs a new load. */
+  const [propsBoardRefreshKey, setPropsBoardRefreshKey] = useState(0);
+  /** Last time list data was applied — gates auto-refresh to CACHE_TTL_MS. */
+  const lastPropsBoardFetchAtRef = useRef(Date.now());
   /** Skip AFL/tennis list fetch after instant session-cache restore (persists through Strict Mode re-runs). */
   const secondarySkipFetchSportRef = useRef<SecondaryPropsSport | null>(null);
   /** Set when applySportMode hydrates secondary rows — fetch effect must not undo it. */
@@ -3106,6 +3113,7 @@ export default function NBALandingPage() {
   const setSecondaryPropsFetchComplete = useCallback((complete: boolean) => {
     aflPropsFetchCompleteRef.current = complete;
     setAflPropsFetchComplete(complete);
+    if (complete) lastPropsBoardFetchAtRef.current = Date.now();
   }, []);
   const [aflPropsRetryKey, setAflPropsRetryKey] = useState(0); // increment to refetch (e.g. after empty or user Retry)
   const [selectedAflGames, setSelectedAflGames] = useState<Set<string>>(new Set());
@@ -3827,6 +3835,7 @@ export default function NBALandingPage() {
     if (options?.persistCaches !== false) {
       persistCombinedSnapshotCaches(combinedSnapshot);
     }
+    lastPropsBoardFetchAtRef.current = Date.now();
   }, [mergeNbaPropsWithStoredCalculatedStats, persistCombinedSnapshotCaches, setSecondaryPropsFetchComplete, syncSelectedAflGames, setCombinedFetchComplete]);
 
   // Re-unlock combined paint when returning to All with every enabled sport already in memory.
@@ -3847,6 +3856,76 @@ export default function NBALandingPage() {
   }, [propsSport, aflProps, tennisCombinedProps, nblCombinedProps, playerProps, combinedPaintUnlocked, setCombinedFetchComplete]);
 
   const skipPropsRefetchOnceRef = useRef(false);
+
+  const clearPropsListBrowserCaches = useCallback(() => {
+    try {
+      sessionStorage.removeItem(COMBINED_PROPS_CACHE_KEY);
+      localStorage.removeItem(COMBINED_PROPS_LS_KEY);
+      localStorage.removeItem(COMBINED_PROPS_LS_TS_KEY);
+      sessionStorage.removeItem('nba-player-props-cache');
+      sessionStorage.removeItem('nba-player-props-cache-timestamp');
+      sessionStorage.removeItem(AFL_PROPS_CACHE_KEY);
+      sessionStorage.removeItem(NBL_PROPS_CACHE_KEY);
+      sessionStorage.removeItem(ATP_PROPS_CACHE_KEY);
+      sessionStorage.removeItem(WTA_PROPS_CACHE_KEY);
+    } catch {
+      // ignore quota / private mode
+    }
+    clearPropsPageWarmSnapshot();
+  }, []);
+
+  /**
+   * Soft-refresh the props board when the tab has been open longer than CACHE_TTL_MS
+   * (e.g. left overnight). Keeps existing rows painted until the new fetch lands.
+   */
+  const maybeAutoRefreshPropsBoard = useCallback(() => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (combinedFetchInFlightRef.current || aflListFetchInFlightRef.current) return;
+    if (Date.now() - lastPropsBoardFetchAtRef.current < CACHE_TTL_MS) return;
+
+    clearPropsListBrowserCaches();
+    skipPropsRefetchOnceRef.current = false;
+    combinedWarmToggleRef.current = false;
+    secondarySkipFetchSportRef.current = null;
+    forcePropsBoardRefreshRef.current = true;
+    combinedPropsFetchCompleteRef.current = false;
+    combinedLoadPromiseRef.current = null;
+
+    const sport = propsSportRef.current;
+    if (isSecondaryPropsSport(sport)) {
+      setAflPropsRetryKey((k) => k + 1);
+      return;
+    }
+
+    if (sport === 'nba') {
+      void (async () => {
+        try {
+          const res = await fetch('/api/nba/player-props/list?refresh=1', { cache: 'no-store' });
+          const payload = await res.json().catch(() => null);
+          if (!res.ok || !Array.isArray(payload?.data)) return;
+          const merged = mergeNbaPropsWithStoredCalculatedStats(payload.data as PlayerProp[]);
+          merged.calculatedKeys.forEach((key) => calculatedKeysRef.current.add(key));
+          propsLoadedRef.current = merged.props.length > 0;
+          setPlayerProps(merged.props);
+          lastPropsBoardFetchAtRef.current = Date.now();
+          try {
+            sessionStorage.setItem('nba-player-props-cache', JSON.stringify(merged.props));
+            sessionStorage.setItem('nba-player-props-cache-timestamp', String(Date.now()));
+          } catch {
+            // ignore
+          }
+        } catch {
+          // keep existing rows
+        } finally {
+          forcePropsBoardRefreshRef.current = false;
+        }
+      })();
+      return;
+    }
+
+    // combined (All)
+    setPropsBoardRefreshKey((k) => k + 1);
+  }, [clearPropsListBrowserCaches, mergeNbaPropsWithStoredCalculatedStats]);
 
   useEffect(() => {
     const unbind = bindPropsPageSnapshotGetter(() => {
@@ -3887,6 +3966,28 @@ export default function NBALandingPage() {
       window.scrollTo(0, y);
     });
   }, []);
+
+  // Keep props board current if the tab sits open (overnight / backgrounded laptop).
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') maybeAutoRefreshPropsBoard();
+    };
+    const onPageShow = () => maybeAutoRefreshPropsBoard();
+    const onFocus = () => maybeAutoRefreshPropsBoard();
+    const intervalId = window.setInterval(maybeAutoRefreshPropsBoard, ODDS_CHECK_INTERVAL_MS);
+    // First check shortly after mount in case hydrate painted from a warm-but-aging cache.
+    const initialId = window.setTimeout(maybeAutoRefreshPropsBoard, INITIAL_ODDS_CHECK_DELAY_MS);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(initialId);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [maybeAutoRefreshPropsBoard]);
   /** AFL ingest status from list API (same as NBA: "Fetched X stats for Y season, Z games"). */
   const [aflIngestMessage, setAflIngestMessage] = useState<string | null>(null);
   const [aflLastUpdated, setAflLastUpdated] = useState<string | null>(null);
@@ -6480,7 +6581,9 @@ export default function NBALandingPage() {
 
     const fetchCombinedProps = async () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const forceRefresh = urlParams.get('refresh') === '1';
+      const forceRefresh =
+        urlParams.get('refresh') === '1' || forcePropsBoardRefreshRef.current === true;
+      if (forcePropsBoardRefreshRef.current) forcePropsBoardRefreshRef.current = false;
       const debugStats = urlParams.get('debugStats') === '1';
 
       if (skipPropsRefetchOnceRef.current && !forceRefresh && !debugStats) {
@@ -6818,7 +6921,14 @@ export default function NBALandingPage() {
     return () => {
       abortAflPropsStatsBackfill();
     };
-  }, [aggregateAflListPayload, aggregateSecondaryListPayload, applyCombinedSnapshot, propsSport, setCombinedFetchComplete]);
+  }, [
+    aggregateAflListPayload,
+    aggregateSecondaryListPayload,
+    applyCombinedSnapshot,
+    propsBoardRefreshKey,
+    propsSport,
+    setCombinedFetchComplete,
+  ]);
 
   // Fetch AFL league player stats for jumper numbers (for circle placeholder)
   useEffect(() => {
