@@ -24,6 +24,8 @@ export type ToolsSnapshot = {
   event: ToolsEvent;
   items: OddsNetItem[];
   asOf: Record<string, number>;
+  /** When we last pulled this snapshot from OddsNet (not bookmaker scrape time). */
+  pulledAtMs?: number;
 };
 
 function apiKey(): string {
@@ -117,7 +119,7 @@ async function listLeagueEvents(
 }
 
 /** Per-sport caps so tennis volume cannot starve NBA/NBL. */
-const DEFAULT_PER_SPORT_CAP: Record<ToolsSport, number> = {
+const DEFAULT_PER_SPORT_CAP: Partial<Record<ToolsSport, number>> = {
   tennis: 100,
   nba: 40,
   nbl: 24,

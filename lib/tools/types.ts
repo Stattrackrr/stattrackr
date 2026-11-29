@@ -1,6 +1,21 @@
 /** Shared types for the Betting Tools board (arb / middles / EV / bonus flipper). */
 
-export type ToolsSport = 'tennis' | 'nbl' | 'nba';
+export type ToolsSport =
+  | 'tennis'
+  | 'nbl'
+  | 'nba'
+  | 'nfl'
+  | 'ncaaf'
+  | 'soccer'
+  | 'ufc'
+  | 'nhl'
+  | 'mlb'
+  | 'afl'
+  | 'nrl'
+  | 'wnba'
+  | 'cricket'
+  | 'football'
+  | 'basketball';
 export type ToolsKind = 'arb' | 'middles' | 'ev' | 'bonus';
 
 export type ToolsLeg = {

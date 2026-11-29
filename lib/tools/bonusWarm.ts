@@ -1,6 +1,8 @@
 /**
- * Shared Bonus Flipper odds board — cron writes every ~15m (~100–120 credits);
- * Find only reads Redis/memory (zero odds-api.net).
+ * Shared Bonus Flipper + expanded-Tools odds board — cron writes every ~1m;
+ * Find / tools only read Redis/memory (zero odds-api.net). Skips NBA/NBL/tennis
+ * (those have dedicated writers). Reuses fresh event snapshots so each tick
+ * only spends OddsNet credits on stale/missing events.
  *
  * Size control is Bonus Flipper Redis only: slim item fields, keep player props,
  * and if still over Upstash's 8MB cap drop props on farther-out events first
@@ -48,6 +50,7 @@ export function slimBonusLive(live: BonusLiveResult): BonusLiveResult {
   const snapshots: ToolsSnapshot[] = live.snapshots.map((s) => ({
     event: s.event,
     asOf: s.asOf,
+    ...(typeof s.pulledAtMs === 'number' ? { pulledAtMs: s.pulledAtMs } : {}),
     items: s.items.map((it) => {
       const prop = isPlayerProp(it);
       const row: OddsNetItem = {
@@ -70,7 +73,6 @@ export function slimBonusLive(live: BonusLiveResult): BonusLiveResult {
   return {
     ...live,
     snapshots,
-    eventsSnapshotted: snapshots.length,
   };
 }
 
@@ -91,7 +93,6 @@ export function limitPlayerPropsByEvent(live: BonusLiveResult, keepPropsOn: numb
   return {
     ...live,
     snapshots,
-    eventsSnapshotted: snapshots.length,
   };
 }
 
@@ -171,12 +172,14 @@ export async function writeWarmBonusLive(live: BonusLiveResult): Promise<BonusWa
 
 export type BonusWarmResult = BonusLiveResult & { persisted: boolean; redisBytes: number };
 
-/** Sole odds-api.net writer — cron only. */
+/** Sole odds-api.net writer — cron only. Reuses the prior board when snapshots are still fresh. */
 export async function warmBonusLiveBoard(): Promise<BonusWarmResult> {
   const held = TOOLS_SOFT_BOOKS.filter((b) => b !== WARM_SEED_BOOK);
+  const prev = await readBonusLiveBoard().catch(() => null);
   const live = await fetchBonusLiveSnapshots({
     bonusBook: WARM_SEED_BOOK,
     heldBooks: [...held],
+    reuse: prev?.live.snapshots,
   });
   if (!live.snapshots.length) {
     return { ...live, persisted: false, redisBytes: 0 };

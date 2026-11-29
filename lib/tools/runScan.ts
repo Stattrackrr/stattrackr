@@ -55,11 +55,30 @@ function takeBoardOpportunities(ops: ToolsOpportunity[], limit = 150): ToolsOppo
 
 const refreshInFlight = new Map<string, Promise<OpportunitiesPayload>>();
 
-const ALL_SPORTS: ToolsSport[] = ['tennis', 'nbl', 'nba'];
+const CORE_BOARD_SPORTS: ToolsSport[] = ['tennis', 'nbl', 'nba'];
+const EXPANDED_WARM_SPORTS: ToolsSport[] = [
+  'nfl',
+  'ncaaf',
+  'soccer',
+  'ufc',
+  'nhl',
+  'mlb',
+  'afl',
+  'nrl',
+  'wnba',
+  'cricket',
+  'football',
+  'basketball',
+];
+const ALL_SPORTS: ToolsSport[] = [...CORE_BOARD_SPORTS, ...EXPANDED_WARM_SPORTS];
+
+function isToolsSport(value: string): value is ToolsSport {
+  return (ALL_SPORTS as string[]).includes(value);
+}
 
 export function resolveSports(sport: string | null | undefined): ToolsSport[] {
   const s = String(sport || 'all').toLowerCase();
-  if (s === 'tennis' || s === 'nbl' || s === 'nba') return [s];
+  if (isToolsSport(s)) return [s];
   return ALL_SPORTS;
 }
 
@@ -77,19 +96,41 @@ function boardAsOfMs(snapshots: ToolsSnapshot[]): number {
 async function snapshotsForSports(sports: ToolsSport[]): Promise<{
   snapshots: ToolsSnapshot[];
   fromBoard: ToolsSport[];
+  fromWarm: ToolsSport[];
   asOfMs: number;
 }> {
-  const board = await loadToolsSnapshotsFromBoards(sports);
-  const asOfMs = boardAsOfMs(board.snapshots);
+  const boardSports = sports.filter((s) => CORE_BOARD_SPORTS.includes(s));
+  const board = await loadToolsSnapshotsFromBoards(boardSports);
+
+  // Expand ARB/EV/MID beyond NBA/NBL/tennis using the cached bonus warm board only.
+  // This adds sport coverage without spending extra odds-api.net credits per request.
+  const warm = await readBonusLiveBoard().catch(() => null);
+  const warmOk = Boolean(warm?.live.snapshots.length) && (warm?.ageMs ?? Infinity) < BONUS_BOARD_MAX_AGE_MS;
+  const warmSportsWanted = new Set(sports.filter((s) => !CORE_BOARD_SPORTS.includes(s)));
+  const warmSportsHit = new Set<ToolsSport>();
+  const warmSnaps: ToolsSnapshot[] = [];
+  if (warmOk && warmSportsWanted.size > 0) {
+    for (const snap of warm!.live.snapshots) {
+      const sport = String(snap.event.sport || '').toLowerCase();
+      if (!isToolsSport(sport)) continue;
+      if (!warmSportsWanted.has(sport)) continue;
+      warmSportsHit.add(sport);
+      warmSnaps.push(snap);
+    }
+  }
+
+  const snapshots = mergeSnapshots(board.snapshots, warmSnaps);
+  const asOfMs = boardAsOfMs(snapshots);
   return {
-    snapshots: board.snapshots,
+    snapshots,
     fromBoard: board.sportsHit,
+    fromWarm: [...warmSportsHit],
     asOfMs,
   };
 }
 
 async function buildOpportunitiesPayload(sports: ToolsSport[]): Promise<OpportunitiesPayload> {
-  const { snapshots, fromBoard, asOfMs } = await snapshotsForSports(sports);
+  const { snapshots, fromBoard, fromWarm, asOfMs } = await snapshotsForSports(sports);
   const opportunities = takeBoardOpportunities(scanOpportunities(snapshots));
   return {
     opportunities,
@@ -98,7 +139,7 @@ async function buildOpportunitiesPayload(sports: ToolsSport[]): Promise<Opportun
       scannedAt: new Date(asOfMs || Date.now()).toISOString(),
       sports,
       truncated: false,
-      oddsSource: { board: fromBoard, live: [] },
+      oddsSource: { board: fromBoard, live: fromWarm },
     },
   };
 }
@@ -143,16 +184,18 @@ export async function runOpportunitiesScan(
 }
 
 function mergeSnapshots(board: ToolsSnapshot[], live: ToolsSnapshot[]): ToolsSnapshot[] {
+  const snapKey = (s: ToolsSnapshot) => `${String(s.event.sport || '').toLowerCase()}|${s.event.eventId}`;
   const byId = new Map<string, ToolsSnapshot>();
-  for (const snap of board) byId.set(snap.event.eventId, snap);
+  for (const snap of board) byId.set(snapKey(snap), snap);
   for (const snap of live) {
-    const prev = byId.get(snap.event.eventId);
+    const k = snapKey(snap);
+    const prev = byId.get(k);
     if (!prev) {
-      byId.set(snap.event.eventId, snap);
+      byId.set(k, snap);
       continue;
     }
     // Prefer live items when the bonus book is present there.
-    byId.set(snap.event.eventId, {
+    byId.set(k, {
       ...snap,
       items: [...prev.items, ...snap.items],
       asOf: { ...prev.asOf, ...snap.asOf },

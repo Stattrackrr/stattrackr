@@ -10,6 +10,7 @@ function sampleLive(): BonusLiveResult {
     leaguesTried: 1,
     eventsListed: 2,
     eventsSnapshotted: 2,
+    eventsReused: 0,
     sports: ['basketball'],
     snapshots: [
       {

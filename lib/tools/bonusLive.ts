@@ -1,29 +1,39 @@
 /**
- * Wide live odds pull for the Bonus Flipper only.
- * Cap league lists + snapshots so one "Find" stays ~100–120 odds-api credits
- * (then cached ~15m). ARB/EV/MID stay on Redis boards.
+ * Wide live odds pull for Bonus Flipper + expanded Tools sports.
+ * NBA / NBL / tennis already have dedicated Redis writers — this warm board
+ * skips those leagues so credits go to sports that have no other writer.
+ * Cadence: every 1 minute (see vercel.json warm-tools-bonus).
+ * Each tick only re-fetches events whose cached snapshots are stale; coverage
+ * catalog is reused so we do not burn a credit on /coverage every minute.
  */
 
+import sharedCache from '@/lib/sharedCache';
 import { canonBook } from './books';
 import type { OddsNetItem } from './markets';
 import type { ToolsEvent, ToolsSnapshot } from './fetch';
 
 const BASE = 'https://api.odds-api.net/v1';
 
-/** Hard caps — tune if credit burn is too high. Cold Find ≈ leagues + events + 1. */
-export const BONUS_LIVE_MAX_LEAGUES = 44;
-export const BONUS_LIVE_MAX_EVENTS = 96;
+/** 1-minute cadence — small per-tick fetch; board grows via merge of still-fresh cache. */
+export const BONUS_LIVE_MAX_LEAGUES = 6;
+/** Max OddsNet snapshot fetches this tick (not max board size). */
+export const BONUS_LIVE_MAX_EVENTS = 12;
+/** Hard cap on events kept on the merged board. */
+export const BONUS_BOARD_MAX_EVENTS = 36;
 export const BONUS_LIVE_EVENT_PAGES = 1;
 export const BONUS_LIVE_HORIZON_MS = 24 * 3600_000;
 export const BONUS_LIVE_MIN_START_MS = 8 * 60_000;
-/** Guarantee these leagues get snapshot seats before round-robin fill. */
-const RESERVED_LEAGUE = /^(NFL|NBA|NBL|NCAAF|NHL|MLB|EPL|Premier League|La Liga|Bundesliga|Serie A|UFC|ATP|WTA|AFL|NRL|WNBA)/i;
+/** Reuse a cached event snapshot until this age — OddsNet rarely moves faster. */
+export const BONUS_SNAP_REUSE_MS = 90_000;
+const COVERAGE_CACHE_KEY = 'tools:bonus-coverage:v1';
+const COVERAGE_TTL_SEC = 30 * 60;
+
+/** Guarantee these leagues get snapshot seats before round-robin fill (no NBA/NBL/tennis — core boards cover them). */
+const RESERVED_LEAGUE = /^(NFL|NCAAF|NHL|MLB|EPL|Premier League|La Liga|Bundesliga|Serie A|UFC|AFL|NRL|WNBA)/i;
 const RESERVED_PER_LEAGUE = 4;
 
 const PRIORITY_SPORTS = [
   'american football',
-  'basketball',
-  'tennis',
   'soccer',
   'mma/ufc',
   'ice hockey',
@@ -31,11 +41,21 @@ const PRIORITY_SPORTS = [
   'rugby league',
   'aussie rules',
   'cricket',
+  'basketball', // WNBA / other — not NBA/NBL (filtered below)
   'rugby union',
 ] as const;
 
 const PRIORITY_LEAGUE =
-  /^(NFL|NBA|NBL|NCAAF|NHL|MLB|EPL|Premier League|La Liga|Bundesliga|Serie A|Ligue 1|UEFA|UFC|ATP|WTA|AFL|NRL|A-League|Big Bash|WNBA)/i;
+  /^(NFL|NCAAF|NHL|MLB|EPL|Premier League|La Liga|Bundesliga|Serie A|Ligue 1|UEFA|UFC|AFL|NRL|A-League|Big Bash|WNBA)/i;
+
+/** Dedicated crons already write these into Redis — spending warm credits here is pure waste. */
+export function isCoreBoardLeague(apiSport: string, league: string): boolean {
+  const s = String(apiSport || '').toLowerCase();
+  const l = String(league || '');
+  if (s === 'tennis') return true;
+  if (s === 'basketball' && /^(NBA|NBL)\b/i.test(l)) return true;
+  return false;
+}
 
 /** Bonus Flipper needs player props too — Redis size is handled in bonusWarm slim/trim only. */
 const SNAPSHOT_TYPES = 'moneyline,handicap,total,team total,player prop';
@@ -123,6 +143,7 @@ function pickLeagues(rows: Array<{ sport: string; league: string }>): Array<{ sp
   const filtered = rows.filter((r) => {
     if (!r.sport || !r.league) return false;
     if (/doubles/i.test(r.league)) return false;
+    if (isCoreBoardLeague(r.sport, r.league)) return false;
     return sportRank.has(r.sport.toLowerCase() as (typeof PRIORITY_SPORTS)[number]) || PRIORITY_LEAGUE.test(r.league);
   });
   filtered.sort((a, b) => {
@@ -134,8 +155,8 @@ function pickLeagues(rows: Array<{ sport: string; league: string }>): Array<{ sp
     if (sa !== sb) return sa - sb;
     return a.league.localeCompare(b.league);
   });
-  const seen = new Set<string>();
   const out: Array<{ sport: string; league: string }> = [];
+  const seen = new Set<string>();
   for (const row of filtered) {
     const k = `${row.sport}|${row.league}`;
     if (seen.has(k)) continue;
@@ -146,18 +167,72 @@ function pickLeagues(rows: Array<{ sport: string; league: string }>): Array<{ sp
   return out;
 }
 
+async function loadCoverageLeagues(bonusBook: string): Promise<{ rows: Array<{ sport: string; league: string }>; requests: number }> {
+  type CovStored = { at: number; book: string; rows: Array<{ sport: string; league: string }> };
+  try {
+    const cached = await sharedCache.getJSON<CovStored>(COVERAGE_CACHE_KEY);
+    if (
+      cached?.rows?.length &&
+      cached.book === bonusBook &&
+      Date.now() - cached.at < COVERAGE_TTL_SEC * 1000
+    ) {
+      return { rows: cached.rows, requests: 0 };
+    }
+  } catch {
+    /* fall through */
+  }
+
+  const cov = await getJson(`/coverage?bookmaker=${encodeURIComponent(bonusBook)}&view=summary`);
+  const rows = ((cov?.leagues ?? []) as Array<{ sport?: string; league?: string }>).map((l) => ({
+    sport: String(l.sport || '').trim(),
+    league: String(l.league || '').trim(),
+  }));
+  if (rows.length) {
+    try {
+      await sharedCache.setJSON(
+        COVERAGE_CACHE_KEY,
+        { at: Date.now(), book: bonusBook, rows } satisfies CovStored,
+        COVERAGE_TTL_SEC
+      );
+    } catch {
+      /* non-fatal */
+    }
+  }
+  return { rows, requests: 1 };
+}
+
+const EVENTS_LIST_TTL_SEC = 2 * 60;
+
+function eventInWindow(startMs: number, now: number): boolean {
+  return startMs > now + BONUS_LIVE_MIN_START_MS && startMs < now + BONUS_LIVE_HORIZON_MS;
+}
+
 async function listLeagueEvents(
   apiSport: string,
   league: string,
   now: number,
   sources: Set<string>
-): Promise<ToolsEvent[]> {
+): Promise<{ events: ToolsEvent[]; requests: number }> {
+  const cacheKey = `tools:bonus-events:v1:${apiSport}|${league}`;
+  type Listed = { at: number; events: ToolsEvent[] };
+  try {
+    const cached = await sharedCache.getJSON<Listed>(cacheKey);
+    if (cached?.events && Date.now() - cached.at < EVENTS_LIST_TTL_SEC * 1000) {
+      const events = cached.events.filter((e) => eventInWindow(e.startMs, now));
+      return { events, requests: 0 };
+    }
+  } catch {
+    /* fall through */
+  }
+
   const out: ToolsEvent[] = [];
   let cursor = '';
+  let requests = 0;
   for (let page = 0; page < BONUS_LIVE_EVENT_PAGES; page += 1) {
     const qs = new URLSearchParams({ sport: apiSport, league, limit: '40' });
     if (cursor) qs.set('cursor', cursor);
     const res = await getJson(`/events?${qs}`);
+    requests += 1;
     for (const ev of (res?.items ?? res?.events ?? []) as any[]) {
       const startMs = Number(ev.start_time) * 1000;
       if (!Number.isFinite(startMs)) continue;
@@ -180,7 +255,12 @@ async function listLeagueEvents(
     cursor = String(res?.next_cursor || '');
     if (!cursor) break;
   }
-  return out;
+  try {
+    await sharedCache.setJSON(cacheKey, { at: Date.now(), events: out } satisfies Listed, EVENTS_LIST_TTL_SEC);
+  } catch {
+    /* non-fatal */
+  }
+  return { events: out, requests };
 }
 
 async function fetchSnapshot(event: ToolsEvent, bookmakers: string[]): Promise<ToolsSnapshot | null> {
@@ -204,7 +284,8 @@ async function fetchSnapshot(event: ToolsEvent, bookmakers: string[]): Promise<T
     cursor = String(snap.next_cursor || '');
     if (!cursor) break;
   }
-  return items.length ? { event, items, asOf } : null;
+  if (!items.length) return null;
+  return { event, items, asOf, pulledAtMs: Date.now() };
 }
 
 export type BonusLiveResult = {
@@ -214,58 +295,148 @@ export type BonusLiveResult = {
   leaguesTried: number;
   eventsListed: number;
   eventsSnapshotted: number;
+  /** Events whose OddsNet snapshot was skipped because cache was still fresh. */
+  eventsReused: number;
   sports: string[];
 };
+
+function snapAgeMs(snap: ToolsSnapshot, now: number): number {
+  // Prefer our pull time — bookmaker asOf is often hours old even on a fresh fetch.
+  if (typeof snap.pulledAtMs === 'number' && snap.pulledAtMs > 0) {
+    return Math.max(0, now - snap.pulledAtMs);
+  }
+  let max = 0;
+  for (const t of Object.values(snap.asOf || {})) {
+    if (typeof t === 'number' && t > max) max = t;
+  }
+  if (!max) return Number.POSITIVE_INFINITY;
+  return Math.max(0, now - max);
+}
 
 /**
  * Live pull of upcoming events where the bonus book is priced, vs held hedge books.
  * One credit ≈ one HTTP request to odds-api.net.
+ * Pass `reuse` from the previous warm board to skip re-fetching fresh event snapshots.
  */
 export async function fetchBonusLiveSnapshots(opts: {
   bonusBook: string;
   heldBooks: string[];
+  reuse?: ToolsSnapshot[];
 }): Promise<BonusLiveResult> {
   const bonusBook = canonBook(opts.bonusBook);
   const held = [...new Set(opts.heldBooks.map(canonBook).filter((b) => b && b !== bonusBook))];
   if (!bonusBook || !held.length || !apiKey()) {
-    return { snapshots: [], requests: 0, leaguesTried: 0, eventsListed: 0, eventsSnapshotted: 0, sports: [] };
+    return {
+      snapshots: [],
+      requests: 0,
+      leaguesTried: 0,
+      eventsListed: 0,
+      eventsSnapshotted: 0,
+      eventsReused: 0,
+      sports: [],
+    };
   }
 
   const sources = new Set(bookSourceKeys(bonusBook));
   let requests = 0;
-
-  const cov = await getJson(`/coverage?bookmaker=${encodeURIComponent(bonusBook)}&view=summary`);
-  requests += 1;
-  const leagueRows = ((cov?.leagues ?? []) as Array<{ sport?: string; league?: string }>).map((l) => ({
-    sport: String(l.sport || '').trim(),
-    league: String(l.league || '').trim(),
-  }));
-  const leagues = pickLeagues(leagueRows);
   const now = Date.now();
 
-  const listedBatches = await mapLimit(leagues, 5, async (row) => {
-    const rows = await listLeagueEvents(row.sport, row.league, now, sources);
-    return rows;
-  });
-  requests += leagues.length;
+  const reuseById = new Map<string, ToolsSnapshot>();
+  for (const snap of opts.reuse ?? []) {
+    if (!snap?.event?.eventId) continue;
+    if (isCoreBoardLeague(snap.event.apiSport || '', snap.event.league || '')) continue;
+    if (!eventInWindow(snap.event.startMs, now)) continue;
+    reuseById.set(snap.event.eventId, snap);
+  }
 
-  const listed = [...new Map(listedBatches.flat().map((e) => [e.eventId, e])).values()];
-  // Reserved priority leagues first, then round-robin by sport (soccer can't starve NFL/NBA).
-  const slice = balanceEventsBySport(listed, BONUS_LIVE_MAX_EVENTS);
+  const { rows: leagueRows, requests: covReq } = await loadCoverageLeagues(bonusBook);
+  requests += covReq;
+  const leagues = pickLeagues(leagueRows);
+
+  const listedBatches = await mapLimit(leagues, 5, async (row) => {
+    return listLeagueEvents(row.sport, row.league, now, sources);
+  });
+  for (const batch of listedBatches) requests += batch.requests;
+
+  const listed = [
+    ...new Map(listedBatches.flatMap((b) => b.events).map((e) => [e.eventId, e])).values(),
+  ];
+  const slice = balanceEventsBySport(listed, Math.max(BONUS_LIVE_MAX_EVENTS * 2, BONUS_BOARD_MAX_EVENTS));
+
+  // Also consider refreshing reuse rows that fell out of this tick's league list (by age).
+  const listedIds = new Set(slice.map((e) => e.eventId));
+  for (const [id, snap] of reuseById) {
+    if (listedIds.has(id)) continue;
+    if (snapAgeMs(snap, now) < BONUS_SNAP_REUSE_MS) continue;
+    slice.push(snap.event);
+    listedIds.add(id);
+  }
+
+  const due: ToolsEvent[] = [];
+  let reused = 0;
+  for (const ev of slice) {
+    const prev = reuseById.get(ev.eventId);
+    if (prev && snapAgeMs(prev, now) < BONUS_SNAP_REUSE_MS) {
+      reused += 1;
+      continue;
+    }
+    due.push(ev);
+  }
+
+  // Prefer nearer tips among due fetches; hard-cap API spend this tick.
+  due.sort((a, b) => a.startMs - b.startMs);
+  const toFetch = due.slice(0, BONUS_LIVE_MAX_EVENTS);
 
   const bookmakers = [...new Set([bonusBook, ...sources, ...held])];
-  const snaps = await mapLimit(slice, 4, (ev) => fetchSnapshot(ev, bookmakers));
-  // Each event snapshot is at least 1 request (extra pages rare with book filter).
-  requests += slice.length;
-  const kept = snaps.filter((s): s is ToolsSnapshot => s != null);
-  const sports = [...new Set(kept.map((s) => String(s.event.apiSport || s.event.sport)))].sort();
+  const snaps = toFetch.length
+    ? await mapLimit(toFetch, 4, (ev) => fetchSnapshot(ev, bookmakers))
+    : [];
+  requests += toFetch.length;
+  const fresh = snaps.filter((s): s is ToolsSnapshot => s != null);
+
+  const byId = new Map<string, ToolsSnapshot>();
+  for (const [id, snap] of reuseById) {
+    if (eventInWindow(snap.event.startMs, now)) byId.set(id, snap);
+  }
+  for (const snap of fresh) byId.set(snap.event.eventId, snap);
+
+  const merged = [...byId.values()]
+    .filter((s) => eventInWindow(s.event.startMs, now))
+    .sort((a, b) => a.event.startMs - b.event.startMs || snapAgeMs(a, now) - snapAgeMs(b, now))
+    .slice(0, BONUS_BOARD_MAX_EVENTS);
+
+  // If OddsNet listed nothing this tick, still serve the prior cache (no wipe).
+  if (!merged.length && reuseById.size) {
+    const fallback = [...reuseById.values()]
+      .filter((s) => eventInWindow(s.event.startMs, now))
+      .sort((a, b) => a.event.startMs - b.event.startMs)
+      .slice(0, BONUS_BOARD_MAX_EVENTS);
+    const sports = [...new Set(fallback.map((s) => String(s.event.apiSport || s.event.sport)))].sort();
+    return {
+      snapshots: fallback,
+      requests,
+      leaguesTried: leagues.length,
+      eventsListed: listed.length,
+      eventsSnapshotted: 0,
+      eventsReused: fallback.length,
+      sports,
+    };
+  }
+
+  const sports = [...new Set(merged.map((s) => String(s.event.apiSport || s.event.sport)))].sort();
+  // When listing is empty we still serve reuse via byId — count those as reused.
+  const reusedCount =
+    fresh.length === 0 && reused === 0
+      ? merged.filter((s) => reuseById.has(s.event.eventId)).length
+      : reused;
 
   return {
-    snapshots: kept,
+    snapshots: merged,
     requests,
     leaguesTried: leagues.length,
     eventsListed: listed.length,
-    eventsSnapshotted: kept.length,
+    eventsSnapshotted: fresh.length,
+    eventsReused: reusedCount,
     sports,
   };
 }
