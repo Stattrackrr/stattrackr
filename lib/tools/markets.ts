@@ -18,6 +18,9 @@ export type OddsNetItem = {
   is_available?: boolean;
   player_name?: string;
   market_key?: string;
+  /** odds-api.net selection label — needed to spot N+/Yes milestone ladders. */
+  selection_name?: string;
+  selection?: string;
 };
 
 /** outcome -> book -> best decimal odds */
@@ -126,6 +129,20 @@ function halfOk(line: number): boolean {
 }
 
 /**
+ * AU ladder junk: "4+", "Player 3+ Receptions", bare "Yes"/"No".
+ * These are over-only (or yes-only) rungs — pairing them with a true Under makes fake arbs.
+ * Keep rows whose label is clearly Over/Under (e.g. "Under 3.5", "Player Over").
+ */
+export function isMilestonePropSelection(it: OddsNetItem): boolean {
+  const sel = String(it.selection_name || it.selection || '').trim();
+  if (!sel) return false;
+  if (/^(yes|no)$/i.test(sel)) return true;
+  // Trailing \b after "+" fails at EOS ("3+") because "+" is non-word — just require the rung.
+  if (/\d+\+/.test(sel) && !/\b(over|under)\b/i.test(sel)) return true;
+  return false;
+}
+
+/**
  * Build two-way markets from a snapshot. Skips three-ways and non-half lines (push risk).
  * Game lines only by default (player props off — noisier names / more credits).
  */
@@ -211,8 +228,9 @@ export function buildMarketMap(
     if ((bet === 'total' || (includeProps && bet === 'player prop')) && ouMatch) {
       const line = Number.parseFloat(ouMatch[2]!);
       if (!Number.isFinite(line) || !halfOk(line)) continue;
-      const key = `${base}|${line}`;
       const isProp = bet === 'player prop';
+      if (isProp && isMilestonePropSelection(it)) continue;
+      const key = `${base}|${line}`;
       const label = isProp
         ? playerPropLabel(fullPlayerName || playerKey, metric, line)
         : totalMarketLabel(metric, line);

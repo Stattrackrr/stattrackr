@@ -11,7 +11,7 @@
 
 import { gzipSync } from 'zlib';
 import sharedCache from '@/lib/sharedCache';
-import { TOOLS_SOFT_BOOKS } from './books';
+import { TOOLS_SHARP_BOOKS, TOOLS_SOFT_BOOKS } from './books';
 import { fetchBonusLiveSnapshots, type BonusLiveResult } from './bonusLive';
 import type { ToolsSnapshot } from './fetch';
 import type { OddsNetItem } from './markets';
@@ -66,6 +66,9 @@ export function slimBonusLive(live: BonusLiveResult): BonusLiveResult {
       if (prop) {
         const name = String(it.player_name || '').trim();
         if (name) row.player_name = name;
+        // Keep selection labels so markets.ts can drop N+/Yes milestone ladders.
+        const sel = String(it.selection_name || it.selection || '').trim();
+        if (sel) row.selection_name = sel;
       }
       return row;
     }),
@@ -174,7 +177,11 @@ export type BonusWarmResult = BonusLiveResult & { persisted: boolean; redisBytes
 
 /** Sole odds-api.net writer — cron only. Reuses the prior board when snapshots are still fresh. */
 export async function warmBonusLiveBoard(): Promise<BonusWarmResult> {
-  const held = TOOLS_SOFT_BOOKS.filter((b) => b !== WARM_SEED_BOOK);
+  // Soft hedges + sharp (Pinnacle/Betfair) for EV fair prices on expanded sports.
+  const held = [
+    ...TOOLS_SOFT_BOOKS.filter((b) => b !== WARM_SEED_BOOK),
+    ...TOOLS_SHARP_BOOKS,
+  ];
   const prev = await readBonusLiveBoard().catch(() => null);
   const live = await fetchBonusLiveSnapshots({
     bonusBook: WARM_SEED_BOOK,

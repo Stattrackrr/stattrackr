@@ -88,6 +88,16 @@ test('slimBonusLive keeps player props and strips unused fields', () => {
   assert.ok(bonusBoardRedisBytes(slim) < bonusBoardRedisBytes(sampleLive()));
 });
 
+test('slimBonusLive keeps selection_name on player props for milestone filtering', () => {
+  const live = sampleLive();
+  live.snapshots[0]!.items[1] = {
+    ...live.snapshots[0]!.items[1]!,
+    selection_name: 'Oso Ighodaro 25+',
+  };
+  const slim = slimBonusLive(live);
+  assert.equal(slim.snapshots[0]!.items[1]!.selection_name, 'Oso Ighodaro 25+');
+});
+
 test('limitPlayerPropsByEvent drops props on farther tipoffs first', () => {
   const slim = slimBonusLive(sampleLive());
   const limited = limitPlayerPropsByEvent(slim, 1);
