@@ -251,11 +251,40 @@ export default function LoginPage() {
         trackMetaEvent('CompleteRegistration', {
           registration_method: 'email_otp',
         });
+        // Verify only confirms the email (no magic-link session). Sign in with the
+        // password still in this signup form, then honor free/pro entry intent.
+        const pwd = password;
+        if (pwd) {
+          try {
+            await signInWithEmailPassword(emailToVerify, pwd, remember);
+            const {
+              data: { session },
+            } = await supabase.auth.getSession();
+            setShowCheckEmail(false);
+            setPendingEmail("");
+            setVerificationCode("");
+            setSuccess("");
+            try {
+              if (session?.access_token && (await redirectForEntryIntent(session.access_token))) return;
+            } catch (checkoutError: any) {
+              console.error("Entry checkout error:", checkoutError);
+              setError(checkoutError?.message || "Could not start checkout. Try Subscribe again from the home page.");
+              router.replace("/home");
+              return;
+            }
+            router.replace(pathAfterLogin());
+            return;
+          } catch (signInError: any) {
+            console.error("Post-verify sign-in failed:", signInError);
+            // Fall through to manual sign-in if auto sign-in fails.
+          }
+        }
         setError("");
         setSuccess(data.message || "Email verified. Please sign in.");
         setShowCheckEmail(false);
         setPendingEmail("");
         setVerificationCode("");
+        setIsSignUp(false);
       }
     } catch (e: any) {
       setError(e?.message || "Invalid or expired code. Request a new one.");
@@ -604,7 +633,7 @@ export default function LoginPage() {
                   <div className="flex gap-3">
                     <button
                       type="button"
-                      onClick={() => handleVerifyOtp(pendingEmail, verificationCode, false)}
+                      onClick={() => handleVerifyOtp(pendingEmail, verificationCode, rememberMe)}
                       disabled={loading || verificationCode.replace(/\D/g, "").length !== 6}
                       className="flex-1 h-11 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-xl transition-colors disabled:opacity-50"
                     >

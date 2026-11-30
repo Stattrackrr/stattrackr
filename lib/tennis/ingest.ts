@@ -584,9 +584,28 @@ function ymdOffset(iso: string, days: number): string | null {
  */
 export async function refreshTennisLogsForMatches(
   targets: Array<{ matchKey: string; startsAt: string }>
-): Promise<{ checked: number; finished: number; added: number; updated: number; unplayed: Record<string, string> }> {
-  const out = { checked: 0, finished: 0, added: 0, updated: 0, unplayed: {} as Record<string, string> };
-  if (!apiKey()) return out;
+): Promise<{
+  checked: number;
+  finished: number;
+  added: number;
+  updated: number;
+  unplayed: Record<string, string>;
+  matches: TennisMatchRow[];
+  apiError?: string;
+}> {
+  const out = {
+    checked: 0,
+    finished: 0,
+    added: 0,
+    updated: 0,
+    unplayed: {} as Record<string, string>,
+    matches: [] as TennisMatchRow[],
+    apiError: undefined as string | undefined,
+  };
+  if (!apiKey()) {
+    out.apiError = 'missing API_TENNIS_KEY';
+    return out;
+  }
   const byKey = new Map<string, string>();
   for (const t of targets) {
     const key = String(t.matchKey || '').trim();
@@ -606,8 +625,25 @@ export async function refreshTennisLogsForMatches(
     );
     out.checked += batch.length;
     for (const json of results) {
-      const rows = (Array.isArray(json?.result) ? json.result : []) as ApiTennisFixture[];
+      if (!json) {
+        out.apiError = out.apiError || 'api-tennis empty response';
+        continue;
+      }
+      // Rate-limit / plan errors come back as success=false with result:[{msg:...}].
+      const errMsg = String((json as any)?.result?.[0]?.msg || (json as any)?.error || '').trim();
+      const rowsRaw = Array.isArray(json?.result) ? json.result : [];
+      const looksLikeError =
+        json?.success === false ||
+        json?.success === '0' ||
+        /limit exceeded|upgrade your plan|invalid api/i.test(errMsg) ||
+        (rowsRaw.length > 0 && rowsRaw.every((r: any) => r && typeof r === 'object' && r.msg && !r.event_key));
+      if (looksLikeError) {
+        out.apiError = errMsg || 'api-tennis request failed';
+        continue;
+      }
+      const rows = rowsRaw as ApiTennisFixture[];
       for (const fx of rows) {
+        if (!fx?.event_key) continue;
         // A walkover has a "winner" but no score, so it never becomes a log row; graders void on the status.
         if (isNotPlayedTennisStatus(fx.event_status)) {
           out.unplayed[String(fx.event_key)] = String(fx.event_status);
@@ -630,6 +666,7 @@ export async function refreshTennisLogsForMatches(
     if (batch.length) matches.push(...ingestApiFixtures(batch, players, tour, seen));
   }
   out.finished = finished.length;
+  out.matches = matches;
   if (!matches.length) return out;
   const { mergeTennisPlayerLogsIncremental } = await import('@/lib/tennis/dashboardCache');
   const merged = await mergeTennisPlayerLogsIncremental(

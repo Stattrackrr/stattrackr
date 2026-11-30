@@ -22,8 +22,9 @@ import { settlePick } from '@/lib/aiPicks/settle';
 import { isNblGameMarket } from '@/lib/aiPicks/markets';
 import type { AiPickLeg } from '@/lib/aiPicks/types';
 
-/** Shortest a leg can be in play before results are worth checking. */
+/** Shortest a leg can be in play before results are worth checking. Tennis finishes faster than NBA. */
 const MIN_PLAY_MS = 75 * 60 * 1000;
+const TENNIS_MIN_PLAY_MS = 45 * 60 * 1000;
 const CLOSING_LOOKBACK_MS = 3 * 24 * 60 * 60 * 1000;
 /** The NBA board drops a game 6 hours after tip. */
 const NBA_CLOSING_WINDOW_MS = 6 * 60 * 60 * 1000;
@@ -154,7 +155,10 @@ export async function gradeAiPicks(nowMs = Date.now()): Promise<GradeRunSummary>
   const runId = await startRun('grade');
   const nowIso = new Date(nowMs).toISOString();
   try {
-    const legs = await listPendingLegsStartedBefore(new Date(nowMs - MIN_PLAY_MS).toISOString());
+    const legs = (await listPendingLegsStartedBefore(new Date(nowMs - TENNIS_MIN_PLAY_MS).toISOString())).filter((leg) => {
+      const minAge = leg.sport === 'tennis' ? TENNIS_MIN_PLAY_MS : MIN_PLAY_MS;
+      return Date.parse(leg.startsAt) <= nowMs - minAge;
+    });
     summary.legsChecked = legs.length;
     const tennis = await loadTennisLogsWithFreshResults(legs, nowMs);
     const ctx = {

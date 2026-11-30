@@ -508,6 +508,16 @@ async function collectPriorityPlayerIds(): Promise<Set<string>> {
   } catch {
     /* live fixtures optional */
   }
+  // Keep pending AI-pick players in the 8h ingest even after they leave the props board.
+  try {
+    const { listPendingLegsStartedBefore } = await import('@/lib/aiPicks/server');
+    const pending = await listPendingLegsStartedBefore(new Date().toISOString());
+    for (const leg of pending) {
+      if (leg.sport === 'tennis') addPlayerId(ids, leg.playerId);
+    }
+  } catch {
+    /* ai picks optional */
+  }
   return ids;
 }
 
