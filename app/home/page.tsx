@@ -955,16 +955,38 @@ export default function HomePage() {
                 <span className="font-semibold text-white">Not a betting platform.</span> Simply the data and tools for serious, informed analysis.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                <TryFreeMenu
-                  align="center"
-                  buttonClassName="w-full sm:w-auto px-8 py-4 bg-purple-600 hover:bg-purple-700 rounded-lg text-lg font-semibold transition-all hover:scale-[1.02] shadow-lg shadow-purple-600/30 flex items-center justify-center gap-2"
-                />
-                <button
-                  onClick={() => scrollToSection('pricing')}
-                  className="px-8 py-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-lg font-semibold transition-colors"
-                >
-                  View Premium Plan
-                </button>
+                {hasPremium ? (
+                  <button
+                    type="button"
+                    onMouseEnter={prefetchPropsResources}
+                    onFocus={prefetchPropsResources}
+                    onClick={goToProps}
+                    className="w-full sm:w-auto px-8 py-4 bg-purple-600 hover:bg-purple-700 rounded-lg text-lg font-semibold transition-all hover:scale-[1.02] shadow-lg shadow-purple-600/30 flex items-center justify-center gap-2"
+                  >
+                    Go to App
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('pricing')}
+                      className="w-full sm:w-auto px-8 py-4 bg-purple-600 hover:bg-purple-700 rounded-lg text-lg font-semibold transition-all hover:scale-[1.02] shadow-lg shadow-purple-600/30 flex items-center justify-center gap-2"
+                    >
+                      Join Premium
+                      <ArrowRight className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onMouseEnter={prefetchPropsResources}
+                      onFocus={prefetchPropsResources}
+                      onClick={goToProps}
+                      className="px-8 py-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-lg font-semibold transition-colors"
+                    >
+                      Go to App
+                    </button>
+                  </>
+                )}
               </div>
               <div className="mt-8 flex items-center gap-3 justify-center lg:justify-start text-sm text-gray-400">
                 <span className="flex gap-0.5" aria-label="5 out of 5 stars">
@@ -1074,68 +1096,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Prediction analytics spotlight */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 overflow-hidden bg-[#0a1929]">
-        <div className="max-w-7xl mx-auto">
-
-          {/* Header */}
-          <div className="mb-12 lg:mb-16 max-w-2xl">
-            <h2 className="text-4xl sm:text-5xl font-bold leading-[1.1] tracking-tight">
-              Advanced prediction model,
-              <span className="block bg-gradient-to-r from-purple-400 via-blue-400 to-purple-500 bg-clip-text text-transparent">
-                built to perform.
-              </span>
-            </h2>
-          </div>
-
-          {/* Image + floating stats */}
-          <div className="relative">
-            <div aria-hidden className="absolute -inset-10 hidden md:block bg-gradient-to-tr from-purple-600/20 via-fuchsia-500/10 to-blue-600/20 blur-3xl pointer-events-none" />
-
-            {/* Laptop image — full width */}
-            <div className="relative rounded-2xl overflow-hidden ring-1 ring-white/10 shadow-2xl shadow-purple-900/40">
-              <Image
-                src="/images/hero-picks.webp"
-                alt="StatTrackr Top Picks model"
-                width={1400}
-                height={900}
-                sizes="(max-width: 1280px) 100vw, 1280px"
-                className="w-full h-auto"
-                style={{
-                  maskImage: 'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)',
-                }}
-              />
-            </div>
-
-            {/* Floating info card — bottom right */}
-            <div className="hidden sm:block absolute bottom-6 right-4 sm:bottom-10 sm:right-10 bg-[#050d1a]/90 backdrop-blur-lg border border-gray-700/80 rounded-2xl p-5 sm:p-6 shadow-2xl max-w-[260px] sm:max-w-xs">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">AFL Season 2026</p>
-              </div>
-              <p className="text-white font-bold text-lg leading-snug mb-4">
-                Profitable every round this AFL season.
-              </p>
-              <button
-                onClick={() => scrollToSection('pricing')}
-                className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2"
-              >
-                Get Access <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Description beneath image */}
-          <p className="text-gray-400 mt-8 max-w-2xl text-base leading-relaxed">
-            StatTrackr&apos;s Top Picks model analyses player history, matchup trends, and line movement — surfacing the highest-confidence plays each round, ranked and ready.
-          </p>
-
-        </div>
-      </section>
-
       {/* Free vs Pro */}
-      <section id="features" className="scroll-mt-20 py-20 px-4 sm:px-6 lg:px-8 bg-[#050d1a]">
+      <section id="features" className="scroll-mt-20 border-t border-white/5 py-20 px-4 sm:px-6 lg:px-8 bg-[#050d1a]">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-4xl sm:text-5xl font-bold mb-4">Free vs Pro</h2>

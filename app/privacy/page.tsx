@@ -7,286 +7,406 @@ export default function PrivacyPolicy() {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
-      {/* Header with Logo */}
-      <div className="border-b border-gray-700">
-        <div className="max-w-4xl mx-auto px-4 py-6">
-          <button onClick={() => router.push('/')} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <Image 
-              src="/images/stattrackr-icon.png" 
-              alt="StatTrackr Logo" 
-              width={32} 
+    <div className="min-h-screen bg-[#050d1a] text-gray-300">
+      <div className="border-b border-gray-800 bg-[#050d1a]/95">
+        <div className="mx-auto flex max-w-4xl items-center px-4 py-6">
+          <button
+            type="button"
+            onClick={() => router.push('/home')}
+            className="flex items-center gap-2 transition-opacity hover:opacity-80"
+          >
+            <Image
+              src="/images/stattrackr-icon.png"
+              alt="StatTrackr Logo"
+              width={32}
               height={32}
-              className="w-8 h-8"
+              className="h-8 w-8"
             />
-            <h1 className="text-xl font-bold text-white">StatTrackr</h1>
+            <span className="text-xl font-bold text-white">StatTrackr</span>
           </button>
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <h1 className="text-4xl font-bold text-white mb-4">Privacy Policy</h1>
-        <p className="text-gray-400 mb-8">Last Updated: January 2, 2025</p>
+      <div className="mx-auto max-w-4xl px-4 py-12">
+        <h1 className="mb-2 text-4xl font-bold text-white">Privacy Policy</h1>
+        <p className="mb-2 text-gray-400">Last Updated: 1 December 2026</p>
+        <p className="mb-10 text-sm text-gray-500">
+          This Privacy Policy explains how StatTrackr collects, holds, uses, and discloses personal
+          information when you use our Service. It is intended to meet the Australian Privacy Principles
+          (APPs) under the Privacy Act 1988 (Cth) and to describe our practices for users elsewhere.
+        </p>
 
-        <div className="space-y-8 text-gray-300">
-          {/* Introduction */}
+        <div className="space-y-10">
           <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">1. Who we are</h2>
             <p className="mb-4">
-              StatTrackr ("we", "us", "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you use our Service.
-            </p>
-            <p className="mb-4">
-              For the purposes of data protection laws, StatTrackr is the "data controller" of your personal information.
+              StatTrackr (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) operates the StatTrackr website and related services at
+              stattrackr.co (the &quot;Service&quot;). For privacy purposes we are the organisation responsible
+              for personal information we collect through the Service.
             </p>
             <p>
-              By using StatTrackr, you consent to the data practices described in this Privacy Policy. If you do not agree with this policy, please discontinue use of the Service.
+              Contact for privacy requests and complaints:{' '}
+              <a href="mailto:support@stattrackr.co" className="text-purple-400 underline hover:text-purple-300">
+                support@stattrackr.co
+              </a>
             </p>
           </section>
 
-          {/* 1. Information We Collect */}
           <section>
-            <h2 className="text-2xl font-bold text-white mb-4">1. Information We Collect</h2>
-            
-            <h3 className="text-xl font-semibold text-white mb-3">1.1 Information You Provide</h3>
-            <p className="mb-4">We collect information that you voluntarily provide when you:</p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li><strong>Create an Account:</strong> Email address, username, password</li>
-              <li><strong>Subscribe to Paid Plans:</strong> Payment information (processed securely through Stripe; we do not store full credit card details)</li>
-              <li><strong>Use the Bet Journal:</strong> Betting records, wagers, outcomes, and notes you manually enter</li>
-              <li><strong>Contact Us:</strong> Name, email, and message content</li>
-            </ul>
-
-            <h3 className="text-xl font-semibold text-white mb-3">1.2 Automatically Collected Information</h3>
-            <p className="mb-4">When you access the Service, we automatically collect:</p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li><strong>Usage Data:</strong> Pages visited, features used, time spent, click patterns</li>
-              <li><strong>Device Information:</strong> IP address, browser type, operating system, device identifiers</li>
-              <li><strong>Cookies and Tracking Technologies:</strong> We use cookies, web beacons, and similar technologies to enhance user experience and analyze usage patterns</li>
-              <li><strong>Log Data:</strong> Server logs including timestamps, error messages, and access records</li>
-            </ul>
-
-            <h3 className="text-xl font-semibold text-white mb-3">1.3 Third-Party Data</h3>
-            <p className="mb-4">
-              We collect publicly available sports statistics and data from third-party sources (e.g., NBA stats, injury reports). This data is not personal information about you.
-            </p>
-          </section>
-
-          {/* 2. How We Use Your Information */}
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">2. How We Use Your Information</h2>
-            <p className="mb-4">We use your information to:</p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li><strong>Provide the Service:</strong> Enable account access, deliver features, and personalize your experience</li>
-              <li><strong>Process Payments:</strong> Handle subscriptions and billing through our payment processor (Stripe)</li>
-              <li><strong>Communicate with You:</strong> Send account notifications, service updates, and respond to inquiries</li>
-              <li><strong>Improve the Service:</strong> Analyze usage patterns, fix bugs, and develop new features</li>
-              <li><strong>Security and Fraud Prevention:</strong> Detect and prevent unauthorized access, abuse, and security threats</li>
-              <li><strong>Legal Compliance:</strong> Comply with applicable laws, regulations, and legal processes</li>
-              <li><strong>Marketing (Optional):</strong> Send promotional emails if you opt-in (you can unsubscribe anytime)</li>
+            <h2 className="mb-4 text-2xl font-bold text-white">2. Scope</h2>
+            <p className="mb-4">This Policy covers personal information we collect when you:</p>
+            <ul className="ml-4 list-inside list-disc space-y-2">
+              <li>Visit our marketing pages or complete onboarding surveys</li>
+              <li>Create or use an account (email/password or Google sign-in)</li>
+              <li>Verify your email with a one-time code</li>
+              <li>Subscribe, upgrade, cancel, or manage billing</li>
+              <li>Use props boards, research dashboards, tools, AI picks, journal, chat, or referrals</li>
+              <li>Enable push notifications or contact support</li>
             </ul>
           </section>
 
-          {/* 3. How We Share Your Information */}
           <section>
-            <h2 className="text-2xl font-bold text-white mb-4">3. How We Share Your Information</h2>
-            <p className="mb-4">We do not sell your personal information. We may share your information with:</p>
-            
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li><strong>Service Providers:</strong> Third-party vendors who assist with hosting, analytics, payment processing (e.g., Stripe), and customer support. These providers are contractually obligated to protect your data.</li>
-              <li><strong>Legal Authorities:</strong> If required by law, court order, or government request, or to protect our rights, property, or safety</li>
-              <li><strong>Business Transfers:</strong> In connection with a merger, acquisition, or sale of assets, your information may be transferred to the new entity</li>
-              <li><strong>With Your Consent:</strong> We may share information with third parties when you explicitly consent</li>
+            <h2 className="mb-4 text-2xl font-bold text-white">3. Personal information we collect</h2>
+
+            <h3 className="mb-3 text-xl font-semibold text-white">3.1 Information you provide</h3>
+            <ul className="mb-4 ml-4 list-inside list-disc space-y-2">
+              <li>
+                <strong>Account details:</strong> email address, password (stored hashed via our auth
+                provider), username/display name, first name, last name, phone number (if provided), and
+                acceptance of Terms/Privacy with timestamp
+              </li>
+              <li>
+                <strong>Survey / onboarding answers:</strong> sport interests, preferences, and related
+                responses you submit before or during signup
+              </li>
+              <li>
+                <strong>Billing:</strong> subscription status and Stripe customer/billing identifiers.
+                Card numbers are handled by Stripe; we do not store full card PANs
+              </li>
+              <li>
+                <strong>Journal content:</strong> bets, stakes, odds, notes, and outcomes you enter
+              </li>
+              <li>
+                <strong>Chat / support messages:</strong> content you send through in-app chat or email
+              </li>
+              <li>
+                <strong>Referral data:</strong> referral codes you create or use, and relationships to
+                referred accounts needed to apply discounts
+              </li>
+              <li>
+                <strong>Communications preferences:</strong> marketing opt-in/out where offered
+              </li>
             </ul>
-            <p className="mb-4">
-              Our service providers are only permitted to process your information for the specific purposes for which it was provided, in accordance with this Privacy Policy.
-            </p>
-            
-            <p className="font-semibold text-yellow-400">
-              We do NOT share your betting journal data or personal betting records with any third parties for marketing or advertising purposes.
+
+            <h3 className="mb-3 text-xl font-semibold text-white">3.2 Information collected automatically</h3>
+            <ul className="mb-4 ml-4 list-inside list-disc space-y-2">
+              <li>
+                <strong>Usage data:</strong> pages/features used, clicks, session timing, error events
+              </li>
+              <li>
+                <strong>Device and log data:</strong> IP address, browser, OS, device type, approximate
+                location derived from IP, referrer URLs, and server logs
+              </li>
+              <li>
+                <strong>Cookies and similar tech:</strong> session/auth cookies, preference storage
+                (including local/session storage for login redirects and plan intent), and analytics/ads pixels
+              </li>
+              <li>
+                <strong>Push endpoints:</strong> if you enable browser/device notifications, subscription
+                endpoint and related keys needed to deliver alerts
+              </li>
+            </ul>
+
+            <h3 className="mb-3 text-xl font-semibold text-white">3.3 Information from third parties</h3>
+            <ul className="mb-4 ml-4 list-inside list-disc space-y-2">
+              <li>
+                <strong>Google sign-in:</strong> basic profile details Google shares when you authorise
+                login (typically email and name)
+              </li>
+              <li>
+                <strong>Stripe:</strong> payment confirmation, subscription state, invoices, and fraud signals
+              </li>
+              <li>
+                <strong>Sports / odds data providers:</strong> match, player, and pricing data that is not
+                about you personally
+              </li>
+            </ul>
+
+            <h3 className="mb-3 text-xl font-semibold text-white">3.4 Sensitive information</h3>
+            <p>
+              We do not seek to collect sensitive information (such as health, biometrics, or government
+              identifiers). Please do not submit sensitive information in journal notes or chat.
             </p>
           </section>
 
-          {/* 4. Cookies and Tracking Technologies */}
           <section>
-            <h2 className="text-2xl font-bold text-white mb-4">4. Cookies and Tracking Technologies</h2>
-            <p className="mb-4">We use cookies and similar technologies for:</p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li><strong>Essential Cookies:</strong> Required for authentication and security</li>
-              <li><strong>Analytics Cookies:</strong> To understand how users interact with the Service</li>
-              <li><strong>Preference Cookies:</strong> To remember your settings and preferences</li>
+            <h2 className="mb-4 text-2xl font-bold text-white">4. How we collect information</h2>
+            <p className="mb-4">We collect personal information:</p>
+            <ul className="ml-4 list-inside list-disc space-y-2">
+              <li>Directly from you (forms, account settings, journal, chat, email)</li>
+              <li>Automatically when you use the Service (logs, cookies, pixels)</li>
+              <li>From authentication and payment providers you choose to use with us</li>
             </ul>
-            <p className="mb-4">
-              We may use third-party analytics tools (e.g., Google Analytics) to help us understand user interactions and improve the Service. These tools collect aggregated, non-personal information and operate under their own privacy policies.
-            </p>
-            <p className="mb-4">
-              You can control cookies through your browser settings. Note that disabling cookies may affect functionality.
+            <p className="mt-4">
+              Where practicable we collect information from you directly. If you do not provide required
+              account details, we may be unable to create an account or deliver paid features.
             </p>
           </section>
 
-          {/* 5. Data Security */}
           <section>
-            <h2 className="text-2xl font-bold text-white mb-4">5. Data Security</h2>
-            <p className="mb-4">
-              We implement industry-standard security measures to protect your information, including:
+            <h2 className="mb-4 text-2xl font-bold text-white">5. Why we collect and use personal information</h2>
+            <p className="mb-4">We collect, hold, use, and disclose personal information to:</p>
+            <ul className="ml-4 list-inside list-disc space-y-2">
+              <li>Create and secure accounts, verify email, and authenticate sessions</li>
+              <li>Provide research boards, tools, AI picks feeds, journal, chat, and referrals</li>
+              <li>Process subscriptions, renewals, cancellations, refunds, and invoices</li>
+              <li>Apply promo codes and referral discounts</li>
+              <li>Send transactional emails (verification codes, security, billing, product notices)</li>
+              <li>Send marketing or product updates where permitted (you can opt out)</li>
+              <li>Deliver optional push notifications you enable</li>
+              <li>Analyse usage, debug errors, improve models/features, and prevent abuse/fraud</li>
+              <li>Measure marketing performance (including conversion events after signup)</li>
+              <li>Comply with law, enforce Terms, and protect rights, safety, and security</li>
+            </ul>
+            <p className="mt-4">
+              For APP purposes, these are our primary purposes of collection. We will not use personal
+              information for an unrelated secondary purpose unless you consent, you would reasonably
+              expect it, or another exception under the Privacy Act applies.
             </p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li>Encryption of data in transit (SSL/TLS)</li>
-              <li>Encryption of sensitive data at rest</li>
-              <li>Regular security audits and vulnerability assessments</li>
-              <li>Access controls and authentication mechanisms</li>
-              <li>Secure payment processing through PCI-compliant providers</li>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">6. Cookies, analytics, and advertising tech</h2>
+            <p className="mb-4">We use:</p>
+            <ul className="mb-4 ml-4 list-inside list-disc space-y-2">
+              <li>
+                <strong>Essential cookies / storage:</strong> login sessions, security, and remembering
+                plan intent (for example free vs pro after survey)
+              </li>
+              <li>
+                <strong>Analytics:</strong> tools such as Google Analytics (or similar) to understand
+                traffic and product usage
+              </li>
+              <li>
+                <strong>Advertising / attribution pixels:</strong> such as Meta (Facebook) Pixel events
+                for ads measurement and conversion tracking (for example Lead / CompleteRegistration)
+              </li>
+            </ul>
+            <p className="mb-4">
+              These third parties may set their own cookies and receive device/usage identifiers under
+              their privacy policies. You can control cookies via browser settings; blocking essential
+              cookies may break login.
+            </p>
+            <p>
+              We do not currently honour every browser &quot;Do Not Track&quot; signal because there is no single
+              consistent standard; you can still use cookie controls and ad-platform opt-outs.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">7. How we share information</h2>
+            <p className="mb-4 font-semibold text-amber-300">
+              We do not sell your personal information. We do not share your bet journal contents with
+              advertisers for their marketing.
+            </p>
+            <p className="mb-4">We may disclose personal information to:</p>
+            <ul className="mb-4 ml-4 list-inside list-disc space-y-2">
+              <li>
+                <strong>Infrastructure &amp; auth providers:</strong> such as Supabase (database/auth),
+                hosting/CDN providers (for example Vercel), and cache providers used to run the Service
+              </li>
+              <li>
+                <strong>Payment processor:</strong> Stripe for checkout, billing, and customer portal
+              </li>
+              <li>
+                <strong>Email / messaging vendors:</strong> to send verification codes and service emails
+              </li>
+              <li>
+                <strong>Analytics and ads partners:</strong> such as Google and Meta, as described above
+              </li>
+              <li>
+                <strong>Professional advisers and authorities:</strong> where reasonably necessary for
+                legal advice, disputes, or legal requirements
+              </li>
+              <li>
+                <strong>Business transfers:</strong> if we negotiate or complete a merger, acquisition,
+                financing, or sale of assets
+              </li>
             </ul>
             <p>
-              However, no method of transmission over the Internet is 100% secure. While we strive to protect your data, we cannot guarantee absolute security.
+              Service providers are engaged to process information for our purposes and are expected to
+              protect it appropriately. Odds and sports statistics vendors generally receive or provide
+              non-personal sports data, not your journal.
             </p>
           </section>
 
-          {/* 6. Data Retention */}
           <section>
-            <h2 className="text-2xl font-bold text-white mb-4">6. Data Retention</h2>
+            <h2 className="mb-4 text-2xl font-bold text-white">8. Overseas disclosure</h2>
             <p className="mb-4">
-              We retain your personal information for as long as necessary to:
+              We are based in Australia, but some providers store or process data in other countries,
+              including the United States and other locations where cloud infrastructure is hosted
+              (for example Supabase, Stripe, Google, Meta, Vercel/CDN regions).
             </p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
+            <p>
+              By using the Service you acknowledge that personal information may be disclosed to overseas
+              recipients in those countries. We take reasonable steps appropriate to the circumstances,
+              including contractual and platform security controls, but overseas laws may differ from
+              Australian law.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">9. Storage and security</h2>
+            <p className="mb-4">We hold personal information in electronic systems protected by measures such as:</p>
+            <ul className="mb-4 ml-4 list-inside list-disc space-y-2">
+              <li>TLS encryption in transit</li>
+              <li>Access controls and authenticated APIs</li>
+              <li>Hashed credentials via our auth provider</li>
+              <li>PCI-oriented payment handling via Stripe</li>
+              <li>Monitoring for abuse and unauthorised access</li>
+            </ul>
+            <p>
+              No online service is perfectly secure. Please use a strong unique password and protect your
+              devices. Notify us promptly of suspected account compromise.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">10. Retention</h2>
+            <p className="mb-4">We retain personal information only as long as reasonably needed to:</p>
+            <ul className="mb-4 ml-4 list-inside list-disc space-y-2">
               <li>Provide the Service and maintain your account</li>
-              <li>Comply with legal obligations (e.g., tax records, audit requirements)</li>
-              <li>Resolve disputes and enforce our agreements</li>
+              <li>Meet legal, tax, accounting, and dispute requirements</li>
+              <li>Maintain security logs and prevent fraud</li>
             </ul>
             <p>
-              When you delete your account, we will delete or anonymize your personal information within 90 days, except where we must retain data for legal compliance.
+              If you request account deletion, we will delete or de-identify personal information within a
+              reasonable period (generally within 90 days), except information we must keep by law or for
+              legitimate residual purposes (for example completed invoice records).
             </p>
           </section>
 
-          {/* 7. Your Privacy Rights */}
           <section>
-            <h2 className="text-2xl font-bold text-white mb-4">7. Your Privacy Rights</h2>
+            <h2 className="mb-4 text-2xl font-bold text-white">11. Automated processing and models</h2>
             <p className="mb-4">
-              Depending on your location, you may have the following rights:
-            </p>
-            
-            <h3 className="text-xl font-semibold text-white mb-3">7.1 General Rights</h3>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li><strong>Access:</strong> Request a copy of your personal information</li>
-              <li><strong>Correction:</strong> Request corrections to inaccurate or incomplete data</li>
-              <li><strong>Deletion:</strong> Request deletion of your personal information (subject to legal exceptions)</li>
-              <li><strong>Data Portability:</strong> Receive your data in a structured, machine-readable format</li>
-              <li><strong>Opt-Out:</strong> Unsubscribe from marketing communications</li>
-            </ul>
-
-            <h3 className="text-xl font-semibold text-white mb-3">7.2 GDPR Rights (EEA/UK Users)</h3>
-            <p className="mb-2">If you are located in the European Economic Area or United Kingdom, you have additional rights under GDPR:</p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li><strong>Right to Object:</strong> Object to processing based on legitimate interests</li>
-              <li><strong>Right to Restrict Processing:</strong> Request limitation of processing in certain circumstances</li>
-              <li><strong>Right to Withdraw Consent:</strong> Withdraw consent for data processing at any time</li>
-              <li><strong>Right to Lodge a Complaint:</strong> File a complaint with your local data protection authority</li>
-            </ul>
-
-            <h3 className="text-xl font-semibold text-white mb-3">7.3 CCPA Rights (California Users)</h3>
-            <p className="mb-2">If you are a California resident, you have rights under the California Consumer Privacy Act (CCPA):</p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li><strong>Right to Know:</strong> Request disclosure of personal information collected, used, and shared</li>
-              <li><strong>Right to Delete:</strong> Request deletion of personal information</li>
-              <li><strong>Right to Opt-Out:</strong> Opt-out of the sale of personal information (we do not sell your data)</li>
-              <li><strong>Right to Non-Discrimination:</strong> We will not discriminate against you for exercising your privacy rights</li>
-            </ul>
-
-            <p className="mt-4">
-              <strong>To exercise your rights, contact us at:</strong> <a href="mailto:Support@Stattrackr.co" className="text-purple-400 hover:text-purple-300 underline">Support@Stattrackr.co</a>
-            </p>
-          </section>
-
-          {/* 8. Children's Privacy */}
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">8. Children's Privacy</h2>
-            <p className="mb-4">
-              StatTrackr is not intended for individuals under the age of 18. We do not knowingly collect personal information from children under 18.
-            </p>
-            <p className="mb-4">
-              If we become aware that we have collected information from a child under 18, we will take steps to delete that information promptly. If you believe we have collected information from a child, please contact us immediately.
+              We use automated systems to operate the Service, including generating research rankings,
+              model/AI picks displays, tools calculations, and fraud/abuse checks. These systems help
+              deliver informational content; they do not make binding decisions about your legal rights
+              in the way a credit or employment decision would.
             </p>
             <p>
-              If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately so we can take appropriate action.
+              From time to time privacy laws may require additional notices about significant automated
+              decisions. If we introduce such decisions, we will update this Policy and provide required
+              information.
             </p>
           </section>
 
-          {/* 9. International Data Transfers */}
           <section>
-            <h2 className="text-2xl font-bold text-white mb-4">9. International Data Transfers</h2>
+            <h2 className="mb-4 text-2xl font-bold text-white">12. Your rights and choices</h2>
+
+            <h3 className="mb-3 text-xl font-semibold text-white">12.1 Australian Privacy Act / APPs</h3>
             <p className="mb-4">
-              Your personal information may be transferred to and processed in countries other than your country of residence. These countries may have different data protection laws than your own.
+              Subject to the Privacy Act, you may request access to the personal information we hold about
+              you and ask us to correct it if it is inaccurate, out of date, incomplete, irrelevant, or
+              misleading. You may also ask questions or complain about our handling of personal information.
             </p>
-            <p>
-              Where required by law, we implement appropriate safeguards — such as Standard Contractual Clauses or equivalent mechanisms — to ensure your information remains protected according to this Privacy Policy.
-            </p>
-          </section>
-
-          {/* 10. Third-Party Links */}
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">10. Third-Party Links</h2>
-            <p>
-              The Service may contain links to third-party websites or services. We are not responsible for the privacy practices of these third parties. We encourage you to review their privacy policies before providing any personal information.
-            </p>
-          </section>
-
-          {/* 11. Do Not Track Signals */}
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">11. Do Not Track Signals</h2>
-            <p>
-              Some browsers transmit "Do Not Track" (DNT) signals. We do not currently respond to DNT signals, as there is no industry-wide standard for how to interpret and respond to them.
-            </p>
-          </section>
-
-          {/* 12. Changes to This Privacy Policy */}
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">12. Changes to This Privacy Policy</h2>
             <p className="mb-4">
-              We may update this Privacy Policy from time to time. We will notify you of significant changes by:
+              To access, correct, delete (where applicable), or complain, email{' '}
+              <a href="mailto:support@stattrackr.co" className="text-purple-400 underline hover:text-purple-300">
+                support@stattrackr.co
+              </a>
+              . We may need to verify your identity. We aim to respond within a reasonable time (usually
+              within 30 days).
             </p>
-            <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
-              <li>Posting the updated policy on this page with a new "Last Updated" date</li>
-              <li>Sending an email notification to registered users (for material changes)</li>
-            </ul>
-            <p>
-              Your continued use of the Service after changes take effect constitutes acceptance of the updated Privacy Policy.
-            </p>
-          </section>
-
-          {/* 13. Contact Us */}
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">13. Contact Us</h2>
             <p className="mb-4">
-              If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:
+              If you are not satisfied with our response, you may contact the Office of the Australian
+              Information Commissioner (OAIC):{' '}
+              <a
+                href="https://www.oaic.gov.au"
+                target="_blank"
+                rel="noreferrer"
+                className="text-purple-400 underline hover:text-purple-300"
+              >
+                oaic.gov.au
+              </a>
+              .
             </p>
-            <p>
-              <strong>Email:</strong> <a href="mailto:support@stattrackr.co" className="text-purple-400 hover:text-purple-300 underline">support@stattrackr.co</a>
+
+            <h3 className="mb-3 text-xl font-semibold text-white">12.2 Marketing opt-out</h3>
+            <p className="mb-4">
+              You can unsubscribe from marketing emails using the link in those emails or by contacting
+              us. Transactional messages (security, billing, verification) may still be sent.
             </p>
-            <p className="mt-4">
-              <strong>Data Protection Officer:</strong> For GDPR-related inquiries, you may contact our Data Protection Officer at the same email address.
+
+            <h3 className="mb-3 text-xl font-semibold text-white">12.3 Additional rights (EEA/UK/California and similar)</h3>
+            <p className="mb-4">
+              If laws in your region grant extra rights (for example GDPR access/erasure/portability/
+              objection, or CCPA/CPRA know/delete/opt-out of sale/share), we will honour applicable
+              requests. We do not sell personal information as that term is commonly defined. Contact us
+              to exercise rights. EEA/UK users may also complain to their local supervisory authority.
             </p>
           </section>
 
-          {/* Acknowledgment */}
-          <section className="bg-slate-800/50 border border-gray-700 rounded-lg p-6">
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">13. Children</h2>
+            <p>
+              The Service is for users 18+. We do not knowingly collect personal information from
+              children under 18. If you believe a child has provided information, contact us and we will
+              take appropriate steps to delete it.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">14. Third-party sites and bookmakers</h2>
+            <p>
+              The Service may link to bookmakers, data sources, or other websites. Their privacy practices
+              are their own. Review their policies before providing information or opening accounts with them.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">15. Changes to this Policy</h2>
+            <p className="mb-4">We may update this Privacy Policy. We will post the updated version here with a new date.</p>
+            <p>
+              For material changes, we may also notify you by email or in-product notice. Continued use
+              after the effective date means you acknowledge the updated Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-4 text-2xl font-bold text-white">16. Contact</h2>
+            <p className="mb-2">
+              <strong>Email:</strong>{' '}
+              <a href="mailto:support@stattrackr.co" className="text-purple-400 underline hover:text-purple-300">
+                support@stattrackr.co
+              </a>
+            </p>
+            <p className="text-sm text-gray-400">
+              Please include enough detail for us to identify your account and request. Privacy-related
+              enquiries can use the same address; ask for the privacy contact if needed.
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-gray-800 bg-[#0a1929] p-6">
             <p className="text-sm">
-              <strong>By using StatTrackr, you confirm that you have read, understood, and agree to this Privacy Policy.</strong>
+              <strong className="text-white">
+                By using StatTrackr, you confirm that you have read and understood this Privacy Policy.
+              </strong>
             </p>
           </section>
         </div>
 
-        {/* Back Button */}
         <div className="mt-12">
           <button
+            type="button"
             onClick={() => router.back()}
-            className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
+            className="rounded-lg bg-purple-600 px-6 py-3 font-medium text-white transition-colors hover:bg-purple-700"
           >
             Go Back
           </button>
         </div>
 
-        {/* Last Reviewed */}
-        <p className="text-center text-gray-500 text-sm mt-8">
-          Last reviewed: January 2, 2025
-        </p>
+        <p className="mt-8 text-center text-sm text-gray-500">Last reviewed: 1 December 2026</p>
       </div>
     </div>
   );
