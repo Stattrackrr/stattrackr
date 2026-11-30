@@ -1,10 +1,12 @@
 /**
- * Side images for tools cards: tennis headshots, NBA team logos, NBL fallback,
- * plus NBA player headshots for player-prop cards.
+ * Side images for tools cards: tennis headshots, NBA/NFL team logos, NBL fallback,
+ * plus NBA/NFL player headshots for player-prop cards.
  */
 
 import { nbaHeadshotUrl } from '@/lib/nba/dash/season';
 import { nbaTeamLogoUrl } from '@/lib/nba/dash/teams';
+import { nflPlayerHeadshotUrl } from '@/lib/nfl/headshots';
+import { nflTeamLogoUrl } from '@/lib/nfl/teams';
 import { nblTeamLogoUrl } from '@/lib/nblTeamCanonical';
 import { PLAYER_ID_MAPPINGS } from '@/lib/playerIdMapping';
 import { clientTennisHeadshotUrl } from '@/lib/tennis/headshotDisplay';
@@ -77,15 +79,19 @@ export function toolsSideImage(sport: string, name: string): string | null {
   if (sport === 'nba') {
     return nbaTeamLogoUrl(label);
   }
+  if (sport === 'nfl') {
+    return nflTeamLogoUrl(label);
+  }
   if (sport === 'nbl') return nblTeamLogoUrl(label);
   return null;
 }
 
-/** Headshot for a player-prop subject (NBA CDN / tennis file). */
+/** Headshot for a player-prop subject (NBA/NFL CDN / tennis file). */
 export function toolsPlayerImage(sport: string, playerName: string | null | undefined): string | null {
   const label = String(playerName || '').trim();
   if (!label) return null;
   if (sport === 'nba') return toolsNbaPlayerHeadshot(label);
+  if (sport === 'nfl') return nflPlayerHeadshotUrl(label);
   if (sport === 'tennis') return toolsSideImage('tennis', label);
   return null;
 }

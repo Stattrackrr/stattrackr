@@ -1,6 +1,8 @@
 import fs from 'fs';
 import { NextRequest, NextResponse } from 'next/server';
 import { nbaTeamLogoUrl } from '@/lib/nba/dash/teams';
+import { nflPlayerHeadshotUrl } from '@/lib/nfl/headshots';
+import { nflTeamLogoUrl } from '@/lib/nfl/teams';
 import { nblTeamLogoUrl } from '@/lib/nblTeamCanonical';
 import { tennisHeadshotLocalFile, resolveTennisHeadshotUrlByName } from '@/lib/tennis/headshots';
 import type { ToolsSport } from '@/lib/tools/types';
@@ -8,7 +10,7 @@ import type { ToolsSport } from '@/lib/tools/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const SPORTS = new Set<ToolsSport>(['tennis', 'nba', 'nbl']);
+const SPORTS = new Set<ToolsSport>(['tennis', 'nba', 'nbl', 'nfl']);
 
 function tennisIdFromResolved(resolved: string | null): string | null {
   if (!resolved) return null;
@@ -22,7 +24,7 @@ function tennisIdFromResolved(resolved: string | null): string | null {
 /**
  * Serves a side image for tools cards.
  * Tennis: raw bytes (same files as /props) — no redirect, safe for <img src>.
- * NBA/NBL: 302 to logo asset.
+ * NBA/NBL/NFL: 302 to logo (or NFL player headshot when the name is not a club).
  */
 export async function GET(request: NextRequest) {
   const sport = String(request.nextUrl.searchParams.get('sport') || '').toLowerCase() as ToolsSport;
@@ -56,6 +58,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(logo, {
       status: 302,
       headers: { 'Cache-Control': 'public, max-age=3600' },
+    });
+  }
+
+  if (sport === 'nfl') {
+    const logo = nflTeamLogoUrl(name);
+    const headshot = logo ? null : nflPlayerHeadshotUrl(name);
+    const target = logo || headshot;
+    if (!target) {
+      return new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'public, max-age=60' } });
+    }
+    return NextResponse.redirect(target, {
+      status: 302,
+      headers: { 'Cache-Control': 'public, max-age=86400' },
     });
   }
 

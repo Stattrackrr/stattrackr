@@ -1,0 +1,226 @@
+[
+  {
+    "id": "22",
+    "abbr": "ARI",
+    "name": "Arizona Cardinals",
+    "shortName": "Cardinals",
+    "city": "Arizona"
+  },
+  {
+    "id": "1",
+    "abbr": "ATL",
+    "name": "Atlanta Falcons",
+    "shortName": "Falcons",
+    "city": "Atlanta"
+  },
+  {
+    "id": "33",
+    "abbr": "BAL",
+    "name": "Baltimore Ravens",
+    "shortName": "Ravens",
+    "city": "Baltimore"
+  },
+  {
+    "id": "2",
+    "abbr": "BUF",
+    "name": "Buffalo Bills",
+    "shortName": "Bills",
+    "city": "Buffalo"
+  },
+  {
+    "id": "29",
+    "abbr": "CAR",
+    "name": "Carolina Panthers",
+    "shortName": "Panthers",
+    "city": "Carolina"
+  },
+  {
+    "id": "3",
+    "abbr": "CHI",
+    "name": "Chicago Bears",
+    "shortName": "Bears",
+    "city": "Chicago"
+  },
+  {
+    "id": "4",
+    "abbr": "CIN",
+    "name": "Cincinnati Bengals",
+    "shortName": "Bengals",
+    "city": "Cincinnati"
+  },
+  {
+    "id": "5",
+    "abbr": "CLE",
+    "name": "Cleveland Browns",
+    "shortName": "Browns",
+    "city": "Cleveland"
+  },
+  {
+    "id": "6",
+    "abbr": "DAL",
+    "name": "Dallas Cowboys",
+    "shortName": "Cowboys",
+    "city": "Dallas"
+  },
+  {
+    "id": "7",
+    "abbr": "DEN",
+    "name": "Denver Broncos",
+    "shortName": "Broncos",
+    "city": "Denver"
+  },
+  {
+    "id": "8",
+    "abbr": "DET",
+    "name": "Detroit Lions",
+    "shortName": "Lions",
+    "city": "Detroit"
+  },
+  {
+    "id": "9",
+    "abbr": "GB",
+    "name": "Green Bay Packers",
+    "shortName": "Packers",
+    "city": "Green Bay"
+  },
+  {
+    "id": "34",
+    "abbr": "HOU",
+    "name": "Houston Texans",
+    "shortName": "Texans",
+    "city": "Houston"
+  },
+  {
+    "id": "11",
+    "abbr": "IND",
+    "name": "Indianapolis Colts",
+    "shortName": "Colts",
+    "city": "Indianapolis"
+  },
+  {
+    "id": "30",
+    "abbr": "JAX",
+    "name": "Jacksonville Jaguars",
+    "shortName": "Jaguars",
+    "city": "Jacksonville"
+  },
+  {
+    "id": "12",
+    "abbr": "KC",
+    "name": "Kansas City Chiefs",
+    "shortName": "Chiefs",
+    "city": "Kansas City"
+  },
+  {
+    "id": "13",
+    "abbr": "LV",
+    "name": "Las Vegas Raiders",
+    "shortName": "Raiders",
+    "city": "Las Vegas"
+  },
+  {
+    "id": "24",
+    "abbr": "LAC",
+    "name": "Los Angeles Chargers",
+    "shortName": "Chargers",
+    "city": "Los Angeles"
+  },
+  {
+    "id": "14",
+    "abbr": "LAR",
+    "name": "Los Angeles Rams",
+    "shortName": "Rams",
+    "city": "Los Angeles"
+  },
+  {
+    "id": "15",
+    "abbr": "MIA",
+    "name": "Miami Dolphins",
+    "shortName": "Dolphins",
+    "city": "Miami"
+  },
+  {
+    "id": "16",
+    "abbr": "MIN",
+    "name": "Minnesota Vikings",
+    "shortName": "Vikings",
+    "city": "Minnesota"
+  },
+  {
+    "id": "17",
+    "abbr": "NE",
+    "name": "New England Patriots",
+    "shortName": "Patriots",
+    "city": "New England"
+  },
+  {
+    "id": "18",
+    "abbr": "NO",
+    "name": "New Orleans Saints",
+    "shortName": "Saints",
+    "city": "New Orleans"
+  },
+  {
+    "id": "19",
+    "abbr": "NYG",
+    "name": "New York Giants",
+    "shortName": "Giants",
+    "city": "New York"
+  },
+  {
+    "id": "20",
+    "abbr": "NYJ",
+    "name": "New York Jets",
+    "shortName": "Jets",
+    "city": "New York"
+  },
+  {
+    "id": "21",
+    "abbr": "PHI",
+    "name": "Philadelphia Eagles",
+    "shortName": "Eagles",
+    "city": "Philadelphia"
+  },
+  {
+    "id": "23",
+    "abbr": "PIT",
+    "name": "Pittsburgh Steelers",
+    "shortName": "Steelers",
+    "city": "Pittsburgh"
+  },
+  {
+    "id": "25",
+    "abbr": "SF",
+    "name": "San Francisco 49ers",
+    "shortName": "49ers",
+    "city": "San Francisco"
+  },
+  {
+    "id": "26",
+    "abbr": "SEA",
+    "name": "Seattle Seahawks",
+    "shortName": "Seahawks",
+    "city": "Seattle"
+  },
+  {
+    "id": "27",
+    "abbr": "TB",
+    "name": "Tampa Bay Buccaneers",
+    "shortName": "Buccaneers",
+    "city": "Tampa Bay"
+  },
+  {
+    "id": "10",
+    "abbr": "TEN",
+    "name": "Tennessee Titans",
+    "shortName": "Titans",
+    "city": "Tennessee"
+  },
+  {
+    "id": "28",
+    "abbr": "WSH",
+    "name": "Washington Commanders",
+    "shortName": "Commanders",
+    "city": "Washington"
+  }
+]

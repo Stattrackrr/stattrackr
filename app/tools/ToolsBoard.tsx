@@ -12,7 +12,7 @@ import { ToolsArbAlertsButton } from '@/components/tools/ToolsArbAlertsButton';
 import { TOOLS_SOFT_BOOKS, displayBook } from '@/lib/tools/books';
 import { readToolsOpsCache, writeToolsOpsCache } from '@/lib/tools/clientCache';
 import { arbStakes } from '@/lib/tools/math';
-import { clientNbaLogo, clientNblLogo } from '@/lib/tools/mediaClient';
+import { clientNbaLogo, clientNblLogo, clientNflHeadshot, clientNflLogo } from '@/lib/tools/mediaClient';
 import type { ToolsBonusFlip, ToolsOpportunity } from '@/lib/tools/types';
 import { supabase } from '@/lib/supabaseClient';
 import { BonusFlipSkeletonGrid, ToolsBoardSkeleton, ToolsOpsSkeletonGrid } from './ToolsSkeletons';
@@ -241,9 +241,19 @@ function toolsAvatarCandidates(
     return out;
   }
 
-  // NBA player headshots are https CDN — don't fall back to a team logo for person names.
+  // NBA / NFL player headshots are https CDN — don't fall back to a team logo for person names.
   if (sport === 'nba' && provided?.includes('cdn.nba.com/headshots')) return out;
+  if (sport === 'nfl' && provided?.includes('a.espncdn.com/i/headshots/nfl')) return out;
   if (sport === 'nba') push(clientNbaLogo(label));
+  if (sport === 'nfl') {
+    // Team labels → logo; person names (no club match) → headshot.
+    const logo = clientNflLogo(label);
+    if (logo) push(logo);
+    else push(clientNflHeadshot(label));
+    if (label.length >= 2) {
+      push(`/api/tools/side-image?sport=nfl&name=${encodeURIComponent(label)}`);
+    }
+  }
   if (sport === 'nbl') {
     push(clientNblLogo(label));
     if (label.length >= 2) {
