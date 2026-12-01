@@ -104,9 +104,8 @@ export default function TermsOfService() {
               decisions you make.
             </p>
             <p>
-              Models and AI-generated content can be wrong, delayed, incomplete, or experimental. Labels
-              such as &quot;not a model you should trust yet&quot; (or similar) are warnings, not warranties that
-              other content is trustworthy.
+              Models and AI-generated content can be wrong, delayed, incomplete, or experimental. No label
+              or presentation on the Service is a warranty that any content is accurate or trustworthy.
             </p>
           </section>
 
