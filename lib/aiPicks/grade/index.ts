@@ -24,7 +24,8 @@ import type { AiPickLeg } from '@/lib/aiPicks/types';
 
 /** Shortest a leg can be in play before results are worth checking. Tennis finishes faster than NBA. */
 const MIN_PLAY_MS = 75 * 60 * 1000;
-const TENNIS_MIN_PLAY_MS = 45 * 60 * 1000;
+/** Challenger matches can finish in ~70 minutes; start chasing results after 30. */
+const TENNIS_MIN_PLAY_MS = 30 * 60 * 1000;
 const CLOSING_LOOKBACK_MS = 3 * 24 * 60 * 60 * 1000;
 /** The NBA board drops a game 6 hours after tip. */
 const NBA_CLOSING_WINDOW_MS = 6 * 60 * 60 * 1000;
@@ -149,49 +150,106 @@ async function gradeWatchlist(ctx: { nbl: NblResultsSource; nba: NbaResultsSourc
   }
 }
 
-/** Grade every started pending leg, settle picks whose legs are done, and log the run. */
-export async function gradeAiPicks(nowMs = Date.now()): Promise<GradeRunSummary> {
-  const summary: GradeRunSummary = { legsChecked: 0, legsGraded: 0, picksSettled: 0, closingCaptured: 0, watchGraded: 0, errors: [] };
-  const runId = await startRun('grade');
+async function gradeAndSettleLegs(
+  legs: AiPickLeg[],
+  nowMs: number,
+  summary: GradeRunSummary,
+  opts: { settleAllPendingPicks: boolean; captureClosing: boolean; gradeWatch: boolean }
+): Promise<void> {
   const nowIso = new Date(nowMs).toISOString();
-  try {
-    const legs = (await listPendingLegsStartedBefore(new Date(nowMs - TENNIS_MIN_PLAY_MS).toISOString())).filter((leg) => {
-      const minAge = leg.sport === 'tennis' ? TENNIS_MIN_PLAY_MS : MIN_PLAY_MS;
-      return Date.parse(leg.startsAt) <= nowMs - minAge;
-    });
-    summary.legsChecked = legs.length;
-    const tennis = await loadTennisLogsWithFreshResults(legs, nowMs);
-    const ctx = {
-      nbl: new NblResultsSource(),
-      nba: new NbaResultsSource(),
-      tennisLogs: tennis.logs,
-      tennisUnplayed: tennis.unplayed,
-      nowMs,
-    };
-    for (const leg of legs) {
-      try {
-        const grade = await gradeLeg(leg, ctx);
-        if (!grade) continue;
-        await saveLegGrade(leg.id, grade, nowIso);
-        summary.legsGraded += 1;
-      } catch (e) {
-        summary.errors.push(`leg ${leg.id}: ${(e as Error).message}`);
-      }
+  summary.legsChecked = legs.length;
+  const tennis = await loadTennisLogsWithFreshResults(legs, nowMs);
+  const ctx = {
+    nbl: new NblResultsSource(),
+    nba: new NbaResultsSource(),
+    tennisLogs: tennis.logs,
+    tennisUnplayed: tennis.unplayed,
+    nowMs,
+  };
+  for (const leg of legs) {
+    try {
+      const grade = await gradeLeg(leg, ctx);
+      if (!grade) continue;
+      await saveLegGrade(leg.id, grade, nowIso);
+      summary.legsGraded += 1;
+    } catch (e) {
+      summary.errors.push(`leg ${leg.id}: ${(e as Error).message}`);
     }
+  }
 
+  if (opts.settleAllPendingPicks) {
     for (const pick of await listPendingPicks()) {
       const settled = settlePick(pick, pick.legs);
       if (settled.status === 'pending') continue;
       await savePickSettlement(pick.id, settled.status, settled.profitUnits, nowIso);
       summary.picksSettled += 1;
     }
+  } else {
+    // Tennis-only: settle picks that include a tennis leg we may have just graded.
+    const pickIds = new Set(legs.map((l) => l.pickId).filter(Boolean));
+    for (const pick of await listPendingPicks()) {
+      if (!pickIds.has(pick.id) && !pick.legs.some((l) => l.sport === 'tennis')) continue;
+      const settled = settlePick(pick, pick.legs);
+      if (settled.status === 'pending') continue;
+      await savePickSettlement(pick.id, settled.status, settled.profitUnits, nowIso);
+      summary.picksSettled += 1;
+    }
+  }
 
-    await captureClosingLines(nowMs, summary);
+  if (opts.captureClosing) await captureClosingLines(nowMs, summary);
+  if (opts.gradeWatch) {
     try {
       await gradeWatchlist({ nbl: ctx.nbl, nba: ctx.nba, nowMs }, summary);
     } catch (e) {
       summary.errors.push(`watchlist: ${(e as Error).message}`);
     }
+  }
+}
+
+/**
+ * Tennis-only fast grade: ESPN + DeepCourt + api-tennis for pending tennis legs.
+ * Runs on a tighter cron than the full multi-sport grader.
+ */
+export async function gradeTennisAiPicks(nowMs = Date.now()): Promise<GradeRunSummary> {
+  const summary: GradeRunSummary = { legsChecked: 0, legsGraded: 0, picksSettled: 0, closingCaptured: 0, watchGraded: 0, errors: [] };
+  const runId = await startRun('grade', 'tennis');
+  try {
+    const legs = (await listPendingLegsStartedBefore(new Date(nowMs - TENNIS_MIN_PLAY_MS).toISOString()))
+      .filter((leg) => leg.sport === 'tennis' && Date.parse(leg.startsAt) <= nowMs - TENNIS_MIN_PLAY_MS);
+    await gradeAndSettleLegs(legs, nowMs, summary, {
+      settleAllPendingPicks: false,
+      captureClosing: false,
+      gradeWatch: false,
+    });
+    await finishRun(runId, {
+      considered: summary.legsChecked,
+      graded: summary.legsGraded,
+      summary: { ...summary },
+      error: summary.errors.length ? summary.errors.slice(0, 5).join(' | ') : null,
+    });
+    return summary;
+  } catch (e) {
+    const message = (e as Error).message;
+    summary.errors.push(message);
+    await finishRun(runId, { considered: summary.legsChecked, graded: summary.legsGraded, summary: { ...summary }, error: message });
+    return summary;
+  }
+}
+
+/** Grade every started pending leg, settle picks whose legs are done, and log the run. */
+export async function gradeAiPicks(nowMs = Date.now()): Promise<GradeRunSummary> {
+  const summary: GradeRunSummary = { legsChecked: 0, legsGraded: 0, picksSettled: 0, closingCaptured: 0, watchGraded: 0, errors: [] };
+  const runId = await startRun('grade');
+  try {
+    const legs = (await listPendingLegsStartedBefore(new Date(nowMs - TENNIS_MIN_PLAY_MS).toISOString())).filter((leg) => {
+      const minAge = leg.sport === 'tennis' ? TENNIS_MIN_PLAY_MS : MIN_PLAY_MS;
+      return Date.parse(leg.startsAt) <= nowMs - minAge;
+    });
+    await gradeAndSettleLegs(legs, nowMs, summary, {
+      settleAllPendingPicks: true,
+      captureClosing: true,
+      gradeWatch: true,
+    });
     await finishRun(runId, {
       considered: summary.legsChecked,
       graded: summary.legsGraded,

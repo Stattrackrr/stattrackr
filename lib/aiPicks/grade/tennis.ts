@@ -7,6 +7,7 @@ import {
   tennisScoreIsRetired,
   withRepairedTennisTotals,
 } from '@/lib/tennis/chartStats';
+import { fillTennisLogsFromDeepCourt } from '@/lib/aiPicks/grade/tennisDeepCourt';
 import { fillTennisLogsFromEspn } from '@/lib/aiPicks/grade/tennisEspn';
 import { readTennisPlayerLogsCacheMany } from '@/lib/tennis/dashboardCache';
 import { refreshTennisLogsForMatches } from '@/lib/tennis/ingest';
@@ -17,7 +18,7 @@ const MATCH_WINDOW_MS = 48 * 60 * 60 * 1000;
 /** Player logs refresh every 8 hours; after this long a missing match is treated as not played. */
 const GIVE_UP_MS = 4 * 24 * 60 * 60 * 1000;
 
-/** Chase a result directly for this long after tip (api-tennis + ESPN fallback). */
+/** Chase a result directly for this long after tip (ESPN / DeepCourt / api-tennis). */
 const DIRECT_REFRESH_MS = 2 * 24 * 60 * 60 * 1000;
 
 function mergeRowsIntoLogs(logs: Map<string, TennisMatchRow[]>, rows: TennisMatchRow[]) {
@@ -56,24 +57,31 @@ export async function loadTennisLogsWithFreshResults(legs: AiPickLeg[], nowMs: n
   });
   if (!missing.length) return { logs, unplayed: new Map() };
 
-  // 1) api-tennis per match — merge mapped rows into memory even when Redis reports 0 writes.
-  const refreshed = await refreshTennisLogsForMatches(
-    missing.map((leg) => ({ matchKey: leg.eventKey, startsAt: leg.startsAt }))
-  ).catch((e) => {
-    console.warn('[ai-picks grade] tennis match refresh failed', e);
-    return null;
-  });
-  const unplayed = new Map(Object.entries(refreshed?.unplayed ?? {}));
-  if (refreshed?.matches?.length) mergeRowsIntoLogs(logs, refreshed.matches);
-  else if (refreshed && refreshed.added + refreshed.updated > 0) {
-    const reloaded = await loadTennisLogs(tennis);
-    for (const [id, rows] of reloaded) logs.set(id, rows);
+  // 1) ESPN scoreboard (free) — tour matches, no api-tennis quota.
+  await fillTennisLogsFromEspn(missing, logs, findTennisRow);
+
+  // 2) DeepCourt matchup search (free) — Challenger / ITF ESPN does not carry.
+  const afterEspn = missing.filter((leg) => !findTennisRow(leg, logs.get(leg.playerId!) ?? []));
+  if (afterEspn.length) {
+    await fillTennisLogsFromDeepCourt(afterEspn, logs, findTennisRow);
   }
 
-  // 2) ESPN scoreboard fallback (free) for anything still missing — mirrors NBA live grade path.
+  // 3) api-tennis last — paid quota, only for legs still unresolved.
   const stillMissing = missing.filter((leg) => !findTennisRow(leg, logs.get(leg.playerId!) ?? []));
+  const unplayed = new Map<string, string>();
   if (stillMissing.length) {
-    await fillTennisLogsFromEspn(stillMissing, logs, findTennisRow);
+    const refreshed = await refreshTennisLogsForMatches(
+      stillMissing.map((leg) => ({ matchKey: leg.eventKey, startsAt: leg.startsAt }))
+    ).catch((e) => {
+      console.warn('[ai-picks grade] tennis match refresh failed', e);
+      return null;
+    });
+    for (const [k, v] of Object.entries(refreshed?.unplayed ?? {})) unplayed.set(k, v);
+    if (refreshed?.matches?.length) mergeRowsIntoLogs(logs, refreshed.matches);
+    else if (refreshed && refreshed.added + refreshed.updated > 0) {
+      const reloaded = await loadTennisLogs(tennis);
+      for (const [id, rows] of reloaded) logs.set(id, rows);
+    }
   }
   return { logs, unplayed };
 }

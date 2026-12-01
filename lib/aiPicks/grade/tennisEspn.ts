@@ -31,7 +31,8 @@ type EspnScoreboard = {
   }>;
 };
 
-const LEAGUES = ['wta', 'atp'] as const;
+/** `all` covers the same tour slate in one board; keep atp/wta as fallbacks if `all` is empty. */
+const LEAGUES = ['all', 'wta', 'atp'] as const;
 
 function ymdUtc(iso: string): string | null {
   const t = Date.parse(iso);
@@ -258,7 +259,7 @@ export async function tennisEspnMatchRowForLeg(leg: AiPickLeg): Promise<TennisMa
         (playerComp.winner !== false && scored.setsWon > scored.setsLost);
       return emptyRow({
         matchId: `${leg.eventKey}-${leg.playerId}`,
-        tour: league === 'wta' ? 'WTA' : 'ATP',
+        tour: league === 'wta' || /wta/i.test(hit.tourney) ? 'WTA' : 'ATP',
         tourneyName: hit.tourney,
         date: String(leg.startsAt).slice(0, 10),
         playerId: leg.playerId,

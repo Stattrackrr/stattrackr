@@ -107,6 +107,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/cron/ai-picks-grade-tennis",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/ai-picks-run",
       "schedule": "5,20,35,50 * * * *"
     },
@@ -208,6 +212,10 @@
     },
     "app/api/cron/ai-picks-grade/route.ts": {
       "maxDuration": 120,
+      "regions": ["syd1"]
+    },
+    "app/api/cron/ai-picks-grade-tennis/route.ts": {
+      "maxDuration": 90,
       "regions": ["syd1"]
     },
     "app/api/cron/ai-picks-run/route.ts": {
