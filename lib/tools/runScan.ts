@@ -262,7 +262,7 @@ export async function runBonusScan(
     flips: 0,
     bestRetention: null,
     stale: !warmFresh,
-    ageMs: warmHasSnaps ? warm!.ageMs : null,
+    ageMs: warmHasSnaps ? warm!.ageMs : undefined,
     warmAt: warmHasSnaps ? warm!.at : undefined,
   };
 
