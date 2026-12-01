@@ -22,6 +22,9 @@ test('reversed and abbreviated names are the same player', () => {
     ['B. Nakashima', 'Bryce Nakashima'],
     ['Ma. Sheldon', 'Max Sheldon'],
     ['Y. Bu', 'Bu Yifan'],
+    ['Bianca Jolie Fernandez', 'B. Fernandez'],
+    ['Bianca Jolie Fernandez', 'Bianca Fernandez'],
+    ['Bianca Jolie Fernandez', 'B Fernandez'],
   ];
   for (const [left, right] of same) {
     assert.equal(tennisIdentityMatch(left, right), true, `${left} = ${right}`);
@@ -39,6 +42,8 @@ test('a shared surname is not the same player', () => {
     ['S. Ma', 'Ma. Sheldon'],
     ['Ma. Sheldon', 'S. Ma'],
     ['Mateus Alves', 'Felipe Meligeni Alves'],
+    ['Bianca Jolie Fernandez', 'Leylah Fernandez'],
+    ['B. Fernandez', 'Leylah Fernandez'],
   ];
   for (const [left, right] of different) {
     assert.equal(tennisIdentityMatch(left, right), false, `${left} != ${right}`);

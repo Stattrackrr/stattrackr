@@ -676,7 +676,7 @@ export function scanBonusFlips(
           ...subjectFields(event.sport, info),
           market: info?.label ?? key,
           startMs: event.startMs,
-          convertLabel: `Convert ~$${flip.cashOut.toFixed(0)} · ${(flip.retention * 100).toFixed(1)}%`,
+          convertLabel: `Convert ~$${flip.cashOut.toFixed(2)} · ${(flip.retention * 100).toFixed(1)}% keep`,
           cashOut: flip.cashOut,
           retention: flip.retention,
           bonusLeg: {
@@ -700,15 +700,9 @@ export function scanBonusFlips(
     }
   }
 
-  out.sort((a, b) => b.cashOut - a.cashOut || a.startMs - b.startMs);
-  // Cap duplicates per match
-  const seenMatch = new Map<string, number>();
-  return out.filter((r) => {
-    const n = seenMatch.get(r.match) ?? 0;
-    if (n >= 3) return false;
-    seenMatch.set(r.match, n + 1);
-    return true;
-  });
+  // Best keep-% first — we already paid for the props, so return every qualifying flip.
+  out.sort((a, b) => b.retention - a.retention || b.cashOut - a.cashOut || a.startMs - b.startMs);
+  return out;
 }
 
 /** Tiny helper for tests / unused import guard. */

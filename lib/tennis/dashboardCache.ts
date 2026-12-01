@@ -4,6 +4,7 @@
  */
 
 import sharedCache, { decodeSharedCacheRaw, type SharedCacheCasEntry } from '@/lib/sharedCache';
+import { preferFullTennisName } from '@/lib/tennis/playerNames';
 import { tennisIocFromStoredOrRoster } from '@/lib/tennis/resolveIoc';
 import type { TennisMatchRow, TennisPlayer, TennisRankingRow, TennisTour } from '@/lib/tennis/types';
 import { clientTennisHeadshotUrl } from '@/lib/tennis/headshotDisplay';
@@ -389,7 +390,8 @@ export async function upsertTennisPlayerLogs(
   return result;
 }
 
-const STORED_STANDINGS_ROWS = 500;
+/** Keep pace with MAX_ROSTER_PLAYERS so WTA 125 / deep ITF ranks stay attachable on the board. */
+const STORED_STANDINGS_ROWS = 2000;
 
 /**
  * True when next keeps every stored roster player (unless at the cap), does not lose usable standings,
@@ -672,7 +674,8 @@ function mergeRosterPlayers(primary: TennisPlayer[], extra: TennisPlayer[]): Ten
 export function mergeRosterPlayer(prev: TennisPlayer, next: TennisPlayer): TennisPlayer {
   return {
     playerId: prev.playerId,
-    name: String(next.name || '').trim() || prev.name,
+    // Prefer "Bianca Jolie Fernandez" over a later "B. Fernandez" fixture stub.
+    name: preferFullTennisName(String(prev.name || '').trim(), String(next.name || '').trim()),
     tour: next.tour || prev.tour,
     ioc: next.ioc || prev.ioc || null,
     hand: next.hand || prev.hand || null,

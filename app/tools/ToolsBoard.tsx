@@ -405,6 +405,7 @@ export function ToolsBoard({
   const [bonusScanned, setBonusScanned] = useState(false);
   const [bonusBoardStale, setBonusBoardStale] = useState(false);
   const [bonusBoardAgeMs, setBonusBoardAgeMs] = useState<number | null>(null);
+  const [bonusEmptyNote, setBonusEmptyNote] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(30);
 
@@ -483,6 +484,7 @@ export function ToolsBoard({
         setFlips([]);
         setBonusBoardStale(false);
         setBonusBoardAgeMs(null);
+        setBonusEmptyNote(null);
         return;
       }
       if (!res.ok || !json?.success) throw new Error(json?.error || 'Could not load bonus flips.');
@@ -490,12 +492,14 @@ export function ToolsBoard({
       const cov = json?.meta?.bonusCoverage;
       setBonusBoardStale(Boolean(cov?.stale));
       setBonusBoardAgeMs(typeof cov?.ageMs === 'number' ? cov.ageMs : null);
+      setBonusEmptyNote(typeof json?.meta?.note === 'string' ? json.meta.note : null);
       setBonusScanned(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load bonus flips.');
       setFlips([]);
       setBonusBoardStale(false);
       setBonusBoardAgeMs(null);
+      setBonusEmptyNote(null);
       setBonusScanned(true);
     } finally {
       setBonusLoading(false);
@@ -718,6 +722,7 @@ export function ToolsBoard({
           scanned={bonusScanned}
           boardStale={bonusBoardStale}
           boardAgeMs={bonusBoardAgeMs}
+          emptyNote={bonusEmptyNote}
           onScan={() => void loadBonus()}
         />
       ) : loading && !boardOps.length ? (
@@ -993,6 +998,7 @@ function BonusFlipper({
   scanned,
   boardStale,
   boardAgeMs,
+  emptyNote,
   onScan,
 }: {
   isDark: boolean;
@@ -1012,6 +1018,7 @@ function BonusFlipper({
   scanned: boolean;
   boardStale: boolean;
   boardAgeMs: number | null;
+  emptyNote: string | null;
   onScan: () => void;
 }) {
   const field = isDark
@@ -1231,9 +1238,7 @@ function BonusFlipper({
       ) : flipsTotal === 0 ? (
         scanned ? (
           <p className={`px-1 py-2 text-sm ${muted}`}>
-            {boardStale
-              ? 'Odds board updating — try again in a minute.'
-              : 'No flips with those hedge books right now.'}
+            {emptyNote || 'No flips with those hedge books right now.'}
           </p>
         ) : null
       ) : (
@@ -1257,7 +1262,7 @@ function BonusFlipper({
                     </span>
                   </div>
                   <div className={`shrink-0 text-sm font-semibold tabular-nums ${isDark ? 'text-slate-200' : 'text-gray-800'}`}>
-                    {(flip.retention * 100).toFixed(1)}% convert
+                    {(flip.retention * 100).toFixed(1)}% keep
                   </div>
                 </div>
 
@@ -1276,9 +1281,9 @@ function BonusFlipper({
 
                 <div className="mt-3 grid min-w-0 grid-cols-3 gap-2">
                   {[
-                    { label: 'Lock', value: `$${flip.cashOut.toFixed(0)}` },
-                    { label: 'Keep', value: `${(flip.retention * 100).toFixed(0)}%` },
-                    { label: 'Hedge $', value: `$${Number(hedgeStake).toFixed(0)}` },
+                    { label: 'Lock', value: `$${flip.cashOut.toFixed(2)}` },
+                    { label: 'Keep', value: `${(flip.retention * 100).toFixed(1)}%` },
+                    { label: 'Hedge $', value: `$${Number(hedgeStake).toFixed(2)}` },
                   ].map((stat) => (
                     <div
                       key={stat.label}
@@ -1319,7 +1324,7 @@ function BonusFlipper({
                       </span>
                     </div>
                     <div className={`mt-1 text-xs tabular-nums ${muted}`}>
-                      Bonus stake ${Number(bonusStake).toFixed(0)}
+                      Bonus stake ${Number(bonusStake).toFixed(2)}
                     </div>
                   </div>
 
@@ -1343,7 +1348,7 @@ function BonusFlipper({
                       </span>
                     </div>
                     <div className={`mt-1 text-xs tabular-nums ${muted}`}>
-                      Cash hedge ${Number(hedgeStake).toFixed(0)}
+                      Cash hedge ${Number(hedgeStake).toFixed(2)}
                     </div>
                   </div>
                 </div>

@@ -15,12 +15,18 @@ import type { ToolsEvent, ToolsSnapshot } from './fetch';
 const BASE = 'https://api.odds-api.net/v1';
 
 /** 1-minute cadence — small per-tick fetch; board grows via merge of still-fresh cache. */
-export const BONUS_LIVE_MAX_LEAGUES = 6;
+export const BONUS_LIVE_MAX_LEAGUES = 12;
+/**
+ * Over-fetch coverage candidates so empty in-window leagues (off-season A-League/AFL/…)
+ * don't burn seats — we keep walking until we fill sports that actually tip in 24h.
+ */
+export const BONUS_LIVE_LEAGUE_CANDIDATES = 48;
 /** Max OddsNet snapshot fetches this tick (not max board size). */
 export const BONUS_LIVE_MAX_EVENTS = 12;
 /** Hard cap on events kept on the merged board. */
 export const BONUS_BOARD_MAX_EVENTS = 36;
 export const BONUS_LIVE_EVENT_PAGES = 1;
+/** Only tipoffs inside the next day — no credit spend on farther cards. */
 export const BONUS_LIVE_HORIZON_MS = 24 * 3600_000;
 export const BONUS_LIVE_MIN_START_MS = 8 * 60_000;
 /** Reuse a cached event snapshot until this age — OddsNet rarely moves faster. */
@@ -29,9 +35,11 @@ const COVERAGE_CACHE_KEY = 'tools:bonus-coverage:v1';
 const COVERAGE_TTL_SEC = 30 * 60;
 
 /** Guarantee these leagues get snapshot seats before round-robin fill (no NBA/NBL/tennis — core boards cover them). */
-const RESERVED_LEAGUE = /^(NFL|NCAAF|NHL|MLB|EPL|Premier League|La Liga|Bundesliga|Serie A|UFC|AFL|NRL|WNBA)/i;
+const RESERVED_LEAGUE =
+  /^(NFL|NCAAF|NHL|MLB|EPL|Premier League|La Liga|Bundesliga|Serie A|UFC|AFL(?:W)?|NRL|WNBA)\b/i;
 const RESERVED_PER_LEAGUE = 4;
 
+/** Sports we always try to cover on the warm board (NBA/NBL/tennis come from core Redis writers). */
 const PRIORITY_SPORTS = [
   'american football',
   'soccer',
@@ -45,8 +53,45 @@ const PRIORITY_SPORTS = [
   'rugby union',
 ] as const;
 
-const PRIORITY_LEAGUE =
-  /^(NFL|NCAAF|NHL|MLB|EPL|Premier League|La Liga|Bundesliga|Serie A|Ligue 1|UEFA|UFC|AFL|NRL|A-League|Big Bash|WNBA)/i;
+/**
+ * Named leagues we prefer — ordered, not alphabetical.
+ * Old pick sorted A-League before EPL and filled every seat with empty AU comps.
+ */
+const PRIORITY_LEAGUES_ORDERED = [
+  'NFL',
+  'NCAAF',
+  'NHL',
+  'MLB',
+  'EPL',
+  'Premier League',
+  'La Liga',
+  'Bundesliga',
+  'Serie A',
+  'Ligue 1',
+  'UEFA',
+  'UFC',
+  'NRL',
+  'AFL',
+  'AFLW',
+  'A-League',
+  'A-League Women',
+  'Big Bash',
+  'WNBA',
+] as const;
+
+function leaguePriorityRank(league: string): number {
+  const name = String(league || '').trim().toLowerCase();
+  if (!name) return 1000;
+  const exact = PRIORITY_LEAGUES_ORDERED.findIndex((l) => l.toLowerCase() === name);
+  if (exact >= 0) return exact;
+  // "Big Bash League", "UEFA Champions League", etc.
+  const prefix = PRIORITY_LEAGUES_ORDERED.findIndex((l) => name.startsWith(l.toLowerCase()));
+  return prefix >= 0 ? prefix : 1000;
+}
+
+function isPriorityLeague(league: string): boolean {
+  return leaguePriorityRank(league) < 1000;
+}
 
 /** Dedicated crons already write these into Redis — spending warm credits here is pure waste. */
 export function isCoreBoardLeague(apiSport: string, league: string): boolean {
@@ -138,31 +183,56 @@ function sportSlug(apiSport: string, league = ''): string {
   return s.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sport';
 }
 
-function pickLeagues(rows: Array<{ sport: string; league: string }>): Array<{ sport: string; league: string }> {
+function pickLeagues(
+  rows: Array<{ sport: string; league: string }>,
+  limit = BONUS_LIVE_MAX_LEAGUES
+): Array<{ sport: string; league: string }> {
   const sportRank = new Map(PRIORITY_SPORTS.map((s, i) => [s, i]));
   const filtered = rows.filter((r) => {
     if (!r.sport || !r.league) return false;
     if (/doubles/i.test(r.league)) return false;
     if (isCoreBoardLeague(r.sport, r.league)) return false;
-    return sportRank.has(r.sport.toLowerCase() as (typeof PRIORITY_SPORTS)[number]) || PRIORITY_LEAGUE.test(r.league);
+    return (
+      sportRank.has(r.sport.toLowerCase() as (typeof PRIORITY_SPORTS)[number]) || isPriorityLeague(r.league)
+    );
   });
-  filtered.sort((a, b) => {
-    const pa = PRIORITY_LEAGUE.test(a.league) ? 0 : 1;
-    const pb = PRIORITY_LEAGUE.test(b.league) ? 0 : 1;
-    if (pa !== pb) return pa - pb;
-    const sa = sportRank.get(a.sport.toLowerCase() as (typeof PRIORITY_SPORTS)[number]) ?? 99;
-    const sb = sportRank.get(b.sport.toLowerCase() as (typeof PRIORITY_SPORTS)[number]) ?? 99;
-    if (sa !== sb) return sa - sb;
-    return a.league.localeCompare(b.league);
-  });
-  const out: Array<{ sport: string; league: string }> = [];
+
+  // One queue per listed sport; leagues inside a sport ordered by PRIORITY_LEAGUES_ORDERED (not A→Z).
+  const bySport = new Map<string, Array<{ sport: string; league: string }>>();
   const seen = new Set<string>();
   for (const row of filtered) {
     const k = `${row.sport}|${row.league}`;
     if (seen.has(k)) continue;
     seen.add(k);
-    out.push(row);
-    if (out.length >= BONUS_LIVE_MAX_LEAGUES) break;
+    const sport = row.sport.toLowerCase();
+    const list = bySport.get(sport) ?? [];
+    list.push(row);
+    bySport.set(sport, list);
+  }
+  for (const list of bySport.values()) {
+    list.sort(
+      (a, b) =>
+        leaguePriorityRank(a.league) - leaguePriorityRank(b.league) || a.league.localeCompare(b.league)
+    );
+  }
+
+  // Walk PRIORITY_SPORTS in order so every listed sport gets a seat before any sport doubles up.
+  const sports = [
+    ...PRIORITY_SPORTS.filter((s) => bySport.has(s)),
+    ...[...bySport.keys()].filter((s) => !sportRank.has(s as (typeof PRIORITY_SPORTS)[number])).sort(),
+  ];
+
+  const out: Array<{ sport: string; league: string }> = [];
+  let progressed = true;
+  while (out.length < limit && progressed) {
+    progressed = false;
+    for (const sport of sports) {
+      if (out.length >= limit) break;
+      const list = bySport.get(sport);
+      if (!list?.length) continue;
+      out.push(list.shift()!);
+      progressed = true;
+    }
   }
   return out;
 }
@@ -351,18 +421,35 @@ export async function fetchBonusLiveSnapshots(opts: {
 
   const { rows: leagueRows, requests: covReq } = await loadCoverageLeagues(bonusBook);
   requests += covReq;
-  const leagues = pickLeagues(leagueRows);
+  // Over-fetch league candidates, then keep listing until we fill in-window events or run out.
+  const leagueCandidates = pickLeagues(leagueRows, BONUS_LIVE_LEAGUE_CANDIDATES);
+  const listed: ToolsEvent[] = [];
+  const leaguesTried: Array<{ sport: string; league: string }> = [];
+  for (let i = 0; i < leagueCandidates.length && leaguesTried.length < BONUS_LIVE_MAX_LEAGUES; ) {
+    const batchRows = leagueCandidates.slice(i, i + 4);
+    i += batchRows.length;
+    if (!batchRows.length) break;
+    const listedBatches = await mapLimit(batchRows, 4, async (row) => {
+      return listLeagueEvents(row.sport, row.league, now, sources);
+    });
+    for (let j = 0; j < batchRows.length; j += 1) {
+      const row = batchRows[j]!;
+      const batch = listedBatches[j]!;
+      requests += batch.requests;
+      // Only burn a league seat when it actually contributes upcoming events.
+      if (!batch.events.length) continue;
+      leaguesTried.push(row);
+      for (const ev of batch.events) listed.push(ev);
+      if (leaguesTried.length >= BONUS_LIVE_MAX_LEAGUES) break;
+    }
+    if (listed.length >= BONUS_BOARD_MAX_EVENTS) break;
+  }
 
-  const listedBatches = await mapLimit(leagues, 5, async (row) => {
-    return listLeagueEvents(row.sport, row.league, now, sources);
-  });
-  for (const batch of listedBatches) requests += batch.requests;
-
-  const listed = [
-    ...new Map(listedBatches.flatMap((b) => b.events).map((e) => [e.eventId, e])).values(),
-  ];
-  const slice = balanceEventsBySport(listed, Math.max(BONUS_LIVE_MAX_EVENTS * 2, BONUS_BOARD_MAX_EVENTS));
-
+  const dedupedListed = [...new Map(listed.map((e) => [e.eventId, e])).values()];
+  const slice = balanceEventsBySport(
+    dedupedListed,
+    Math.max(BONUS_LIVE_MAX_EVENTS * 2, BONUS_BOARD_MAX_EVENTS)
+  );
   // Also consider refreshing reuse rows that fell out of this tick's league list (by age).
   const listedIds = new Set(slice.map((e) => e.eventId));
   for (const [id, snap] of reuseById) {
@@ -415,8 +502,8 @@ export async function fetchBonusLiveSnapshots(opts: {
     return {
       snapshots: fallback,
       requests,
-      leaguesTried: leagues.length,
-      eventsListed: listed.length,
+      leaguesTried: leaguesTried.length || leagueCandidates.length,
+      eventsListed: dedupedListed.length,
       eventsSnapshotted: 0,
       eventsReused: fallback.length,
       sports,
@@ -433,8 +520,8 @@ export async function fetchBonusLiveSnapshots(opts: {
   return {
     snapshots: merged,
     requests,
-    leaguesTried: leagues.length,
-    eventsListed: listed.length,
+    leaguesTried: leaguesTried.length || leagueCandidates.length,
+    eventsListed: dedupedListed.length,
     eventsSnapshotted: fresh.length,
     eventsReused: reusedCount,
     sports,

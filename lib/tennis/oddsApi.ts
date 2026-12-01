@@ -157,8 +157,18 @@ function sameTokenBag(a: string[], b: string[]): boolean {
   return left.every((token, index) => token === right[index]);
 }
 
-function initialsCover(initials: string[], tokens: string[]): boolean {
-  if (!initials.length || initials.length !== tokens.length) return false;
+/**
+ * Each initial claims one longer token. Extra tokens are allowed middle names, but the first
+ * given-name token must itself be covered — otherwise "M. Alves" would latch onto Meligeni in
+ * "Felipe Meligeni Alves".
+ */
+function initialsCoverAllowMiddles(initials: string[], tokens: string[]): boolean {
+  if (!initials.length) return true;
+  if (tokens.length < initials.length) return false;
+  const first = tokens[0]!;
+  if (!initials.some((initial) => first.startsWith(initial) && first.length > initial.length)) {
+    return false;
+  }
   const used = new Set<number>();
   for (const initial of initials) {
     const idx = tokens.findIndex(
@@ -172,8 +182,8 @@ function initialsCover(initials: string[], tokens: string[]): boolean {
 
 /**
  * F. Last, F. M. Last, and F. J. Last against a full name in any word order.
- * The spelled-out words must all be present. Every other word must be covered
- * by an initial, so a shared surname cannot pull in a different player.
+ * Spelled-out words must all be present. Initials must cover a first/middle given name;
+ * extra full-name middle names without initials are allowed (Bianca Jolie Fernandez ≈ B. Fernandez).
  */
 function abbreviatedNameMatch(a: string, b: string): boolean {
   const matchOne = (shortName: string, fullName: string) => {
@@ -192,17 +202,35 @@ function abbreviatedNameMatch(a: string, b: string): boolean {
       pending.splice(idx, 1);
     }
     if (!pending.length) {
-      return full.length === words.length && words.every((word, index) => full[index] === word);
+      // Both sides already reduced to spelled words — allow extra middle names on the longer side.
+      return middleNameTokenCompatible(words, full);
     }
-    if (full.length !== words.length + pending.length) return false;
+    if (full.length < words.length + pending.length) return false;
     for (let start = 0; start + words.length <= full.length; start++) {
       if (!words.every((word, index) => full[start + index] === word)) continue;
       const remaining = [...full.slice(0, start), ...full.slice(start + words.length)];
-      if (initialsCover(pending, remaining)) return true;
+      if (initialsCoverAllowMiddles(pending, remaining)) return true;
     }
     return false;
   };
   return matchOne(a, b) || matchOne(b, a);
+}
+
+/**
+ * Same first + last given name, with optional extra middle names on either side.
+ * Bianca Fernandez ≈ Bianca Jolie Fernandez. Rejects Leylah Fernandez / Bruno Fernandez.
+ */
+function middleNameTokenCompatible(a: string[], b: string[]): boolean {
+  if (a.length < 2 || b.length < 2) return false;
+  if (a[0] !== b[0]) return false;
+  if (a[a.length - 1] !== b[b.length - 1]) return false;
+  const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+  let i = 0;
+  for (const token of longer) {
+    if (token === shorter[i]) i += 1;
+    if (i === shorter.length) return true;
+  }
+  return false;
 }
 
 export function tennisNamesMatch(a: string | null | undefined, b: string | null | undefined): boolean {
@@ -273,9 +301,9 @@ function computeIdentityMatch(left: string, right: string): boolean {
   const ta = significantNameTokens(left);
   const tb = significantNameTokens(right);
   if (sameTokenBag(ta, tb)) return true;
+  if (middleNameTokenCompatible(ta, tb)) return true;
   return abbreviatedNameMatch(left, right);
 }
-
 /** Identity hits that are one player stored more than once. Null when the name is ambiguous. */
 export function tennisSamePersonRecords<T extends { name: string; playerId?: string; id?: string }>(
   hits: T[]

@@ -213,14 +213,22 @@ export async function runBonusScan(
   const held = [...new Set(opts.heldBooks.map(canonBook).filter((b) => b && b !== bonusBook))];
 
   const warm = await readBonusLiveBoard();
-  const warmOk =
-    Boolean(warm?.live.snapshots.length) && warm!.ageMs < BONUS_BOARD_MAX_AGE_MS;
+  const warmHasSnaps = Boolean(warm?.live.snapshots.length);
+  const warmFresh = warmHasSnaps && warm!.ageMs < BONUS_BOARD_MAX_AGE_MS;
+  // Prefer a fresh warm board; still accept a stale one over blocking Find entirely.
+  const warmSnaps = warmHasSnaps ? warm!.live.snapshots : [];
 
-  if (!warmOk) {
+  let snapshots = boardSnaps;
+  if (bonusBook && held.length && warmSnaps.length) {
+    snapshots = mergeSnapshots(boardSnaps, warmSnaps);
+  }
+
+  // No odds anywhere (warm missing + core boards empty) — keep the updating note.
+  if (!snapshots.length) {
     return {
       flips: [],
       meta: {
-        scannedEvents: boardSnaps.length,
+        scannedEvents: 0,
         scannedAt: new Date().toISOString(),
         sports,
         truncated: false,
@@ -241,28 +249,24 @@ export async function runBonusScan(
     };
   }
 
-  const key = bonusCacheKey(sports, opts.bonus, opts.bonusBook, held, warm!.at);
+  const warmAt = warmHasSnaps ? warm!.at : boardAsOfMs(boardSnaps) || Date.now();
+  const key = bonusCacheKey(sports, opts.bonus, opts.bonusBook, held, warmAt);
   const cached = toolsCacheGet<BonusPayload>(key);
   if (cached) return cached;
 
-  let snapshots = boardSnaps;
-  if (bonusBook && held.length) {
-    snapshots = mergeSnapshots(boardSnaps, warm!.live.snapshots);
-  }
-
   const coverage: NonNullable<BonusPayload['meta']['bonusCoverage']> = {
-    sports: warm!.live.sports,
-    liveEvents: warm!.live.eventsSnapshotted,
-    listedEvents: warm!.live.eventsListed,
-    leagues: warm!.live.leaguesTried,
+    sports: warm?.live.sports ?? fromBoard,
+    liveEvents: warm?.live.eventsSnapshotted ?? 0,
+    listedEvents: warm?.live.eventsListed ?? boardSnaps.length,
+    leagues: warm?.live.leaguesTried ?? 0,
     flips: 0,
     bestRetention: null,
-    stale: false,
-    ageMs: warm!.ageMs,
-    warmAt: warm!.at,
+    stale: !warmFresh,
+    ageMs: warmHasSnaps ? warm!.ageMs : null,
+    warmAt: warmHasSnaps ? warm!.at : undefined,
   };
 
-  const flips = scanBonusFlips(snapshots, opts).slice(0, 80);
+  const flips = scanBonusFlips(snapshots, opts);
   coverage.flips = flips.length;
   coverage.bestRetention = flips[0]?.retention ?? null;
 
@@ -270,7 +274,7 @@ export async function runBonusScan(
     flips,
     meta: {
       scannedEvents: snapshots.length,
-      scannedAt: new Date(warm!.at).toISOString(),
+      scannedAt: new Date(warmAt).toISOString(),
       sports,
       truncated: coverage.listedEvents > coverage.liveEvents,
       // Warm board is cache — never report a user-facing live odds pull.
