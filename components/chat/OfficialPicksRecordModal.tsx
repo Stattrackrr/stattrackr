@@ -18,7 +18,7 @@ import {
   type PickRecordStats,
 } from '@/lib/officialPicksRecordStats';
 import { Loader2, Plus, Trash2, X } from 'lucide-react';
-import { FormEvent, memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bar,
@@ -89,9 +89,7 @@ export function OfficialPicksRecordModal({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [savingBetId, setSavingBetId] = useState<string | null>(null);
-  const [calendarView, setCalendarView] = useState<'day' | 'week' | 'month' | 'year'>('month');
-  const [calendarDate, setCalendarDate] = useState(() => new Date());
-  const [weekRange, setWeekRange] = useState<'1-26' | '27-52'>('1-26');
+  const [calendarView, setCalendarView] = useState<'day' | 'week' | 'month' | 'year'>('day');
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
   const [newBet, setNewBet] = useState<NewBetForm>({
@@ -131,34 +129,7 @@ export function OfficialPicksRecordModal({
   const stats = useMemo(() => computePickRecordStats(bets), [bets]);
   const chartData = useMemo(() => computePickChartData(bets), [bets]);
   const xAxisConfig = useMemo(() => computePickXAxisConfig(chartData), [chartData]);
-  const calendarData = useMemo(
-    () => computePickCalendarData({ bets, calendarView, calendarDate, weekRange }),
-    [bets, calendarView, calendarDate, weekRange]
-  );
-
-  const navigatePrevious = () => {
-    const next = new Date(calendarDate);
-    if (calendarView === 'day' || calendarView === 'week') {
-      next.setMonth(next.getMonth() - 1);
-    } else if (calendarView === 'month') {
-      next.setFullYear(next.getFullYear() - 1);
-    } else {
-      next.setFullYear(next.getFullYear() - 2);
-    }
-    setCalendarDate(next);
-  };
-
-  const navigateNext = () => {
-    const next = new Date(calendarDate);
-    if (calendarView === 'day' || calendarView === 'week') {
-      next.setMonth(next.getMonth() + 1);
-    } else if (calendarView === 'month') {
-      next.setFullYear(next.getFullYear() + 1);
-    } else {
-      next.setFullYear(next.getFullYear() + 2);
-    }
-    setCalendarDate(next);
-  };
+  const calendarData = useMemo(() => computePickCalendarData({ bets, calendarView }), [bets, calendarView]);
 
   const handleResultChange = async (betId: string, result: OfficialPickResult) => {
     setSavingBetId(betId);
@@ -285,11 +256,7 @@ export function OfficialPicksRecordModal({
                 isDark={isDark}
                 calendarView={calendarView}
                 setCalendarView={setCalendarView}
-                weekRange={weekRange}
-                setWeekRange={setWeekRange}
                 calendarData={calendarData}
-                navigatePrevious={navigatePrevious}
-                navigateNext={navigateNext}
                 actionError={actionError}
                 isAdmin={isAdmin}
                 showAdminPanel={showAdminPanel}
@@ -317,11 +284,7 @@ type RecordModalBodyProps = {
   isDark: boolean;
   calendarView: 'day' | 'week' | 'month' | 'year';
   setCalendarView: (view: 'day' | 'week' | 'month' | 'year') => void;
-  weekRange: '1-26' | '27-52';
-  setWeekRange: (range: '1-26' | '27-52') => void;
   calendarData: ReturnType<typeof computePickCalendarData>;
-  navigatePrevious: () => void;
-  navigateNext: () => void;
   actionError: string | null;
   isAdmin: boolean;
   showAdminPanel: boolean;
@@ -427,11 +390,7 @@ function RecordModalBody(props: RecordModalBodyProps) {
     isDark,
     calendarView,
     setCalendarView,
-    weekRange,
-    setWeekRange,
     calendarData,
-    navigatePrevious,
-    navigateNext,
     actionError,
     isAdmin,
     showAdminPanel,
@@ -445,6 +404,7 @@ function RecordModalBody(props: RecordModalBodyProps) {
   } = props;
 
   const [compactChart, setCompactChart] = useState(false);
+  const latestPeriodRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)');
@@ -453,6 +413,14 @@ function RecordModalBody(props: RecordModalBodyProps) {
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, []);
+
+  // Jump to the latest period without nesting a second scroller that clips the last month.
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      latestPeriodRef.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [calendarView, calendarData]);
 
   return (
     <>
@@ -501,13 +469,16 @@ function RecordModalBody(props: RecordModalBodyProps) {
         `}</style>
       </div>
 
-      <div className="rounded-xl border border-gray-200 bg-slate-50 p-2 dark:border-gray-700 dark:bg-[#0a1929] sm:p-4">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-3">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white sm:text-base">Betting Calendar</h3>
+      <div className="rounded-xl border border-gray-200 bg-slate-50 p-3 dark:border-gray-700 dark:bg-[#0a1929] sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-white sm:text-base">Betting Calendar</h3>
+            <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{calendarData.monthName}</p>
+          </div>
           <select
             value={calendarView}
             onChange={(e) => setCalendarView(e.target.value as typeof calendarView)}
-            className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 dark:border-gray-600 dark:bg-[#0f1a2b] dark:text-gray-200"
+            className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-600 dark:bg-[#0f1a2b] dark:text-gray-200"
             aria-label="Select calendar timeframe"
           >
             <option value="day">Day</option>
@@ -516,81 +487,56 @@ function RecordModalBody(props: RecordModalBodyProps) {
             <option value="year">Year</option>
           </select>
         </div>
-        {calendarView === 'week' ? (
-          <div className="mb-2 flex justify-center gap-2">
-            {(['1-26', '27-52'] as const).map((range) => (
-              <button
-                key={range}
-                type="button"
-                onClick={() => setWeekRange(range)}
-                className={`rounded-lg px-3 py-1 text-xs font-medium ${
-                  weekRange === range
-                    ? 'bg-purple-600 text-white'
-                    : 'border border-gray-300 bg-white text-gray-700 dark:border-gray-600 dark:bg-[#0f1a2b] dark:text-gray-300'
-                }`}
-              >
-                {range === '1-26' ? 'Weeks 1-26' : 'Weeks 27-52'}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <div className="mb-2 flex items-center justify-between">
-          <button type="button" onClick={navigatePrevious} className="rounded p-1 hover:bg-gray-200 dark:hover:bg-gray-800" aria-label="Previous period">
-            ‹
-          </button>
-          <p className="text-xs font-semibold text-gray-900 dark:text-white">{calendarData.monthName}</p>
-          <button type="button" onClick={navigateNext} className="rounded p-1 hover:bg-gray-200 dark:hover:bg-gray-800" aria-label="Next period">
-            ›
-          </button>
-        </div>
+
         {calendarView === 'day' ? (
-          <div className="mb-1 grid grid-cols-7 gap-1">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-              <div key={day} className="text-center text-[9px] font-medium text-gray-500 dark:text-gray-400">
-                {day}
-              </div>
+          <div className="space-y-2.5">
+            {(calendarData.sections ?? []).map((section, sectionIdx, all) => {
+              const isLatest = sectionIdx === all.length - 1;
+              return (
+                <section
+                  key={section.label}
+                  ref={isLatest ? latestPeriodRef : undefined}
+                  className="rounded-lg border border-gray-200/70 bg-white/60 px-2 py-2 dark:border-white/[0.08] dark:bg-white/[0.045] sm:px-2.5 sm:py-2.5"
+                >
+                  <div className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
+                    <h4 className="text-[11px] font-medium text-gray-600 dark:text-gray-200 sm:text-xs">{section.label}</h4>
+                    <MonthSectionTotal cells={section.cells} />
+                  </div>
+                  <div className="mb-1 grid grid-cols-7 gap-[3px]">
+                    {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
+                      <div
+                        key={`${day}-${i}`}
+                        className="text-center text-[9px] font-medium text-gray-400 dark:text-gray-400"
+                      >
+                        {day}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-[3px]">
+                    {section.cells.map((item, idx) => (
+                      <DayCell key={item.id ?? `${section.label}-${idx}`} item={item} />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            ref={latestPeriodRef}
+            className={`grid ${
+              calendarView === 'month'
+                ? 'grid-cols-3 gap-1.5'
+                : calendarView === 'year'
+                  ? 'grid-cols-2 gap-1.5 sm:grid-cols-3'
+                  : 'grid-cols-2 gap-1.5 sm:grid-cols-3'
+            }`}
+          >
+            {calendarData.calendar.map((item, idx) => (
+              <PeriodCell key={item.id ?? `${item.day}-${idx}`} item={item} dense={calendarView === 'week'} />
             ))}
           </div>
-        ) : null}
-        <div
-          className={`grid ${
-            calendarView === 'month' ? 'gap-1.5 sm:gap-2' : 'gap-1'
-          } ${
-            calendarView === 'day' || calendarView === 'week' ? 'grid-cols-7' : calendarView === 'month' ? 'grid-cols-3' : 'grid-cols-2'
-          }`}
-        >
-          {calendarData.calendar.map((item, idx) => (
-            <div
-              key={idx}
-              className={`flex flex-col items-center justify-center rounded-lg border border-gray-300/40 text-center dark:border-gray-600/40 ${
-                calendarView === 'month'
-                  ? 'min-h-[54px] p-1.5 text-[11px] sm:min-h-[58px] sm:p-2 sm:text-xs'
-                  : calendarView === 'year'
-                    ? 'min-h-[50px] p-1.5 text-[11px] sm:min-h-[54px] sm:text-xs'
-                    : 'min-h-[46px] p-1 text-[10px] sm:min-h-[48px]'
-              } ${
-                !item.day
-                  ? 'invisible'
-                  : item.profit === 0
-                    ? 'bg-gray-200 text-gray-600 dark:bg-[#0f1a2b] dark:text-gray-400'
-                    : item.profit > 0
-                      ? item.profit > 2
-                        ? 'bg-green-600 text-white'
-                        : 'bg-green-400 text-white dark:bg-green-600'
-                      : item.profit < -2
-                        ? 'bg-red-600 text-white'
-                        : 'bg-red-400 text-white dark:bg-red-600'
-              }`}
-            >
-              <span className="font-semibold">{item.day}</span>
-              {item.day && item.profit !== 0 ? (
-                <span className={`mt-0.5 font-medium ${calendarView === 'month' ? 'text-[9px] sm:text-[10px]' : 'text-[9px]'}`}>
-                  {formatUnits(Math.abs(item.profit))}
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
+        )}
       </div>
 
       {actionError ? <p className="mt-3 text-sm text-red-600 dark:text-red-400">{actionError}</p> : null}
@@ -680,6 +626,95 @@ function StatCard({ label, value, valueClass = 'text-gray-900 dark:text-white' }
     <div className="rounded-xl border border-gray-200 bg-slate-50 px-2 py-2.5 text-center dark:border-gray-700 dark:bg-[#0a1929] sm:px-3 sm:py-3">
       <p className="text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 sm:text-xs">{label}</p>
       <p className={`mt-1 text-base font-semibold sm:text-lg ${valueClass}`}>{value}</p>
+    </div>
+  );
+}
+
+/** Heat map fill only — text colors are set separately for contrast. */
+function profitFill(profit: number): string {
+  if (profit > 4) return 'bg-emerald-600/90 ring-1 ring-inset ring-emerald-300/35 dark:bg-emerald-500/85';
+  if (profit > 2) return 'bg-emerald-500/50 ring-1 ring-inset ring-emerald-300/30 dark:bg-emerald-500/45';
+  if (profit > 0) return 'bg-emerald-400/28 ring-1 ring-inset ring-emerald-300/20 dark:bg-emerald-400/25';
+  if (profit < -4) return 'bg-rose-600/90 ring-1 ring-inset ring-rose-300/35 dark:bg-rose-500/85';
+  if (profit < -2) return 'bg-rose-500/50 ring-1 ring-inset ring-rose-300/30 dark:bg-rose-500/45';
+  if (profit < 0) return 'bg-rose-400/28 ring-1 ring-inset ring-rose-300/20 dark:bg-rose-400/25';
+  return 'bg-white/5 dark:bg-white/[0.04]';
+}
+
+function profitText(profit: number): { day: string; value: string } {
+  if (profit > 0) {
+    return {
+      day: 'text-white',
+      value: 'text-emerald-50',
+    };
+  }
+  if (profit < 0) {
+    return {
+      day: 'text-white',
+      value: 'text-rose-50',
+    };
+  }
+  return {
+    day: 'text-gray-300 dark:text-gray-400',
+    value: 'text-gray-400',
+  };
+}
+
+function MonthSectionTotal({ cells }: { cells: Array<{ day: string; profit: number }> }) {
+  const total = cells.reduce((sum, cell) => sum + (cell.day ? cell.profit : 0), 0);
+  if (total === 0) return <span className="text-[10px] tabular-nums text-gray-400 dark:text-gray-500">0.00u</span>;
+  return (
+    <span
+      className={`text-[10px] font-medium tabular-nums sm:text-[11px] ${
+        total > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+      }`}
+    >
+      {formatUnits(total, { showSign: true })}
+    </span>
+  );
+}
+
+/** Day chip — white date + bright P/L so numbers stay readable on the heat fill. */
+function DayCell({ item }: { item: { day: string; profit: number } }) {
+  if (!item.day) {
+    return <div className="h-10 sm:h-11" aria-hidden />;
+  }
+  const hasResult = item.profit !== 0;
+  const tone = profitText(item.profit);
+  return (
+    <div
+      className={`flex h-10 flex-col items-center justify-center rounded-md px-0.5 text-center sm:h-11 ${profitFill(item.profit)}`}
+      title={hasResult ? `${item.day}: ${formatUnits(item.profit, { showSign: true })}` : item.day}
+    >
+      <span className={`text-[11px] font-bold leading-none tabular-nums sm:text-xs ${tone.day}`}>{item.day}</span>
+      {hasResult ? (
+        <span className={`mt-0.5 max-w-full truncate text-[9px] font-semibold leading-none tabular-nums sm:text-[10px] ${tone.value}`}>
+          {Math.abs(item.profit).toFixed(1)}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function PeriodCell({ item, dense }: { item: { day: string; profit: number }; dense?: boolean }) {
+  const hasResult = item.profit !== 0;
+  const tone = profitText(item.profit);
+  return (
+    <div
+      className={`flex flex-col items-center justify-center rounded-lg text-center ${profitFill(item.profit)} ${
+        dense ? 'min-h-[48px] px-1 py-1.5' : 'min-h-[52px] px-1.5 py-2'
+      }`}
+    >
+      <span className={`font-bold leading-tight tabular-nums ${tone.day} ${dense ? 'text-[11px]' : 'text-xs sm:text-sm'}`}>
+        {item.day}
+      </span>
+      {hasResult ? (
+        <span className={`mt-0.5 font-semibold tabular-nums ${tone.value} ${dense ? 'text-[10px]' : 'text-[11px]'}`}>
+          {formatUnits(Math.abs(item.profit))}
+        </span>
+      ) : (
+        <span className="mt-0.5 text-[9px] text-gray-400 dark:text-gray-500">—</span>
+      )}
     </div>
   );
 }

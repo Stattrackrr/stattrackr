@@ -18,10 +18,20 @@ export type PickChartPoint = {
 export type PickCalendarCell = {
   day: string;
   profit: number;
+  /** Stable id for keys / tooltips (ymd, week key, month key, year). */
+  id?: string;
+};
+
+export type PickCalendarSection = {
+  label: string;
+  cells: PickCalendarCell[];
 };
 
 export type PickCalendarData = {
+  /** Flat cells for week / month / year views. */
   calendar: PickCalendarCell[];
+  /** Day view: stacked months to scroll through continuously. */
+  sections?: PickCalendarSection[];
   monthName: string;
 };
 
@@ -114,107 +124,172 @@ export function computePickXAxisConfig(chartData: PickChartPoint[]): PickXAxisCo
   return { ticks };
 }
 
+function parseBetLocalDate(date: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date || ''));
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const fallback = new Date(date);
+  return Number.isFinite(fallback.getTime()) ? fallback : new Date();
+}
+
+function ymdLocal(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function startOfLocalDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function addLocalDays(d: Date, days: number): Date {
+  const next = new Date(d);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function calendarRange(settledBets: OfficialPickBet[], today = new Date()): { start: Date; end: Date } {
+  const end = startOfLocalDay(today);
+  if (!settledBets.length) {
+    return { start: new Date(end.getFullYear(), end.getMonth(), 1), end };
+  }
+  let min = parseBetLocalDate(settledBets[0]!.date);
+  let max = min;
+  for (const bet of settledBets) {
+    const d = parseBetLocalDate(bet.date);
+    if (d < min) min = d;
+    if (d > max) max = d;
+  }
+  return {
+    start: startOfLocalDay(min),
+    end: max > end ? startOfLocalDay(max) : end,
+  };
+}
+
+function formatRangeLabel(start: Date, end: Date): string {
+  const a = start.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const b = end.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  return a === b ? a : `${a} – ${b}`;
+}
+
+/** Continuous scrollable calendar: all periods from first settled pick through today (no month pager). */
 export function computePickCalendarData(params: {
   bets: OfficialPickBet[];
   calendarView: 'day' | 'week' | 'month' | 'year';
-  calendarDate: Date;
-  weekRange: '1-26' | '27-52';
+  /** @deprecated Ignored — range is derived from bets. Kept for call-site compatibility. */
+  calendarDate?: Date;
+  /** @deprecated Ignored — week view lists every week in range. */
+  weekRange?: '1-26' | '27-52';
 }): PickCalendarData {
-  const { bets, calendarView, calendarDate, weekRange } = params;
-  const year = calendarDate.getFullYear();
-  const month = calendarDate.getMonth();
+  const { bets, calendarView } = params;
   const settledBets = getSettledBets(bets);
+  const { start, end } = calendarRange(settledBets);
+  const profitByDay = new Map<string, number>();
+  for (const bet of settledBets) {
+    const key = ymdLocal(parseBetLocalDate(bet.date));
+    profitByDay.set(key, (profitByDay.get(key) ?? 0) + getBetProfitUnits(bet));
+  }
 
   if (calendarView === 'day') {
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const dailyPL: Record<number, number> = {};
-
-    settledBets.forEach((bet) => {
-      const betDate = new Date(bet.date);
-      if (betDate.getFullYear() === year && betDate.getMonth() === month) {
-        const day = betDate.getDate();
-        dailyPL[day] = (dailyPL[day] ?? 0) + getBetProfitUnits(bet);
+    const sections: PickCalendarSection[] = [];
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    const lastMonth = new Date(end.getFullYear(), end.getMonth(), 1);
+    while (cursor <= lastMonth) {
+      const y = cursor.getFullYear();
+      const m = cursor.getMonth();
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const cells: PickCalendarCell[] = [];
+      for (let i = 0; i < firstDay; i++) cells.push({ day: '', profit: 0 });
+      for (let day = 1; day <= daysInMonth; day++) {
+        const id = ymdLocal(new Date(y, m, day));
+        cells.push({ day: String(day), profit: profitByDay.get(id) ?? 0, id });
       }
-    });
-
-    const calendar: PickCalendarCell[] = [];
-    for (let i = 0; i < firstDay; i++) {
-      calendar.push({ day: '', profit: 0 });
+      while (cells.length % 7 !== 0) cells.push({ day: '', profit: 0 });
+      sections.push({
+        label: cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+        cells,
+      });
+      cursor.setMonth(cursor.getMonth() + 1);
     }
-    for (let day = 1; day <= daysInMonth; day++) {
-      calendar.push({ day: day.toString(), profit: dailyPL[day] ?? 0 });
-    }
-    while (calendar.length < 42) {
-      calendar.push({ day: '', profit: 0 });
-    }
-
     return {
-      calendar,
-      monthName: calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+      calendar: [],
+      sections,
+      monthName: formatRangeLabel(start, end),
     };
   }
 
   if (calendarView === 'week') {
-    const startOfYear = new Date(year, 0, 1);
-    const startWeek = weekRange === '1-26' ? 1 : 27;
-    const endWeek = weekRange === '1-26' ? 26 : 52;
+    // Align to Sunday of the first week through Saturday covering `end` (same week math as before).
+    const weekStart = addLocalDays(start, -start.getDay());
+    const weekEndLimit = addLocalDays(end, 6 - end.getDay());
     const weeklyData: PickCalendarCell[] = [];
-
-    for (let weekNum = startWeek; weekNum <= endWeek; weekNum++) {
-      const weekStart = new Date(startOfYear);
-      weekStart.setDate(startOfYear.getDate() + (weekNum - 1) * 7);
-      const weekEnd = new Date(weekStart);
-      weekEnd.setDate(weekStart.getDate() + 6);
-
-      const weekPL = settledBets
-        .filter((bet) => {
-          const betDate = new Date(bet.date);
-          return betDate >= weekStart && betDate <= weekEnd;
-        })
-        .reduce((sum, bet) => sum + getBetProfitUnits(bet), 0);
-
-      weeklyData.push({ day: weekNum.toString(), profit: weekPL });
+    let weekCursor = weekStart;
+    while (weekCursor <= weekEndLimit) {
+      const weekEnd = addLocalDays(weekCursor, 6);
+      let weekPL = 0;
+      for (let d = weekCursor; d <= weekEnd; d = addLocalDays(d, 1)) {
+        weekPL += profitByDay.get(ymdLocal(d)) ?? 0;
+      }
+      const label =
+        weekCursor.getFullYear() === weekEnd.getFullYear()
+          ? `${weekCursor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${weekEnd.toLocaleDateString('en-US', { day: 'numeric' })}`
+          : `${weekCursor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+      weeklyData.push({
+        day: label,
+        profit: weekPL,
+        id: `w-${ymdLocal(weekCursor)}`,
+      });
+      weekCursor = addLocalDays(weekCursor, 7);
     }
-
     return {
       calendar: weeklyData,
-      monthName: `${year} - Weeks ${weekRange}`,
+      monthName: formatRangeLabel(start, end),
     };
   }
 
   if (calendarView === 'month') {
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const monthlyData: PickCalendarCell[] = [];
-
-    for (let m = 0; m < 12; m++) {
-      const monthPL = settledBets
-        .filter((bet) => {
-          const betDate = new Date(bet.date);
-          return betDate.getFullYear() === year && betDate.getMonth() === m;
-        })
-        .reduce((sum, bet) => sum + getBetProfitUnits(bet), 0);
-
-      monthlyData.push({ day: monthNames[m], profit: monthPL });
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    const last = new Date(end.getFullYear(), end.getMonth(), 1);
+    while (cursor <= last) {
+      const y = cursor.getFullYear();
+      const m = cursor.getMonth();
+      let monthPL = 0;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        monthPL += profitByDay.get(ymdLocal(new Date(y, m, day))) ?? 0;
+      }
+      const showYear = start.getFullYear() !== end.getFullYear();
+      monthlyData.push({
+        day: showYear ? `${monthNames[m]} ${String(y).slice(2)}` : monthNames[m]!,
+        profit: monthPL,
+        id: `${y}-${String(m + 1).padStart(2, '0')}`,
+      });
+      cursor.setMonth(cursor.getMonth() + 1);
     }
-
     return {
       calendar: monthlyData,
-      monthName: year.toString(),
+      monthName: formatRangeLabel(start, end),
     };
   }
 
   const yearlyData: PickCalendarCell[] = [];
-  for (let y = year; y <= year + 1; y++) {
-    const yearPL = settledBets
-      .filter((bet) => new Date(bet.date).getFullYear() === y)
-      .reduce((sum, bet) => sum + getBetProfitUnits(bet), 0);
-    yearlyData.push({ day: y.toString(), profit: yearPL });
+  for (let y = start.getFullYear(); y <= end.getFullYear(); y++) {
+    let yearPL = 0;
+    for (const [key, profit] of profitByDay) {
+      if (key.startsWith(`${y}-`)) yearPL += profit;
+    }
+    yearlyData.push({ day: String(y), profit: yearPL, id: `y-${y}` });
   }
 
   return {
     calendar: yearlyData,
-    monthName: `${year} - ${year + 1}`,
+    monthName:
+      start.getFullYear() === end.getFullYear()
+        ? String(start.getFullYear())
+        : `${start.getFullYear()} – ${end.getFullYear()}`,
   };
 }
 
