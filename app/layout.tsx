@@ -87,6 +87,9 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
+  // Keep the layout/visual viewport stable when the soft keyboard opens so
+  // `position: fixed; bottom: …` chrome (mobile nav) does not jump mid-screen.
+  interactiveWidget: "overlays-content",
   themeColor: "#050d1a",
 };
 

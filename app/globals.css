@@ -45,6 +45,23 @@ html.dark body {
   }
 }
 
+/*
+ * Mobile bottom nav must stay CSS-anchored to the layout viewport bottom.
+ * Writing a pixel `top` from visualViewport after app resume / Props↔Tools CSR
+ * is what parked the bar mid-screen (stale vv.height until the keyboard resized it).
+ * Portal + these locks keep fixed positioning honest even if JS races.
+ */
+@media (max-width: 1023px) {
+  [data-mobile-bottom-nav] {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 8px !important;
+    transform: translateZ(0);
+  }
+}
+
 @supports not (padding: max(0px)) {
   .pt-safe {
     padding-top: 32px;
@@ -118,7 +135,9 @@ html.dark body {
   animation: board-shell-veil-lift 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .board-shell-enter {
+  /* Isolate paint so enter transforms never become a containing block for fixed chrome. */
   will-change: opacity, transform;
+  isolation: isolate;
 }
 .board-shell-enter--to-tools {
   animation: board-shell-enter-to-tools 440ms cubic-bezier(0.16, 1, 0.3, 1) both;

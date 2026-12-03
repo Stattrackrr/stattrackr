@@ -52,6 +52,7 @@ export function BoardPageShell({
       >
         {children}
       </div>
+      {/* Chrome (mobile nav) stays outside the animated transform tree; the nav also portals to body. */}
       {chrome}
     </div>
   );

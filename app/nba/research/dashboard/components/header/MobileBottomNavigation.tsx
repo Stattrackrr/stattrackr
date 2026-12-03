@@ -100,10 +100,11 @@ export function MobileBottomNavigation({
     setShowReadMeBadge(!dismissed);
   }, []);
 
-  // iOS Safari / PWA resolves `position: fixed; bottom: …` against a stale layout viewport after
-  // client-side Tools↔Props navigations, keyboard dismiss, and app resume — leaving this bar
-  // mid-screen. Pin against visualViewport (which stays accurate) and portal to <body> so no
-  // page transform/filter can form a containing block.
+  // Keep the bar CSS-anchored to the layout viewport bottom (`bottom: 8px`).
+  // Earlier fixes wrote a pixel `top` from visualViewport after resume / Props↔Tools CSR;
+  // iOS/Android often report a shrunk/stale visual height for hundreds of ms in those
+  // moments, which parked the bar mid-screen until a keyboard resize corrected it.
+  // Portal to <body> so page transforms (BoardPageShell enter) never form a containing block.
   const barRef = useRef<HTMLDivElement>(null);
   const [portalReady, setPortalReady] = useState(false);
   useEffect(() => {
@@ -114,9 +115,10 @@ export function MobileBottomNavigation({
     if (typeof window === 'undefined') return;
     let frame = 0;
     const retryTimers: ReturnType<typeof setTimeout>[] = [];
-    // Closed-keyboard visual height. Remeasured on route/resume — never locked forever to a
-    // first paint. Never seed from innerHeight (stale after background / CSR).
+    // Closed-keyboard visual height for soft-keyboard detection only — never used for placement.
     let baselineHeight = window.visualViewport?.height ?? window.innerHeight;
+
+    const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
 
     const clearKeyboardHide = (bar: HTMLDivElement) => {
       bar.style.opacity = '';
@@ -132,16 +134,11 @@ export function MobileBottomNavigation({
       return tag === 'INPUT' || tag === 'TEXTAREA' || active.isContentEditable;
     };
 
-    /**
-     * Remeasure every time from visualViewport — do not keep a sticky `bottom` derived from
-     * innerHeight (that is what left the bar mid-screen after Props↔Tools / app resume).
-     * Place with `top` at the visual bottom so URL-bar and CSR layout changes track live.
-     */
-    const pinToVisualViewport = () => {
+    /** Always CSS-bottom. Never invent a pixel `top` from visualViewport. */
+    const pinToBottom = () => {
       const bar = barRef.current;
       if (!bar) return;
-      // lg:hidden — skip work while the desktop shell is showing.
-      if (window.matchMedia('(min-width: 1024px)').matches) {
+      if (isDesktop()) {
         bar.style.top = '';
         bar.style.bottom = '';
         bar.style.transform = '';
@@ -151,18 +148,18 @@ export function MobileBottomNavigation({
       }
       const vv = window.visualViewport;
       const visualH = vv?.height ?? window.innerHeight;
-      const offsetTop = vv?.offsetTop ?? 0;
-      // Soft keyboard: shrink + focused field. Chrome-only gaps must not hide the nav.
+      // Soft keyboard: real shrink + focused field. Chrome/URL-bar gaps alone must not hide.
       const shrink = baselineHeight - visualH > 140;
       const keyboardOpen = shrink && isTextFieldFocused();
       if (!keyboardOpen) {
-        // Remeasure closed height every pin — don't only grow a stale baseline.
-        baselineHeight = visualH;
+        baselineHeight = Math.max(baselineHeight, visualH);
       }
+      // Force layout-bottom anchoring (CSS also locks this; clear any leftover inline top).
+      bar.style.position = 'fixed';
+      bar.style.top = 'auto';
+      bar.style.bottom = `${NAV_VIEWPORT_GAP_PX}px`;
+      bar.style.transform = 'translateZ(0)';
       if (keyboardOpen) {
-        bar.style.top = 'auto';
-        bar.style.bottom = `${NAV_VIEWPORT_GAP_PX}px`;
-        bar.style.transform = 'translateZ(0)';
         bar.style.opacity = '0';
         bar.style.visibility = 'hidden';
         bar.style.pointerEvents = 'none';
@@ -170,27 +167,14 @@ export function MobileBottomNavigation({
         return;
       }
       clearKeyboardHide(bar);
-      const barH = bar.offsetHeight || 56;
-      const top = Math.round(offsetTop + visualH - barH - NAV_VIEWPORT_GAP_PX);
-      bar.style.position = 'fixed';
-      bar.style.bottom = 'auto';
-      bar.style.top = `${Math.max(0, top)}px`;
-      bar.style.transform = 'translateZ(0)';
     };
 
     const nudgeWebKitViewport = () => {
-      const bar = barRef.current;
+      // Scroll-in-place only — do NOT flip fixed→absolute (that reintroduced mid-screen bugs).
       const x = window.scrollX;
       const y = window.scrollY;
       window.scrollTo(x, y + 1);
       window.scrollTo(x, y);
-      // Dropping fixed→absolute→fixed forces WebKit to re-resolve the containing block
-      // after CSR / resume when translateZ alone is not enough.
-      if (bar) {
-        bar.style.position = 'absolute';
-        void bar.offsetHeight;
-        bar.style.position = 'fixed';
-      }
     };
 
     const schedulePin = (hard: boolean) => {
@@ -201,22 +185,23 @@ export function MobileBottomNavigation({
       }
       frame = requestAnimationFrame(() => {
         if (hard) nudgeWebKitViewport();
-        pinToVisualViewport();
-        // iOS often reports stale metrics for a few hundred ms after CSR / resume.
-        for (const ms of hard ? [50, 150, 400, 900, 1600] : [120]) {
-          retryTimers.push(setTimeout(pinToVisualViewport, ms));
+        pinToBottom();
+        // iOS often settles layout a few hundred ms after CSR / resume.
+        for (const ms of hard ? [50, 150, 400, 900] : [120]) {
+          retryTimers.push(setTimeout(pinToBottom, ms));
         }
       });
     };
 
-    /** Route change, app resume, rotate — wipe any stuck inset and remeasure from live vv. */
     const onReturn = () => {
       baselineHeight = window.visualViewport?.height ?? window.innerHeight;
       const bar = barRef.current;
       if (bar) {
         clearKeyboardHide(bar);
-        bar.style.bottom = 'auto';
-        bar.style.top = '';
+        bar.style.position = 'fixed';
+        bar.style.top = 'auto';
+        bar.style.bottom = `${NAV_VIEWPORT_GAP_PX}px`;
+        bar.style.transform = 'translateZ(0)';
       }
       schedulePin(true);
     };
@@ -231,7 +216,7 @@ export function MobileBottomNavigation({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || t.isContentEditable) {
         // Hide immediately on text focus — covers Android cases where vv metrics lag.
         const bar = barRef.current;
-        if (bar && !window.matchMedia('(min-width: 1024px)').matches) {
+        if (bar && !isDesktop()) {
           bar.style.opacity = '0';
           bar.style.visibility = 'hidden';
           bar.style.pointerEvents = 'none';
@@ -241,12 +226,11 @@ export function MobileBottomNavigation({
       }
     };
     const onFocusOut = () => {
-      // Re-pin after blur; keyboard dismiss can lag a beat behind focusout.
+      // Re-show after blur; keyboard dismiss can lag a beat behind focusout.
       schedulePin(false);
-      retryTimers.push(setTimeout(pinToVisualViewport, 280));
+      retryTimers.push(setTimeout(pinToBottom, 280));
     };
 
-    // Same hard remeasure on Props↔Tools CSR as on app resume (not a sticky first-paint bottom).
     onReturn();
     document.addEventListener('visibilitychange', onVisible);
     document.addEventListener('focusin', onFocusIn);
@@ -255,7 +239,8 @@ export function MobileBottomNavigation({
     window.addEventListener('orientationchange', onReturn);
     window.addEventListener('resize', onViewportChange);
     window.visualViewport?.addEventListener('resize', onViewportChange);
-    window.visualViewport?.addEventListener('scroll', onViewportChange);
+    // Do not listen to visualViewport `scroll` for placement — that was only needed when
+    // we wrote a pixel `top`, and it fought Safari URL-bar rubber-banding.
     return () => {
       cancelAnimationFrame(frame);
       while (retryTimers.length) {
@@ -269,7 +254,6 @@ export function MobileBottomNavigation({
       window.removeEventListener('orientationchange', onReturn);
       window.removeEventListener('resize', onViewportChange);
       window.visualViewport?.removeEventListener('resize', onViewportChange);
-      window.visualViewport?.removeEventListener('scroll', onViewportChange);
     };
   }, [pathname, portalReady]);
   const prefetchProps = () => {
@@ -333,8 +317,8 @@ export function MobileBottomNavigation({
     <div
       ref={barRef}
       data-mobile-bottom-nav
-      className="lg:hidden fixed left-0 right-0 z-50 pb-safe flex justify-center px-3 pointer-events-none"
-      style={{ bottom: NAV_VIEWPORT_GAP_PX }}
+      className="lg:hidden fixed bottom-2 left-0 right-0 top-auto z-50 pb-safe flex justify-center px-3 pointer-events-none"
+      style={{ bottom: NAV_VIEWPORT_GAP_PX, top: 'auto' }}
     >
       <div className="relative w-full max-w-[460px] pointer-events-auto">
       {/* Profile Dropdown Menu - Shows above bottom nav */}
