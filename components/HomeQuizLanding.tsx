@@ -4,7 +4,6 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import Image from 'next/image';
 import {
   Check,
-  CheckCircle2,
   ChevronLeft,
   DollarSign,
   Headphones,
@@ -16,7 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { NBA_PUBLIC_ENABLED } from '@/lib/nbaConstants';
-import { BLACK_FRIDAY_SALE, isBlackFridaySaleActive } from '@/lib/blackFridaySale';
+import { CHRISTMAS_SALE, isChristmasSaleActive } from '@/lib/christmasSale';
+import { HomePricingSectionIntro, HomeProPricingCard } from '@/components/HomeSalePricing';
 
 type Answers = {
   sports?: string[];
@@ -185,12 +185,13 @@ const BOOKS: { name: string; color: string; logo: string }[] = [
 ];
 
 const PLAN_FEATURES = [
-  'All statistics - NBA',
-  'All statistics - AFL',
-  'All statistics - NBL',
-  'All statistics - ATP',
-  'All statistics - WTA',
-  'Tools board — arb, EV, middles, bonus flips',
+  'Research dashboards for every sport',
+  'All statistics NBA',
+  'All statistics AFL',
+  'All statistics NBL',
+  'All statistics ATP',
+  'All statistics WTA',
+  'Tools board: arb, EV, middles, bonus flips',
   'All device compatibility',
   'Priority support',
 ];
@@ -216,7 +217,6 @@ function PageContinue({
 }) {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
   const [openFAQ, setOpenFAQ] = useState<number | null>(null);
-  const bf = isBlackFridaySaleActive();
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -368,16 +368,7 @@ function PageContinue({
         <div className="mx-auto max-w-7xl">
           <div className="mb-16 text-center">
             <h2 className="mb-4 text-4xl font-bold sm:text-5xl">Competitive pricing</h2>
-            {bf ? (
-              <p className="mx-auto max-w-2xl text-lg text-gray-400">
-                <span className="inline-flex items-center gap-2 rounded-full border border-purple-400/35 bg-purple-500/10 px-3 py-1 text-sm font-semibold text-purple-200">
-                  Black Friday 33% off
-                </span>
-                <span className="mt-3 block">Ends {BLACK_FRIDAY_SALE.endsLabel}. Pick the billing cycle that suits you.</span>
-              </p>
-            ) : (
-              <p className="mx-auto max-w-2xl text-lg text-gray-400">Pick the billing cycle that suits you.</p>
-            )}
+            <HomePricingSectionIntro />
           </div>
           <div className="mb-8 flex justify-center md:hidden">
             <div className="flex gap-1 rounded-xl border border-gray-800 bg-white/[0.05] p-1">
@@ -387,7 +378,11 @@ function PageContinue({
                   type="button"
                   onClick={() => setBillingCycle(cycle)}
                   className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all ${
-                    billingCycle === cycle ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-white'
+                    billingCycle === cycle
+                      ? isChristmasSaleActive()
+                        ? 'bg-red-600 text-white'
+                        : 'bg-purple-600 text-white'
+                      : 'text-gray-400 hover:text-white'
                   }`}
                 >
                   {cycle === 'monthly' ? 'Monthly' : cycle === 'semiannual' ? '6 Months' : 'Annual'}
@@ -396,114 +391,27 @@ function PageContinue({
             </div>
           </div>
           <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
-            <div className={`rounded-xl border-2 bg-[#050d1a] p-8 ${billingCycle === 'monthly' ? 'border-purple-600 shadow-2xl shadow-purple-600/20' : 'border-gray-800'} ${billingCycle !== 'monthly' ? 'hidden md:block' : ''}`}>
-              <div className="mb-6">
-                <div className="mb-2 flex items-center gap-2">
-                  <h3 className="text-2xl font-bold">Pro</h3>
-                  {bf ? (
-                    <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-300">
-                      Black Friday
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  {bf ? (
-                    <span className="text-xl font-medium text-gray-500 line-through">
-                      ${BLACK_FRIDAY_SALE.was.monthly.toFixed(2)}
-                    </span>
-                  ) : null}
-                  <span className="text-4xl font-bold">$20.00</span>
-                  <span className="text-sm font-medium text-gray-400">AUD</span>
-                  <span className="text-gray-400">/month</span>
-                </div>
-                <p className={`mt-2 text-xs ${bf ? 'text-purple-300' : 'text-gray-500'}`}>
-                  {bf ? `Black Friday price · ends ${BLACK_FRIDAY_SALE.endsLabel}` : 'Billed monthly'}
-                </p>
-              </div>
-              <ul className="mb-8 space-y-3">
-                {PLAN_FEATURES.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-400" />
-                    <span className="text-sm text-gray-300">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" onClick={() => onStartPro('monthly')} className="w-full rounded-lg bg-purple-600 py-3 font-semibold text-white transition-all hover:bg-purple-700">
-                Subscribe
-              </button>
-            </div>
-            <div className={`rounded-xl border-2 bg-[#050d1a] p-8 ${billingCycle === 'semiannual' ? 'border-purple-600 shadow-2xl shadow-purple-600/20' : 'border-gray-800'} ${billingCycle !== 'semiannual' ? 'hidden md:block' : ''}`}>
-              <div className="mb-6">
-                <div className="mb-2 flex items-center gap-2">
-                  <h3 className="text-2xl font-bold">Pro</h3>
-                  {bf ? (
-                    <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-300">
-                      Black Friday
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  {bf ? (
-                    <span className="text-xl font-medium text-gray-500 line-through">
-                      ${BLACK_FRIDAY_SALE.was.semiannual.toFixed(2)}
-                    </span>
-                  ) : null}
-                  <span className="text-4xl font-bold">$100.00</span>
-                  <span className="text-sm font-medium text-gray-400">AUD</span>
-                  <span className="text-gray-400">/6 months</span>
-                </div>
-                <p className={`mt-2 text-xs ${bf ? 'text-purple-300' : 'text-emerald-400'}`}>
-                  {bf ? `Black Friday price · ends ${BLACK_FRIDAY_SALE.endsLabel}` : 'Save 17%'}
-                </p>
-              </div>
-              <ul className="mb-8 space-y-3">
-                {PLAN_FEATURES.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-400" />
-                    <span className="text-sm text-gray-300">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" onClick={() => onStartPro('semiannual')} className="w-full rounded-lg bg-purple-600 py-3 font-semibold text-white transition-all hover:bg-purple-700">
-                Subscribe
-              </button>
-            </div>
-            <div className={`rounded-xl border-2 bg-[#050d1a] p-8 ${billingCycle === 'annual' ? 'border-purple-600 shadow-2xl shadow-purple-600/20' : 'border-gray-800'} ${billingCycle !== 'annual' ? 'hidden md:block' : ''}`}>
-              <div className="mb-6">
-                <div className="mb-2 flex items-center gap-2">
-                  <h3 className="text-2xl font-bold">Pro</h3>
-                  {bf ? (
-                    <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-300">
-                      Black Friday
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  {bf ? (
-                    <span className="text-xl font-medium text-gray-500 line-through">
-                      ${BLACK_FRIDAY_SALE.was.annual.toFixed(2)}
-                    </span>
-                  ) : null}
-                  <span className="text-4xl font-bold">$180.00</span>
-                  <span className="text-sm font-medium text-gray-400">AUD</span>
-                  <span className="text-gray-400">/year</span>
-                </div>
-                <p className={`mt-2 text-xs ${bf ? 'text-purple-300' : 'text-emerald-400'}`}>
-                  {bf ? `Black Friday price · ends ${BLACK_FRIDAY_SALE.endsLabel}` : 'Save 25%'}
-                </p>
-              </div>
-              <ul className="mb-8 space-y-3">
-                {PLAN_FEATURES.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-400" />
-                    <span className="text-sm text-gray-300">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" onClick={() => onStartPro('annual')} className="w-full rounded-lg bg-purple-600 py-3 font-semibold text-white transition-all hover:bg-purple-700">
-                Subscribe
-              </button>
-            </div>
+            <HomeProPricingCard
+              cycle="monthly"
+              features={PLAN_FEATURES}
+              active={billingCycle === 'monthly'}
+              hiddenOnMobileWhenInactive
+              onSelect={() => onStartPro('monthly')}
+            />
+            <HomeProPricingCard
+              cycle="semiannual"
+              features={PLAN_FEATURES}
+              active={billingCycle === 'semiannual'}
+              hiddenOnMobileWhenInactive
+              onSelect={() => onStartPro('semiannual')}
+            />
+            <HomeProPricingCard
+              cycle="annual"
+              features={PLAN_FEATURES}
+              active={billingCycle === 'annual'}
+              hiddenOnMobileWhenInactive
+              onSelect={() => onStartPro('annual')}
+            />
           </div>
         </div>
       </section>
@@ -625,9 +533,9 @@ function PageContinue({
 }
 
 const HOME_PROMO = {
-  percentOff: 33,
-  /** The strip disappears once this passes (Black Friday + 3 days). */
-  endsAt: BLACK_FRIDAY_SALE.endsAt.getTime(),
+  percentOff: CHRISTMAS_SALE.percentOff,
+  /** Strip disappears after end of 1 Jan (AU). */
+  endsAt: CHRISTMAS_SALE.endsAt.getTime(),
 };
 
 /** Milliseconds until the promo ends; null until mounted, so the server and first client render match. */
@@ -642,21 +550,22 @@ function usePromoTimeLeft(endsAt: number): number | null {
   return left;
 }
 
+/** Always hours-first (e.g. 648h 12m 05s) — never a calendar date. */
 function formatPromoTimeLeft(ms: number | null): string {
   if (ms == null) return '--h --m --s';
   const total = Math.floor(ms / 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${Math.floor(total / 3600)}h ${pad(Math.floor((total % 3600) / 60))}m ${pad(total % 60)}s`;
+  const hours = Math.floor(total / 3600);
+  return `${hours}h ${pad(Math.floor((total % 3600) / 60))}m ${pad(total % 60)}s`;
 }
 
 function CouponText({ timeLeft }: { timeLeft: string }) {
   return (
     <>
-      <span className="font-bold tracking-wide text-purple-200">Black Friday</span>
-      <span className="font-semibold text-white">{HOME_PROMO.percentOff}% off subscriptions</span>
-      <span className="text-white/40">·</span>
-      <span className="text-white/70">Ends in</span>
-      <span className="rounded border border-purple-400/30 bg-purple-500/15 px-2 py-0.5 font-bold tabular-nums text-purple-100">
+      <span className="font-bold tracking-wide text-red-100">Christmas Sale</span>
+      <span className="font-semibold text-emerald-100">{HOME_PROMO.percentOff}% off subscriptions</span>
+      <span className="text-amber-100/80">Ends in</span>
+      <span className="rounded border border-amber-300/35 bg-amber-400/15 px-2 py-0.5 font-bold tabular-nums text-amber-50">
         {timeLeft}
       </span>
     </>
@@ -665,7 +574,7 @@ function CouponText({ timeLeft }: { timeLeft: string }) {
 
 export function HomeCouponStrip({ onClick }: { onClick?: () => void } = {}) {
   const left = usePromoTimeLeft(HOME_PROMO.endsAt);
-  if (left === 0 || !isBlackFridaySaleActive()) return null;
+  if (left === 0 || !isChristmasSaleActive()) return null;
   const timeLeft = formatPromoTimeLeft(left);
   const body = (
     <>
@@ -686,14 +595,14 @@ export function HomeCouponStrip({ onClick }: { onClick?: () => void } = {}) {
     </>
   );
   const className =
-    'relative h-9 w-full overflow-hidden border-b border-purple-500/25 bg-[#071422]';
+    'relative h-9 w-full overflow-hidden border-b border-red-400/30 bg-gradient-to-r from-[#1a0a0c] via-[#0f1f14] to-[#1a0a0c]';
   if (onClick) {
     return (
       <button
         type="button"
         onClick={onClick}
         className={`${className} cursor-pointer text-left`}
-        aria-label={`Black Friday ${HOME_PROMO.percentOff}% off subscriptions. Ends in ${timeLeft}`}
+        aria-label={`Christmas Sale ${HOME_PROMO.percentOff}% off subscriptions. Ends in ${timeLeft}`}
       >
         {body}
       </button>
@@ -703,7 +612,7 @@ export function HomeCouponStrip({ onClick }: { onClick?: () => void } = {}) {
     <div
       className={className}
       role="region"
-      aria-label={`Black Friday ${HOME_PROMO.percentOff}% off subscriptions. Ends in ${timeLeft}`}
+      aria-label={`Christmas Sale ${HOME_PROMO.percentOff}% off subscriptions. Ends in ${timeLeft}`}
     >
       {body}
     </div>

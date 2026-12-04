@@ -18,9 +18,9 @@ import HomeQuizLanding, { HomeCouponStrip } from '@/components/HomeQuizLanding';
 import { NBA_PUBLIC_ENABLED } from '@/lib/nbaConstants';
 import { readEntryIntent, redirectForEntryIntent, setEntryIntent, startProCheckout } from '@/lib/entryIntent';
 import { readReferralCode, saveReferralCode } from '@/lib/referral/storage';
-import { BLACK_FRIDAY_SALE, isBlackFridaySaleActive } from '@/lib/blackFridaySale';
+import { isChristmasSaleActive } from '@/lib/christmasSale';
+import { HomePricingSectionIntro, HomeProPricingCard } from '@/components/HomeSalePricing';
 import { 
-  CheckCircle2,
   Check,
   ArrowRight,
   Quote, 
@@ -720,12 +720,13 @@ export default function HomePage() {
       description: '',
       price: { monthly: 20.00, semiannual: 100.00, annual: 180.00 },
       features: [
-        'All statistics - NBA',
-        'All statistics - AFL',
-        'All statistics - NBL',
-        'All statistics - ATP',
-        'All statistics - WTA',
-        'Tools board — arb, EV, middles, bonus flips',
+        'Research dashboards for every sport',
+        'All statistics NBA',
+        'All statistics AFL',
+        'All statistics NBL',
+        'All statistics ATP',
+        'All statistics WTA',
+        'Tools board: arb, EV, middles, bonus flips',
         'All device compatibility',
         'Priority support',
       ],
@@ -772,14 +773,14 @@ export default function HomePage() {
       )}
       {user && (
     <div className="min-h-screen bg-[#050d1a] text-white">
-      {isBlackFridaySaleActive() ? (
+      {isChristmasSaleActive() ? (
         <div className="fixed left-0 right-0 top-0 z-[60]">
           <HomeCouponStrip onClick={() => scrollToSection('pricing')} />
         </div>
       ) : null}
       {/* Navigation Bar */}
       <nav className={`fixed left-0 right-0 z-50 transition-all duration-300 pt-[max(1rem,env(safe-area-inset-top))] ${
-        isBlackFridaySaleActive() ? 'top-9' : 'top-0'
+          isChristmasSaleActive() ? 'top-9' : 'top-0'
       } ${
         isScrolled ? 'bg-[#050d1a]/95 backdrop-blur-sm border-b border-gray-800' : 'bg-transparent'
       }`}>
@@ -926,7 +927,7 @@ export default function HomePage() {
 
       {/* Hero Section */}
       <section ref={heroRef} className={`relative overflow-hidden px-4 pb-20 sm:px-6 lg:px-8 ${
-        isBlackFridaySaleActive() ? 'pt-36 sm:pt-40' : 'pt-28 sm:pt-32'
+        isChristmasSaleActive() ? 'pt-36 sm:pt-40' : 'pt-28 sm:pt-32'
       }`}>
         {/* Decorative background glow — lighter on mobile to avoid GPU jank */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -1229,16 +1230,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl sm:text-5xl font-bold mb-4">Competitive pricing</h2>
-            {isBlackFridaySaleActive() ? (
-              <p className="text-lg text-gray-400 max-w-2xl mx-auto">
-                <span className="inline-flex items-center gap-2 rounded-full border border-purple-400/35 bg-purple-500/10 px-3 py-1 text-sm font-semibold text-purple-200">
-                  Black Friday 33% off
-                </span>
-                <span className="mt-3 block">Ends {BLACK_FRIDAY_SALE.endsLabel}. Pick the billing cycle that suits you.</span>
-              </p>
-            ) : (
-              <p className="text-lg text-gray-400 max-w-2xl mx-auto">Pick the billing cycle that suits you.</p>
-            )}
+            <HomePricingSectionIntro />
           </div>
 
           {/* Mobile toggle */}
@@ -1249,7 +1241,11 @@ export default function HomePage() {
                   key={cycle}
                   onClick={() => setBillingCycle(cycle)}
                   className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                    billingCycle === cycle ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-white'
+                    billingCycle === cycle
+                      ? isChristmasSaleActive()
+                        ? 'bg-red-600 text-white'
+                        : 'bg-purple-600 text-white'
+                      : 'text-gray-400 hover:text-white'
                   }`}
                 >
                   {cycle === 'monthly' ? 'Monthly' : cycle === 'semiannual' ? '6 Months' : 'Annual'}
@@ -1259,147 +1255,34 @@ export default function HomePage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-            {plans.map((plan) => {
-              const bf = isBlackFridaySaleActive();
-              return (
+            {plans.map((plan) => (
               <React.Fragment key={plan.name}>
-                {/* Monthly */}
-                <div
-                  key={`${plan.name}-monthly`}
-                  className={`bg-[#050d1a] rounded-xl border-2 p-8 ${billingCycle === 'monthly' ? 'border-purple-600 shadow-2xl shadow-purple-600/20' : 'border-gray-800'} ${billingCycle !== 'monthly' ? 'hidden md:block' : ''}`}
-                >
-                  <div className="mb-6">
-                    <div className="mb-2 flex items-center gap-2">
-                      <h3 className="text-2xl font-bold">{plan.name}</h3>
-                      {bf ? (
-                        <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-300">
-                          Black Friday
-                        </span>
-                      ) : null}
-                    </div>
-                    {plan.description ? <p className="text-gray-400 mb-4 text-sm">{plan.description}</p> : null}
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      {bf ? (
-                        <span className="text-xl font-medium text-gray-500 line-through">
-                          ${BLACK_FRIDAY_SALE.was.monthly.toFixed(2)}
-                        </span>
-                      ) : null}
-                      <span className="text-4xl font-bold">${plan.price.monthly.toFixed(2)}</span>
-                      <span className="text-sm font-medium text-gray-400">AUD</span>
-                      <span className="text-gray-400">/month</span>
-                    </div>
-                    <p className={`text-xs mt-2 ${bf ? 'text-purple-300' : 'text-gray-500'}`}>
-                      {bf ? `Black Friday price · ends ${BLACK_FRIDAY_SALE.endsLabel}` : 'Billed monthly'}
-                    </p>
-                  </div>
-                  <ul className="space-y-3 mb-8">
-                    {plan.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
-                        <span className="text-gray-300 text-sm whitespace-pre-line">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    onClick={() => handleSelectPlan(plan.name, 'monthly')}
-                    className="w-full py-3 rounded-lg font-semibold transition-all bg-purple-600 hover:bg-purple-700 text-white"
-                  >
-                    {plan.cta}
-                  </button>
-                </div>
-
-                {/* 6 Months */}
-                <div
-                  key={`${plan.name}-semiannual`}
-                  className={`bg-[#050d1a] rounded-xl border-2 p-8 ${billingCycle === 'semiannual' ? 'border-purple-600 shadow-2xl shadow-purple-600/20' : 'border-gray-800'} ${billingCycle !== 'semiannual' ? 'hidden md:block' : ''}`}
-                >
-                  <div className="mb-6">
-                    <div className="mb-2 flex items-center gap-2">
-                      <h3 className="text-2xl font-bold">{plan.name}</h3>
-                      {bf ? (
-                        <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-300">
-                          Black Friday
-                        </span>
-                      ) : null}
-                    </div>
-                    {plan.description ? <p className="text-gray-400 mb-4 text-sm">{plan.description}</p> : null}
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      {bf ? (
-                        <span className="text-xl font-medium text-gray-500 line-through">
-                          ${BLACK_FRIDAY_SALE.was.semiannual.toFixed(2)}
-                        </span>
-                      ) : null}
-                      <span className="text-4xl font-bold">${plan.price.semiannual.toFixed(2)}</span>
-                      <span className="text-sm font-medium text-gray-400">AUD</span>
-                      <span className="text-gray-400">/6 months</span>
-                    </div>
-                    <p className={`text-xs mt-2 ${bf ? 'text-purple-300' : 'text-emerald-400'}`}>
-                      {bf ? `Black Friday price · ends ${BLACK_FRIDAY_SALE.endsLabel}` : 'Save 17%'}
-                    </p>
-                  </div>
-                  <ul className="space-y-3 mb-8">
-                    {plan.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
-                        <span className="text-gray-300 text-sm whitespace-pre-line">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    onClick={() => handleSelectPlan(plan.name, 'semiannual')}
-                    className="w-full py-3 rounded-lg font-semibold transition-all bg-purple-600 hover:bg-purple-700 text-white"
-                  >
-                    {plan.cta}
-                  </button>
-                </div>
-
-                {/* Annual */}
-                <div
-                  key={`${plan.name}-annual`}
-                  className={`bg-[#050d1a] rounded-xl border-2 p-8 ${billingCycle === 'annual' ? 'border-purple-600 shadow-2xl shadow-purple-600/20' : 'border-gray-800'} ${billingCycle !== 'annual' ? 'hidden md:block' : ''}`}
-                >
-                  <div className="mb-6">
-                    <div className="mb-2 flex items-center gap-2">
-                      <h3 className="text-2xl font-bold">{plan.name}</h3>
-                      {bf ? (
-                        <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-300">
-                          Black Friday
-                        </span>
-                      ) : null}
-                    </div>
-                    {plan.description ? <p className="text-gray-400 mb-4 text-sm">{plan.description}</p> : null}
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      {bf ? (
-                        <span className="text-xl font-medium text-gray-500 line-through">
-                          ${BLACK_FRIDAY_SALE.was.annual.toFixed(2)}
-                        </span>
-                      ) : null}
-                      <span className="text-4xl font-bold">${plan.price.annual.toFixed(2)}</span>
-                      <span className="text-sm font-medium text-gray-400">AUD</span>
-                      <span className="text-gray-400">/year</span>
-                    </div>
-                    <p className={`text-xs mt-2 ${bf ? 'text-purple-300' : 'text-emerald-400'}`}>
-                      {bf ? `Black Friday price · ends ${BLACK_FRIDAY_SALE.endsLabel}` : 'Save 25%'}
-                    </p>
-                  </div>
-                  <ul className="space-y-3 mb-8">
-                    {plan.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
-                        <span className="text-gray-300 text-sm whitespace-pre-line">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    onClick={() => handleSelectPlan(plan.name, 'annual')}
-                    className="w-full py-3 rounded-lg font-semibold transition-all bg-purple-600 hover:bg-purple-700 text-white"
-                  >
-                    {plan.cta}
-                  </button>
-                </div>
+                <HomeProPricingCard
+                  cycle="monthly"
+                  features={plan.features}
+                  active={billingCycle === 'monthly'}
+                  hiddenOnMobileWhenInactive
+                  cta={plan.cta}
+                  onSelect={() => handleSelectPlan(plan.name, 'monthly')}
+                />
+                <HomeProPricingCard
+                  cycle="semiannual"
+                  features={plan.features}
+                  active={billingCycle === 'semiannual'}
+                  hiddenOnMobileWhenInactive
+                  cta={plan.cta}
+                  onSelect={() => handleSelectPlan(plan.name, 'semiannual')}
+                />
+                <HomeProPricingCard
+                  cycle="annual"
+                  features={plan.features}
+                  active={billingCycle === 'annual'}
+                  hiddenOnMobileWhenInactive
+                  cta={plan.cta}
+                  onSelect={() => handleSelectPlan(plan.name, 'annual')}
+                />
               </React.Fragment>
-            );
-            })}
+            ))}
           </div>
         </div>
       </section>
