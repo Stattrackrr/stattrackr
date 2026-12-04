@@ -1,3 +1,4 @@
+import { trackMetaEvent } from '@/lib/metaPixel';
 import { readReferralCode } from '@/lib/referral/storage';
 
 const INTENT_KEY = 'stattrackr_entry_intent';
@@ -12,6 +13,13 @@ const PRO_PRICE_IDS = {
 
 export type EntryIntent = 'pro' | 'free';
 export type EntryBillingCycle = keyof typeof PRO_PRICE_IDS;
+
+/** Display prices used for Meta InitiateCheckout value (AUD listing on site). */
+const PRO_CHECKOUT_VALUES: Record<EntryBillingCycle, number> = {
+  monthly: 20,
+  semiannual: 100,
+  annual: 180,
+};
 
 const PROPS_HREF = '/props?sport=all';
 const HOME_HREF = '/home';
@@ -86,6 +94,14 @@ export async function startProCheckout(
   if (!response.ok || typeof data.url !== 'string' || !data.url) {
     throw new Error(data.error || 'Failed to start checkout. Please try again.');
   }
+
+  // "Clicked through to Stripe" — fires on our domain before the redirect so Meta can see it.
+  trackMetaEvent('InitiateCheckout', {
+    currency: 'AUD',
+    value: PRO_CHECKOUT_VALUES[billingCycle],
+    content_name: 'Pro',
+    billing_cycle: billingCycle,
+  });
 
   clearEntryIntent();
   window.location.href = data.url;

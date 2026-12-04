@@ -5,9 +5,9 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { Check, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
-import { PRICE_IDS, type BillingCycle } from '@/lib/stripe';
+import { type BillingCycle } from '@/lib/stripe';
 import type { FreePlayerPick } from '@/lib/freePlayers';
-import { readReferralCode } from '@/lib/referral/storage';
+import { startProCheckout } from '@/lib/entryIntent';
 
 const PLANS: { cycle: BillingCycle; label: string; price: string; cadence: string; note: string }[] = [
   { cycle: 'monthly', label: 'Monthly', price: '$20', cadence: '/month', note: 'Billed monthly' },
@@ -208,30 +208,8 @@ function UpgradePrompt({ onClose }: { onClose: () => void }) {
         return;
       }
 
-      const referralCode = readReferralCode() || undefined;
-
-      const response = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          priceId: PRICE_IDS.pro[cycle],
-          billingCycle: cycle,
-          ...(referralCode ? { referralCode } : {}),
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-
-      if (response.status === 409 && data.alreadySubscribed) {
-        window.location.href = '/props?sport=all';
-        return;
-      }
-      if (!response.ok || !data.url) {
-        throw new Error(data.error || 'Failed to start checkout');
-      }
-      window.location.href = data.url;
+      // Shared path also fires Meta InitiateCheckout before redirecting to Stripe.
+      await startProCheckout(session.access_token, cycle);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start checkout. Please try again.');
       setLoading(false);
