@@ -10,7 +10,7 @@ test('P(out): designation first (provisional), otherwise games missed in a row',
   assert.equal(pOut({ missedInRow: 0 }).p, HISTORY_POUT_RATES[0]);
   assert.equal(pOut({ missedInRow: 4 }).p, HISTORY_POUT_RATES[3]);
   assert.equal(missedBin(12), 4);
-  assert.ok(pOut({ missedInRow: 0, mayNotPlay: true }).p >= 0.3, "RotoWire's may-not-play tag raises it");
+  assert.ok(pOut({ missedInRow: 0, mayNotPlay: true }).p >= 0.3, 'may-not-play tag raises it');
 });
 
 test('usage: absent share weights each teammate by his chance of sitting', () => {

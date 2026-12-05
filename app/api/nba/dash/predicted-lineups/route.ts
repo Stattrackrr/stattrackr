@@ -11,7 +11,9 @@ export async function GET(request: NextRequest) {
   const team = request.nextUrl.searchParams.get('team')?.trim() || '';
   if (!team) return NextResponse.json({ error: 'Missing team' }, { status: 400 });
   try {
-    const lineups = await nbaDashCached('predicted-lineups', [team.toLowerCase()], POLICY, () => loadNbaPredictedLineups(team));
+    const lineups = await nbaDashCached('predicted-lineups-bdl', [team.toLowerCase()], POLICY, () =>
+      loadNbaPredictedLineups(team)
+    );
     return NextResponse.json(
       { lineups },
       { headers: { 'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300' } }

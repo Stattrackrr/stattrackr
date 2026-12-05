@@ -2,14 +2,14 @@
  * Point-in-time context for the NBA prop log (agreed build spec, Part B stage 2):
  *   - injury-status changes, from BallDontLie's live report diffed against the previous pull, each
  *     logged with when we saw it (the feed carries no change time of its own);
- *   - RotoWire lineup versions, one row per change, never overwritten, so each snapshot can say whether
- *     the player was a predicted or confirmed starter at that moment.
+ *   - BallDontLie projected lineup versions, one row per change, never overwritten, so each snapshot
+ *     can say whether the player was a predicted or confirmed starter at that moment.
  */
 
 import { createHash } from 'crypto';
 import { BdlClient } from '@/lib/nba/bdl/client';
 import { getNbaClubById } from '@/lib/nba/dash/teams';
-import type { RwPage } from '@/lib/nba/rotowireLineups';
+import type { ProjectedPage } from '@/lib/nba/projectedLineupsLog';
 import { mapInjury } from '@/lib/nba/sync/mappers';
 import sharedCache from '@/lib/sharedCache';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
@@ -121,22 +121,24 @@ const lineupHash = (t: { confirmed: boolean; status: string; starters: unknown; 
   createHash('sha1').update(JSON.stringify({ c: t.confirmed, s: t.status, st: t.starters, m: t.mayNotPlay })).digest('hex');
 
 /** Each pre-tip team lineup on the page, as a version row; an unchanged lineup is skipped by its hash. */
-export async function recordLineupVersions(page: RwPage, nowMs: number): Promise<number> {
+export async function recordLineupVersions(page: ProjectedPage, nowMs: number): Promise<number> {
   if (!page.date) return 0;
   const fetchedAt = new Date(nowMs).toISOString();
   const rows = page.games
     .filter((g) => !g.tipAt || Date.parse(g.tipAt) > nowMs)
     .flatMap((g) =>
-      [g.away, g.home].map((t) => ({
-        game_key: `${page.date}|${g.away.team}@${g.home.team}`,
-        team: t.team,
-        fetched_at: fetchedAt,
-        confirmed: t.confirmed,
-        starters: t.starters,
-        may_not_play: t.mayNotPlay,
-        source: 'rotowire',
-        content_hash: lineupHash(t),
-      }))
+      [g.away, g.home]
+        .filter((t) => t.starters.length)
+        .map((t) => ({
+          game_key: `${page.date}|${g.away.team}@${g.home.team}`,
+          team: t.team,
+          fetched_at: fetchedAt,
+          confirmed: t.confirmed,
+          starters: t.starters,
+          may_not_play: t.mayNotPlay,
+          source: 'bdl',
+          content_hash: lineupHash(t),
+        }))
     );
   if (!rows.length) return 0;
   const { data, error } = await supabaseAdmin

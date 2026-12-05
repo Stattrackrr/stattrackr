@@ -43,6 +43,7 @@ import { NbaLineMovementCard } from '@/app/nba/components/NbaLineMovementCard';
 import { NbaPlayerVsTeamPanel } from '@/app/nba/components/NbaPlayerVsTeamPanel';
 import { NBA_DASH_CARD_GLOW } from '@/app/nba/components/nbaDashCardGlow';
 import { NbaScoringMixPie } from '@/app/nba/components/NbaScoringMixPie';
+import { NbaRebAstRadarCard } from '@/app/nba/components/NbaRebAstRadarCard';
 import {
   FreePlayerLimitPrompt,
   ProFeatureLock,
@@ -2095,6 +2096,27 @@ export default function NbaDashboardPage() {
                   </div>
                 )}
 
+                {/* Rebound & Assist Profile — desktop (below Supporting Stats) */}
+                {nbaPropsMode === 'player' && (
+                  <div
+                    className={`hidden lg:flex w-full min-w-0 flex-col rounded-lg ${NBA_DASH_CARD_GLOW} mt-0 py-3 sm:py-4 md:py-4 px-0 lg:px-3 xl:px-4`}
+                  >
+                    {showEmptyShell ? (
+                      <div className="min-h-[280px]" />
+                    ) : showStatsLoadingShell ? (
+                      <div className={`h-[280px] w-full rounded-lg animate-pulse ${pulse}`} />
+                    ) : (
+                      <NbaRebAstRadarCard
+                        playerId={selectedPlayer?.playerId}
+                        playerName={selectedPlayer?.name}
+                        teamId={selectedPlayer?.teamId}
+                        season={NBA_CURRENT_SEASON_YEAR}
+                        isDark={!!mounted && isDark}
+                      />
+                    )}
+                  </div>
+                )}
+
                 {nbaPropsMode === 'player' && (
                   <div
                     className={`order-6 lg:order-none w-full min-w-0 flex flex-col rounded-lg ${NBA_DASH_CARD_GLOW} pt-4 pb-2 sm:pt-4 sm:pb-2 md:pt-4 md:pb-2 lg:py-4 px-0 ${
@@ -2313,6 +2335,27 @@ export default function NbaDashboardPage() {
                   </>
                   )}
           </div>
+
+                {/* Rebound & Assist Profile — mobile (below DvP container) */}
+                {nbaPropsMode === 'player' && (
+                  <div
+                    className={`order-[5.5] lg:hidden w-full min-w-0 flex flex-col rounded-lg ${NBA_DASH_CARD_GLOW} py-3 px-0 sm:py-4`}
+                  >
+                    {showEmptyShell ? (
+                      <div className="min-h-[280px]" />
+                    ) : showStatsLoadingShell ? (
+                      <div className={`mx-3 h-[280px] rounded-lg animate-pulse ${pulse}`} />
+                    ) : (
+                      <NbaRebAstRadarCard
+                        playerId={selectedPlayer?.playerId}
+                        playerName={selectedPlayer?.name}
+                        teamId={selectedPlayer?.teamId}
+                        season={NBA_CURRENT_SEASON_YEAR}
+                        isDark={!!mounted && isDark}
+                      />
+                    )}
+                  </div>
+                )}
 
                 {/* 4.52 Player vs Team / Similar Players — mobile (player mode) */}
                 {nbaPropsMode === 'player' && (

@@ -13,7 +13,7 @@ export type POutInput = {
   daysSinceLastGame?: number | null;
   /** The report's designation: out, doubtful, questionable, probable, day-to-day; null = not listed. */
   designation?: string | null;
-  /** RotoWire's "may not play" tag. */
+  /** Injury / may-not-play tag from the projected lineup log. */
   mayNotPlay?: boolean;
 };
 

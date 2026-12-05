@@ -71,13 +71,20 @@ export function diffReports(prev: Record<string, ReportRow>, next: ReportRow[]):
   return out;
 }
 
-/** RotoWire's game key: the slate's ET date and away@home, so a back-to-back never borrows the other night's lineup. */
+/** Lineup game key: the slate's ET date and away@home, so a back-to-back never borrows the other night's lineup. */
 export function lineupGameKey(tipIso: string, awayCode: string, homeCode: string): string {
   const etDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(tipIso));
   return `${etDate}|${awayCode}@${homeCode}`;
 }
 
-export type LineupVersion = { id: string; gameKey: string; team: string; confirmed: boolean; starters: Array<{ name: string }>; mayNotPlay: Array<{ name: string }> };
+export type LineupVersion = {
+  id: string;
+  gameKey: string;
+  team: string;
+  confirmed: boolean;
+  starters: Array<{ name: string; playerId?: string | null }>;
+  mayNotPlay: Array<{ name: string; playerId?: string | null }>;
+};
 
 /**
  * The player's place in his team's lineup version: "<confirmed|predicted>:<starter|may_not_play|bench>",
@@ -86,7 +93,12 @@ export type LineupVersion = { id: string; gameKey: string; team: string; confirm
 export function starterBasis(player: PropLogPlayer | null, lineup: LineupVersion | undefined, teamRoster: PropLogPlayer[]): string {
   if (!player || !lineup) return 'fallback';
   const entries = teamRoster.map((p) => nbaRosterEntry(p.id, p.name));
-  const ids = (list: Array<{ name: string }>) => new Set(list.map((p) => resolveNbaBoardName(p.name, entries)).filter(Boolean));
+  const ids = (list: Array<{ name: string; playerId?: string | null }>) =>
+    new Set(
+      list
+        .map((p) => (p.playerId ? String(p.playerId) : resolveNbaBoardName(p.name, entries)))
+        .filter(Boolean)
+    );
   const kind = lineup.confirmed ? 'confirmed' : 'predicted';
   if (ids(lineup.starters).has(player.id)) return `${kind}:starter`;
   if (ids(lineup.mayNotPlay).has(player.id)) return `${kind}:may_not_play`;

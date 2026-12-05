@@ -13,7 +13,7 @@
 export type MinutesGame = { date: string; minutes: number; started: boolean | null };
 
 export type MinutesTonight = {
-  /** Starting tonight (RotoWire predicted or confirmed); null when unknown. */
+  /** Starting tonight (BDL projected or confirmed); null when unknown. */
   startsTonight: boolean | null;
   /** Games played since coming back from 3+ missed team games (0 = tonight is the first game back); null = none. */
   gamesSinceReturn: number | null;
@@ -41,7 +41,7 @@ export type MinutesCoefs = {
  * Fitted on 2025-26 regular-season games, Nov to Jan (22.9k player-games with lineups), each game seen
  * only through earlier games; tested Feb to Apr: minutes error 6.45 -> 6.11 overall, 10.30 -> 8.13 for
  * players promoted to the starting five, 7.04 -> 5.72 for those moved to the bench. Starting tonight was
- * the confirmed lineup there; live it is RotoWire's predicted or confirmed lineup. Back to backs barely
+ * the confirmed lineup there; live it is BallDontLie's projected or confirmed lineup. Back to backs barely
  * matter once minutes are recent-weighted.
  */
 export const FITTED_MINUTES_COEFS: MinutesCoefs = {

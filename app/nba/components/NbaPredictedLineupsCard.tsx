@@ -26,7 +26,8 @@ type CardData =
   | { kind: 'lastGame'; teams: CardTeam[] };
 
 const CACHE_TTL_MS = 2 * 60 * 1000;
-const cardCache = new Map<string, { data: CardData | null; at: number }>();
+const CARD_CACHE_VERSION = 'bdl';
+const cardCache = new Map<string, { data: CardData | null; at: number; v?: string }>();
 
 function getJson(url: string): Promise<unknown> {
   return fetch(url)
@@ -75,7 +76,9 @@ function lastGameTeam(raw: unknown, injuries: InjuryRow[]): CardTeam | null {
 }
 
 async function loadCard(team: string, opponent: string | null): Promise<CardData | null> {
-  const predicted = (await getJson(`/api/nba/dash/predicted-lineups?${new URLSearchParams({ team })}`)) as {
+  const predicted = (await getJson(
+    `/api/nba/dash/predicted-lineups?${new URLSearchParams({ team, v: 'bdl' })}`
+  )) as {
     lineups?: NbaPredictedLineupsPayload | null;
   } | null;
   const p = predicted?.lineups ?? null;
@@ -384,7 +387,7 @@ export function NbaPredictedLineupsCard({
     }
     const cacheKey = `${team.toLowerCase()}|${opponent.toLowerCase()}`;
     const cached = cardCache.get(cacheKey);
-    if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+    if (cached && cached.v === CARD_CACHE_VERSION && Date.now() - cached.at < CACHE_TTL_MS) {
       setData(cached.data);
       setLoading(false);
       return;
@@ -393,7 +396,7 @@ export function NbaPredictedLineupsCard({
     setLoading(true);
     loadCard(team, opponent || null)
       .then((next) => {
-        cardCache.set(cacheKey, { data: next, at: Date.now() });
+        cardCache.set(cacheKey, { data: next, at: Date.now(), v: CARD_CACHE_VERSION });
         if (!cancelled) setData(next);
       })
       .finally(() => {

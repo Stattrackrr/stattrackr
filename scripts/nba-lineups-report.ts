@@ -1,5 +1,5 @@
 /**
- * How good are RotoWire's NBA lineup predictions? Reads the Redis log written by the
+ * How good are BallDontLie's NBA projected lineups? Reads the Redis log written by the
  * log-nba-lineups cron and compares it with actual starters (BallDontLie lineups) and minutes
  * played (nba_player_game_stats). Read-only.
  *
@@ -10,7 +10,12 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import sharedCache from '@/lib/sharedCache';
 import { nbaRosterEntry, resolveNbaBoardName, type NbaRosterEntry } from '@/lib/aiPicks/candidates/nba';
 import { getNbaClubByCode } from '@/lib/nba/dash/teams';
-import { rotowireDayKey, type RwDayLog, type RwPlayer, type RwTeamSnapshot } from '@/lib/nba/rotowireLineups';
+import {
+  projectedLineupsDayKey,
+  type ProjectedDayLog,
+  type ProjectedPlayer,
+  type ProjectedTeamSnapshot,
+} from '@/lib/nba/projectedLineupsLog';
 
 const BDL_KEY = String(process.env.BALLDONTLIE_API_KEY || process.env.BALL_DONT_LIE_API_KEY || '')
   .replace(/^Bearer\s+/i, '')
@@ -29,7 +34,6 @@ type Bucket = { n: number; hit: number };
 const daysArg = Number(process.argv[process.argv.indexOf('--days') + 1]);
 const DAYS = process.argv.includes('--days') && daysArg > 0 ? daysArg : 14;
 
-const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const pct = (b: Bucket) => (b.n ? `${Math.round((100 * b.hit) / b.n)}%` : '-');
 const add = (m: Map<string, Bucket>, k: string, hit: boolean) => {
   const b = m.get(k) ?? { n: 0, hit: 0 };
@@ -45,20 +49,31 @@ async function bdlLineups(gameId: number): Promise<LineupRow[]> {
   return ((await res.json()) as { data?: LineupRow[] }).data ?? [];
 }
 
-/** The snapshot RotoWire was showing `minutesBefore` tip (null if it had not been logged yet). */
-function inEffect(snaps: RwTeamSnapshot[], tipMs: number, minutesBefore: number): RwTeamSnapshot | null {
+/** The snapshot logged `minutesBefore` tip (null if it had not been logged yet). */
+function inEffect(snaps: ProjectedTeamSnapshot[], tipMs: number, minutesBefore: number): ProjectedTeamSnapshot | null {
   const cut = tipMs - minutesBefore * 60_000;
-  let hit: RwTeamSnapshot | null = null;
+  let hit: ProjectedTeamSnapshot | null = null;
   for (const s of snaps) if (Date.parse(s.at) <= cut) hit = s;
   return hit;
 }
 
+function etDay(ms: number): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(ms));
+}
+
 async function main() {
   const now = Date.now();
-  const dates = Array.from({ length: DAYS + 1 }, (_, i) => isoDay(now - (DAYS - i) * 86_400_000));
-  const logs = (await sharedCache.getJSONMany<RwDayLog>(dates.map(rotowireDayKey))).filter((l): l is RwDayLog => !!l);
+  const dates = Array.from({ length: DAYS + 1 }, (_, i) => etDay(now - (DAYS - i) * 86_400_000));
+  const logs = (await sharedCache.getJSONMany<ProjectedDayLog>(dates.map(projectedLineupsDayKey))).filter(
+    (l): l is ProjectedDayLog => !!l
+  );
   if (!logs.length) {
-    console.log(`No RotoWire lineup logs in the last ${DAYS} days.`);
+    console.log(`No BDL projected lineup logs in the last ${DAYS} days.`);
     process.exit(0);
   }
 
@@ -116,8 +131,8 @@ async function main() {
           ...rows.map((r) => nbaRosterEntry(String(r.player.id), `${r.player.first_name} ${r.player.last_name}`)),
           ...(rosterByTeam.get(team) ?? []),
         ];
-        const idOf = (p: RwPlayer) => {
-          const pid = resolveNbaBoardName(p.name, roster);
+        const idOf = (p: ProjectedPlayer) => {
+          const pid = p.playerId || resolveNbaBoardName(p.name, roster);
           if (!pid) unmatched.add(`${p.name} (${team})`);
           return pid;
         };
@@ -158,7 +173,7 @@ async function main() {
     }
   }
 
-  console.log(`RotoWire lineup check, ${logs[0]!.date} to ${logs[logs.length - 1]!.date}: ${graded} team-games graded, ${pending} games pending\n`);
+  console.log(`BDL projected lineup check, ${logs[0]!.date} to ${logs[logs.length - 1]!.date}: ${graded} team-games graded, ${pending} games pending\n`);
   console.log('Predicted starters who actually started (out of 5):');
   for (const [label] of CHECKPOINTS) {
     const s = starters.get(label);

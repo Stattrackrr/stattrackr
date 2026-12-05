@@ -47,7 +47,7 @@ test('lineup game key uses the US Eastern slate date', () => {
   assert.equal(lineupGameKey('2026-10-31T02:30:00Z', 'MEM', 'POR'), '2026-10-30|MEM@POR', 'a 10:30pm ET tip is still the 30th');
 });
 
-test('starter basis from the RotoWire version in force, fallback without one', () => {
+test('starter basis from the projected lineup version in force, fallback without one', () => {
   const roster = [
     { id: 'p1', name: 'VJ Edgecombe', teamCode: 'PHI' },
     { id: 'p2', name: 'Joel Embiid', teamCode: 'PHI' },

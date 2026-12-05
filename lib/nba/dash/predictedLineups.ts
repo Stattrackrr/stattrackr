@@ -1,17 +1,22 @@
 /**
  * Predicted starters and "may not play" lists for a team's next game, read from the lineup log the
- * log-nba-lineups cron keeps in Redis. User reads never fetch the source page.
+ * log-nba-lineups cron keeps in Redis. User reads never fetch BallDontLie.
  */
 import sharedCache from '@/lib/sharedCache';
 import { nbaRosterEntry, resolveNbaBoardName, type NbaRosterEntry } from '@/lib/aiPicks/candidates/nba';
-import { rotowireDayKey, type RwDayLog, type RwPlayer, type RwTeamSnapshot } from '@/lib/nba/rotowireLineups';
+import {
+  projectedLineupsDayKey,
+  type ProjectedDayLog,
+  type ProjectedPlayer,
+  type ProjectedTeamSnapshot,
+} from '@/lib/nba/projectedLineupsLog';
 import { getNbaPlayersInfo, type NbaPlayerInfo } from './season';
 import { getNbaClubByCode, resolveNbaClub } from './teams';
 import type { NbaPredictedLineupsPayload, NbaPredictedPlayer, NbaPredictedTeam } from './predictedLineupsShared';
 
 const DAY_MS = 86_400_000;
 /** Keep showing a game's lineup this long after tip, then move on to the next game. */
-const AFTER_TIP_MS = 3 * 60 * 60 * 1000;
+const AFTER_TIP_MS = 3 * 60 * 60_000;
 
 const STATUS_LABELS: Record<string, string> = {
   out: 'Out',
@@ -36,13 +41,13 @@ function etDate(ms: number): string {
 
 function teamOut(
   code: string,
-  snaps: RwTeamSnapshot[],
+  snaps: ProjectedTeamSnapshot[],
   roster: NbaRosterEntry[],
   players: Map<string, NbaPlayerInfo>
 ): NbaPredictedTeam {
   const last = snaps[snaps.length - 1]!;
-  const player = (p: RwPlayer): NbaPredictedPlayer => {
-    const id = resolveNbaBoardName(p.name, roster);
+  const player = (p: ProjectedPlayer): NbaPredictedPlayer => {
+    const id = p.playerId || resolveNbaBoardName(p.name, roster);
     return {
       name: (id && players.get(id)?.name) || p.name,
       position: p.pos,
@@ -65,7 +70,9 @@ export async function loadNbaPredictedLineups(team: string, nowMs = Date.now()):
   const club = resolveNbaClub(team);
   if (!club) return null;
   const dates = [...new Set([-1, 0, 1].map((d) => etDate(nowMs + d * DAY_MS)))];
-  const logs = (await sharedCache.getJSONMany<RwDayLog>(dates.map(rotowireDayKey))).filter((l): l is RwDayLog => !!l);
+  const logs = (await sharedCache.getJSONMany<ProjectedDayLog>(dates.map(projectedLineupsDayKey))).filter(
+    (l): l is ProjectedDayLog => !!l
+  );
 
   const games = logs
     .flatMap((log) => Object.values(log.games).map((g) => ({ g, checkedAt: log.checkedAt })))
