@@ -2533,8 +2533,8 @@ export default function NbaDashboardPage() {
                   )}
                 </div>
 
-                {/* 4.7 Ladder — mobile */}
-                <div className={`order-13 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4 pb-8 sm:pb-10`}>
+                {/* 4.7 Ladder — mobile (must stay last; use order-last, not order-13 — Tailwind only ships 1–12) */}
+                <div className={`order-last lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4 pb-8 sm:pb-10`}>
                   <NbaLadderCard isDark={!!mounted && isDark} logoByTeam={logoByTeam} />
         </div>
 
