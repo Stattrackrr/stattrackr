@@ -66,7 +66,7 @@ export function slimBonusLive(live: BonusLiveResult): BonusLiveResult {
       if (prop) {
         const name = String(it.player_name || '').trim();
         if (name) row.player_name = name;
-        // Keep selection labels so markets.ts can drop N+/Yes milestone ladders.
+        // Keep selection labels so markets.ts can drop bare Yes/No prop rows.
         const sel = String(it.selection_name || it.selection || '').trim();
         if (sel) row.selection_name = sel;
       }

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildMarketMap, isMilestonePropSelection, type OddsNetItem } from './markets';
 
-test('isMilestonePropSelection catches N+ and Yes ladders, keeps Over/Under', () => {
-  assert.equal(isMilestonePropSelection({ selection_name: 'Jerry Jeudy 3+' }), true);
-  assert.equal(isMilestonePropSelection({ selection_name: 'KC Concepcion 5+ Receptions' }), true);
+test('isMilestonePropSelection only catches bare Yes/No — N+ is a real Over', () => {
+  assert.equal(isMilestonePropSelection({ selection_name: 'Jerry Jeudy 3+' }), false);
+  assert.equal(isMilestonePropSelection({ selection_name: 'KC Concepcion 5+ Receptions' }), false);
   assert.equal(isMilestonePropSelection({ selection_name: 'Yes' }), true);
   assert.equal(isMilestonePropSelection({ selection_name: 'No' }), true);
   assert.equal(isMilestonePropSelection({ selection_name: 'Jerry Jeudy Over 2.5' }), false);
@@ -14,7 +14,7 @@ test('isMilestonePropSelection catches N+ and Yes ladders, keeps Over/Under', ()
   assert.equal(isMilestonePropSelection({ selection_name: '' }), false);
 });
 
-test('milestone overs are dropped but PointsBet unders stay for cross-book arbs', () => {
+test('N+ milestone overs pair with Unders on the same half-line', () => {
   const items: OddsNetItem[] = [
     {
       bookmaker: 'sportsbet',
@@ -63,8 +63,8 @@ test('milestone overs are dropped but PointsBet unders stay for cross-book arbs'
   });
   assert.equal(markets.size, 1);
   const m = [...markets.values()][0]!;
-  // 5+ ladder must not count as the Over — but the real Under stays.
-  assert.equal(m.get('over')?.has('pointsbet'), false);
+  // 5+ ≡ Over 4.5 — kept; best PointsBet over is max(1.74, …).
+  assert.equal(m.get('over')?.get('pointsbet'), 1.74);
   assert.equal(m.get('under')?.get('pointsbet'), 2.0);
   assert.equal(m.get('over')?.get('sportsbet'), 2.24);
   assert.equal(m.get('under')?.get('unibet'), 1.7);

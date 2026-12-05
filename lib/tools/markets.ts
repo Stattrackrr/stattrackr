@@ -18,7 +18,7 @@ export type OddsNetItem = {
   is_available?: boolean;
   player_name?: string;
   market_key?: string;
-  /** odds-api.net selection label — needed to spot N+/Yes milestone ladders. */
+  /** odds-api.net selection label — used to drop bare Yes/No prop rows. */
   selection_name?: string;
   selection?: string;
 };
@@ -129,17 +129,14 @@ function halfOk(line: number): boolean {
 }
 
 /**
- * AU ladder junk: "4+", "Player 3+ Receptions", bare "Yes"/"No".
- * These are over-only (or yes-only) rungs — pairing them with a true Under makes fake arbs.
- * Keep rows whose label is clearly Over/Under (e.g. "Under 3.5", "Player Over").
+ * Drop bare Yes/No prop labels — too easy to mis-key against an unrelated Under.
+ * Do NOT drop "3+" / "5+ Receptions": for integer stats that is the same bet as Over (N−0.5),
+ * so pairing with Under (N−0.5) on the same player/metric is a real two-way.
  */
 export function isMilestonePropSelection(it: OddsNetItem): boolean {
   const sel = String(it.selection_name || it.selection || '').trim();
   if (!sel) return false;
-  if (/^(yes|no)$/i.test(sel)) return true;
-  // Trailing \b after "+" fails at EOS ("3+") because "+" is non-word — just require the rung.
-  if (/\d+\+/.test(sel) && !/\b(over|under)\b/i.test(sel)) return true;
-  return false;
+  return /^(yes|no)$/i.test(sel);
 }
 
 /**
