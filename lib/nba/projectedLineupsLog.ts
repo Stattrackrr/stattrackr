@@ -146,19 +146,19 @@ function teamCode(teamId: number | null | undefined, abbr?: string | null): stri
 
 function startersFrom(row: BdlProjected | undefined): ProjectedPlayer[] {
   if (!row?.lineup?.length) return [];
-  return row.lineup
-    .map((slot) => {
-      const name = playerName(slot.player);
-      if (!name) return null;
-      return {
-        name,
-        pos: String(slot.position || '').toUpperCase(),
-        playPct: 100,
-        tag: null,
-        playerId: slot.player?.id != null ? String(slot.player.id) : null,
-      } satisfies ProjectedPlayer;
-    })
-    .filter((p): p is ProjectedPlayer => !!p);
+  const out: ProjectedPlayer[] = [];
+  for (const slot of row.lineup) {
+    const name = playerName(slot.player);
+    if (!name) continue;
+    out.push({
+      name,
+      pos: String(slot.position || '').toUpperCase(),
+      playPct: 100,
+      tag: null,
+      playerId: slot.player?.id != null ? String(slot.player.id) : null,
+    });
+  }
+  return out;
 }
 
 function mayNotPlayFor(

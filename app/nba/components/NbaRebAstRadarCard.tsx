@@ -331,16 +331,30 @@ function InfoIcon({ className }: { className?: string }) {
   );
 }
 
+function numCoord(v: string | number | undefined, fallback = 0): number {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string') {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  return fallback;
+}
+
 function PolarAxisTick(props: {
-  x?: number;
-  y?: number;
-  cx?: number;
-  cy?: number;
+  x?: string | number;
+  y?: string | number;
+  cx?: string | number;
+  cy?: string | number;
   payload?: { value?: string };
+  index?: number;
   isDark?: boolean;
   highlight?: boolean;
 }) {
-  const { x = 0, y = 0, cx = 0, cy = 0, payload, isDark, highlight } = props;
+  const x = numCoord(props.x);
+  const y = numCoord(props.y);
+  const cx = numCoord(props.cx);
+  const cy = numCoord(props.cy);
+  const { payload, isDark, highlight } = props;
   const label = String(payload?.value ?? '');
   const dx = x - cx;
   const dy = y - cy;
@@ -503,11 +517,11 @@ const RadarPlot = memo(function RadarPlot({
 
   const tickRenderer = useCallback(
     (tickProps: {
-      x?: number;
-      y?: number;
-      cx?: number;
-      cy?: number;
-      payload?: { value?: string };
+      x?: string | number;
+      y?: string | number;
+      cx?: string | number;
+      cy?: string | number;
+      payload?: any;
       index?: number;
     }) => {
       const idx = tickProps.index ?? 0;
@@ -560,7 +574,6 @@ const RadarPlot = memo(function RadarPlot({
           <PolarAngleAxis dataKey="axis" tickLine={false} tick={tickRenderer} />
           <PolarRadiusAxis
             domain={[0, 100]}
-            ticks={[25, 50, 75, 100]}
             tick={false}
             axisLine={false}
             stroke={spokeStroke}
