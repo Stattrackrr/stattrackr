@@ -869,11 +869,17 @@ const SimpleChart = memo(function SimpleChart({
   // Compute average and hit rate for in-chart overlay (stat + timeframe)
   const averageDisplay = useMemo(() => {
     if (['moneyline', 'spread', 'q1_moneyline', 'q2_moneyline', 'q3_moneyline', 'q4_moneyline'].includes(selectedStat)) return null;
+    const potChancesKey =
+      selectedStat === 'rebounds' || overlay?.madeKey === 'reb'
+        ? 'rebChances'
+        : selectedStat === 'assists' || overlay?.madeKey === 'ast'
+          ? 'astChances'
+          : null;
     const validEntries = chartData
       .map((d: any) => {
         if (d?.isUpcoming) return null;
         const v = overlay && d?.stats ? Number((d.stats as any)[overlay.madeKey]) : (Number.isFinite(d.value) ? d.value : null);
-        return v != null ? { value: v } : null;
+        return v != null && Number.isFinite(v) ? { value: v } : null;
       })
       .filter((x): x is { value: number } => x != null);
     if (validEntries.length === 0) return null;
@@ -889,6 +895,21 @@ const SimpleChart = memo(function SimpleChart({
       h2h: 'H2H', lastseason: 'Last Season', thisseason: 'Season'
     };
     const tfLabel = (selectedTimeframe && tfLabels[selectedTimeframe]) || '';
+    // For reb/ast: show made/pot like "5.3/8.2 pot" (no separate pot hit rate).
+    let avgWithPot: string | null = null;
+    if (potChancesKey) {
+      const potValues = chartData
+        .map((d: any) => {
+          if (d?.isUpcoming || !d?.stats) return null;
+          const v = Number(d.stats[potChancesKey]);
+          return Number.isFinite(v) ? v : null;
+        })
+        .filter((v): v is number => v != null);
+      if (potValues.length > 0) {
+        const potAvg = potValues.reduce((s, v) => s + v, 0) / potValues.length;
+        avgWithPot = `${avg.toFixed(1)}/${potAvg.toFixed(1)} POT`;
+      }
+    }
     // Hit rate: % of games over the line in selected timeframe
     let hitRate: number | null = null;
     let hitCount: number | null = null;
@@ -901,7 +922,13 @@ const SimpleChart = memo(function SimpleChart({
       totalGames = validEntries.length;
       hitRate = Math.round((overCount / validEntries.length) * 100);
     }
-    return { formatted, tfLabel, hitRate, hitCount, totalGames };
+    return {
+      formatted: avgWithPot ?? formatted,
+      tfLabel,
+      hitRate,
+      hitCount,
+      totalGames,
+    };
   }, [chartData, selectedStat, selectedTimeframe, bettingLine, isSpreadLikeStat, overlay?.madeKey]);
 
   // Loading state

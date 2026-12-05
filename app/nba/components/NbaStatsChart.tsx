@@ -149,11 +149,22 @@ const STAT_PRIORITY = [
   'twoMade',
   'twoAttempted',
   'twoPct',
+];
+const META_SKIP = new Set(['season', 'game_number', 'matchId', 'date', 'game_date', 'opponent', 'opponentCode', 'isHome', 'team', 'teamCode', 'result', 'venue', 'round', '__nbaGameIndex']);
+/** Hidden from the main chart pill rail (everything after 2P%, plus unused %). */
+const STATS_HIDDEN = new Set<string>([
+  'possessions',
+  'trebPct',
+  'orebPct',
+  'drebPct',
+  'trebOnCourt',
+  'orebOnCourt',
+  'drebOnCourt',
+  // After 2P% — keep off the main chart
   'plusMinus',
   'efficiency',
   'tsPct',
   'pace',
-  // NBA tracking / advanced (BDL), not in the NBL feed
   'stocks',
   'potentialRebounds',
   'potentialOffRebounds',
@@ -173,17 +184,6 @@ const STAT_PRIORITY = [
   'uncontestedFga',
   'deflections',
   'distanceMiles',
-];
-const META_SKIP = new Set(['season', 'game_number', 'matchId', 'date', 'game_date', 'opponent', 'opponentCode', 'isHome', 'team', 'teamCode', 'result', 'venue', 'round', '__nbaGameIndex']);
-/** All numeric game-log stats are shown on the main chart pills. */
-const STATS_HIDDEN = new Set<string>([
-  'possessions',
-  'trebPct',
-  'orebPct',
-  'drebPct',
-  'trebOnCourt',
-  'orebOnCourt',
-  'drebOnCourt',
 ]);
 const PCT_STATS = new Set(['fgPct', 'twoPct', 'threePct', 'ftPct', 'usgPct', 'tsPct', 'trebPct', 'orebPct', 'drebPct']);
 const TIMEFRAME_OPTIONS = ['last5', 'last10', 'last15', 'last20', 'last50', 'h2h', 'season2026', 'season2025', 'season2024', 'season2023'] as const;
@@ -1135,19 +1135,12 @@ export function NbaStatsChart({
     if (keys.has('points') && keys.has('rebounds')) keys.add('pr');
     if (keys.has('points') && keys.has('assists')) keys.add('pa');
     if (keys.has('rebounds') && keys.has('assists')) keys.add('ra');
-    // Derive classic EFF when the row has none and box stats exist.
-    if (
-      keys.has('points') &&
-      keys.has('rebounds') &&
-      keys.has('assists') &&
-      keys.has('fgMade') &&
-      keys.has('fgAttempted')
-    ) {
-      keys.add('efficiency');
-    }
     const ordered: string[] = [];
     for (const k of STAT_PRIORITY) if (keys.has(k)) ordered.push(k);
-    for (const k of keys) if (!ordered.includes(k)) ordered.push(k);
+    // Keep quarter splits for the Q1–Q4 picker; do not append other post-2P% extras.
+    for (const k of keys) {
+      if (!ordered.includes(k) && isNbaPlayerQuarterStat(k)) ordered.push(k);
+    }
     return ordered;
   }, [logsForStatOptions, mode]);
 

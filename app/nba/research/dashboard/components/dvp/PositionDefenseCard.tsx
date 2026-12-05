@@ -265,9 +265,8 @@ const PositionDefenseCard = memo(function PositionDefenseCard({
 
   return (
     <div className="mb-4 sm:mb-6 w-full min-w-0">
-      <div className="flex items-center justify-between mb-2 sm:mb-2">
+      <div className="mb-2 sm:mb-2">
         <h3 className="text-base sm:text-base md:text-lg font-semibold text-gray-900 dark:text-white">Defense vs Position</h3>
-        <span className="text-xs sm:text-[10px] text-gray-500 dark:text-gray-400">Current season stats</span>
       </div>
       <div className={`rounded-lg border ${mounted && isDark ? 'border-gray-700 bg-[#0a1929]' : 'border-gray-200 bg-white'} w-full min-w-0`}>
         {/* Controls row */}

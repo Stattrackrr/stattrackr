@@ -252,25 +252,25 @@ function SegmentedControl<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
-      className={`relative inline-grid p-[3px] rounded-full border ${
+      className={`relative inline-grid h-8 p-0.5 rounded-md border ${
         fullWidth ? 'w-full' : 'w-full sm:w-auto'
-      } ${isDark ? 'bg-white/[0.04] border-white/10' : 'bg-black/[0.04] border-black/10'}`}
+      } ${isDark ? 'bg-white/[0.06] border-white/10' : 'bg-black/[0.05] border-black/10'}`}
       style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden
-        className={`absolute top-[3px] bottom-[3px] rounded-full pointer-events-none ${
+        className={`absolute top-0.5 bottom-0.5 rounded-[5px] pointer-events-none ${
           reduceMotion ? '' : 'transition-[left] duration-200 ease-out'
         } ${
           primary
             ? 'bg-purple-600'
             : isDark
-              ? 'bg-purple-500/16 border border-purple-400/35'
-              : 'bg-purple-500/16 border border-purple-500/35'
+              ? 'bg-white/15'
+              : 'bg-white shadow-sm'
         }`}
         style={{
-          left: `calc(${activeIdx} * (100% / ${n}) + 3px)`,
-          width: `calc(100% / ${n} - 6px)`,
+          left: `calc(${activeIdx} * (100% / ${n}) + 2px)`,
+          width: `calc(100% / ${n} - 4px)`,
         }}
       />
       {tabs.map((tab) => {
@@ -283,20 +283,18 @@ function SegmentedControl<T extends string>({
             aria-selected={on}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            className={`relative z-[1] px-3 sm:px-3.5 rounded-full touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 ${
-              primary ? 'min-h-9 sm:min-h-9 text-[12px]' : 'min-h-8 sm:min-h-8 text-[11px] sm:text-[12px]'
-            } ${fullWidth ? 'min-h-11 sm:min-h-8' : ''} ${
+            className={`relative z-[1] h-full px-2 sm:px-2.5 rounded-[5px] text-[11px] font-semibold tracking-wide touch-manipulation whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 ${
               isDark ? 'focus-visible:ring-offset-[#0a1929]' : 'focus-visible:ring-offset-white'
             } ${
               on
                 ? primary
-                  ? 'text-white font-semibold'
+                  ? 'text-white'
                   : isDark
-                    ? 'text-purple-300 font-semibold'
-                    : 'text-purple-700 font-semibold'
+                    ? 'text-white'
+                    : 'text-slate-900'
                 : isDark
-                  ? 'text-white/45 hover:text-white/75 font-medium'
-                  : 'text-slate-500 hover:text-slate-800 font-medium'
+                  ? 'text-white/45 hover:text-white/75'
+                  : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             {tab.label}
@@ -310,17 +308,6 @@ function SegmentedControl<T extends string>({
 /* -------------------------------------------------------------------------- */
 /* Small pieces                                                               */
 /* -------------------------------------------------------------------------- */
-
-function RadarIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" opacity="0.4" />
-      <circle cx="12" cy="12" r="5.5" stroke="currentColor" strokeWidth="1.5" opacity="0.65" />
-      <circle cx="12" cy="12" r="2" fill="currentColor" />
-      <path d="M12 12l5.2-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function InfoIcon({ className }: { className?: string }) {
   return (
@@ -438,12 +425,14 @@ const RadarTooltipBody = memo(function RadarTooltipBody({
   active,
   payload,
   isDark,
-  compareShort,
+  playerName,
+  compareAvgLabel,
 }: {
   active?: boolean;
   payload?: Array<{ payload?: ChartRow }>;
   isDark: boolean;
-  compareShort: string;
+  playerName: string;
+  compareAvgLabel: string;
 }) {
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload;
@@ -457,12 +446,12 @@ const RadarTooltipBody = memo(function RadarTooltipBody({
       <div className="font-semibold text-[12px] mb-2">{row.fullLabel}</div>
       <div className="flex flex-col gap-1.5">
         <div className="flex justify-between gap-4">
-          <span className={isDark ? 'text-purple-300' : 'text-purple-700'}>Player</span>
-          <span className="font-semibold tabular-nums">{formatValue(row.playerRaw, row.kind)}</span>
+          <span className={`truncate ${isDark ? 'text-purple-300' : 'text-purple-700'}`}>{playerName}</span>
+          <span className="font-semibold tabular-nums shrink-0">{formatValue(row.playerRaw, row.kind)}</span>
         </div>
         <div className="flex justify-between gap-4">
-          <span className={isDark ? 'text-white/45' : 'text-slate-500'}>{compareShort}</span>
-          <span className="tabular-nums">{formatValue(row.teamRaw, row.kind)}</span>
+          <span className={isDark ? 'text-white/45' : 'text-slate-500'}>{compareAvgLabel}</span>
+          <span className="tabular-nums shrink-0">{formatValue(row.teamRaw, row.kind)}</span>
         </div>
         <div
           className={`flex items-center justify-between gap-4 pt-1.5 mt-0.5 border-t ${
@@ -487,7 +476,8 @@ type RadarPlotProps = {
   animate: boolean;
   size: number;
   isMobile: boolean;
-  compareShort: string;
+  playerName: string;
+  compareAvgLabel: string;
   highlightKey: string | null;
   onHoverKey: (key: string | null) => void;
   dimmed?: boolean;
@@ -499,7 +489,8 @@ const RadarPlot = memo(function RadarPlot({
   animate,
   size,
   isMobile,
-  compareShort,
+  playerName,
+  compareAvgLabel,
   highlightKey,
   onHoverKey,
   dimmed,
@@ -509,7 +500,7 @@ const RadarPlot = memo(function RadarPlot({
   const margin = useMemo(
     () =>
       isMobile
-        ? { top: 28, right: 36, bottom: 28, left: 36 }
+        ? { top: 18, right: 22, bottom: 18, left: 22 }
         : { top: 40, right: 52, bottom: 40, left: 52 },
     [isMobile]
   );
@@ -533,8 +524,10 @@ const RadarPlot = memo(function RadarPlot({
   );
 
   const tooltipContent = useMemo(
-    () => <RadarTooltipBody isDark={isDark} compareShort={compareShort} />,
-    [isDark, compareShort]
+    () => (
+      <RadarTooltipBody isDark={isDark} playerName={playerName} compareAvgLabel={compareAvgLabel} />
+    ),
+    [isDark, playerName, compareAvgLabel]
   );
 
   const playerActiveDot = useMemo(
@@ -561,7 +554,7 @@ const RadarPlot = memo(function RadarPlot({
         <RadarChart
           cx="50%"
           cy="50%"
-          outerRadius={isMobile ? '56%' : '62%'}
+          outerRadius={isMobile ? '72%' : '62%'}
           data={data}
           margin={margin}
           onMouseMove={(state) => {
@@ -579,7 +572,7 @@ const RadarPlot = memo(function RadarPlot({
             stroke={spokeStroke}
           />
           <Radar
-            name="Player"
+            name={playerName}
             dataKey="playerNorm"
             stroke={ACCENT}
             fill={PLAYER_FILL}
@@ -592,7 +585,7 @@ const RadarPlot = memo(function RadarPlot({
             activeDot={playerActiveDot}
           />
           <Radar
-            name="Comparison"
+            name={compareAvgLabel}
             dataKey="teamNorm"
             stroke={COMPARE_STROKE}
             fill="transparent"
@@ -686,7 +679,11 @@ const StatsTable = memo(function StatsTable({
         })}
       </div>
 
-      <div className="sm:hidden">
+      <div
+        className={`sm:hidden max-h-[9.5rem] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] pr-0.5 ${
+          isDark ? 'custom-scrollbar' : ''
+        }`}
+      >
         {rows.map((row) => (
           <div
             key={row.key}
@@ -724,24 +721,18 @@ function CardSkeleton({ isDark }: { isDark: boolean }) {
   return (
     <div className="animate-pulse space-y-4" aria-hidden>
       <div className="flex flex-col sm:flex-row sm:justify-between gap-3">
-        <div className="flex gap-3">
-          <div className={`h-9 w-9 rounded-lg ${pulse}`} />
-          <div className="space-y-2">
-            <div className={`h-[18px] w-52 rounded ${pulse}`} />
-            <div className={`h-[13px] w-48 rounded ${pulse}`} />
-          </div>
-        </div>
-        <div className={`h-9 w-full sm:w-64 rounded-full ${pulse}`} />
+        <div className={`h-[18px] w-52 rounded ${pulse}`} />
+        <div className={`h-8 w-full sm:w-64 rounded-md ${pulse}`} />
       </div>
       <div className={`h-px w-full ${pulse}`} />
       <div className="flex flex-col sm:flex-row gap-3 sm:justify-between">
-        <div className={`h-8 w-full sm:w-56 rounded-full ${pulse}`} />
-        <div className={`h-8 w-full sm:w-48 rounded-full ${pulse}`} />
+        <div className={`h-8 w-full sm:w-56 rounded-md ${pulse}`} />
+        <div className={`h-8 w-full sm:w-48 rounded-md ${pulse}`} />
       </div>
-      <div className="flex flex-col lg:flex-row lg:items-center gap-10 min-h-[420px]">
-        <div className={`mx-auto h-[300px] w-[300px] sm:h-[400px] sm:w-[400px] rounded-full ${pulse}`} />
+      <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10 min-h-[280px] lg:min-h-[420px]">
+        <div className={`mx-auto h-[220px] w-[220px] sm:h-[400px] sm:w-[400px] rounded-full ${pulse}`} />
         <div className="flex-1 space-y-1">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
+          {[0, 1, 2].map((i) => (
             <div key={i} className={`h-11 w-full rounded ${pulse}`} />
           ))}
         </div>
@@ -790,8 +781,10 @@ const ProfileContent = memo(function ProfileContent({
   chartData,
   isDark,
   muted,
+  playerName,
   compareShort,
   compareLabel,
+  compareAvgLabel,
   insight,
   sampleGames,
   compareCount,
@@ -804,8 +797,10 @@ const ProfileContent = memo(function ProfileContent({
   chartData: ChartRow[];
   isDark: boolean;
   muted: string;
+  playerName: string;
   compareShort: string;
   compareLabel: string;
+  compareAvgLabel: string;
   insight: string | null;
   sampleGames: number | null;
   compareCount: number | null;
@@ -816,7 +811,7 @@ const ProfileContent = memo(function ProfileContent({
   refreshing: boolean;
 }) {
   const [highlightKey, setHighlightKey] = useState<string | null>(null);
-  const [chartSize, setChartSize] = useState(isMobile ? 300 : 420);
+  const [chartSize, setChartSize] = useState(isMobile ? 220 : 420);
   const sizeRef = useRef<HTMLDivElement>(null);
   const onHoverKey = useCallback((key: string | null) => setHighlightKey(key), []);
 
@@ -833,7 +828,7 @@ const ProfileContent = memo(function ProfileContent({
       timer = setTimeout(() => {
         const mobile = window.matchMedia('(max-width: 639px)').matches;
         const next = mobile
-          ? Math.min(300, Math.max(260, Math.round(w)))
+          ? Math.min(240, Math.max(200, Math.round(w * 0.72)))
           : Math.min(440, Math.max(380, Math.round(w)));
         setChartSize((prev) => (Math.abs(prev - next) < 2 ? prev : next));
       }, 150);
@@ -847,7 +842,7 @@ const ProfileContent = memo(function ProfileContent({
 
   return (
     <div
-      className={`flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10 min-h-[420px] transition-opacity duration-200 ${
+      className={`flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-10 min-h-0 lg:min-h-[420px] transition-opacity duration-200 ${
         refreshing ? 'opacity-60' : 'opacity-100'
       }`}
     >
@@ -859,20 +854,21 @@ const ProfileContent = memo(function ProfileContent({
           data={chartData}
           isDark={isDark}
           animate={shouldAnimate}
-          size={isMobile ? Math.min(chartSize, 300) : chartSize}
+          size={isMobile ? Math.min(chartSize, 240) : chartSize}
           isMobile={isMobile}
-          compareShort={compareShort}
+          playerName={playerName}
+          compareAvgLabel={compareAvgLabel}
           highlightKey={highlightKey}
           onHoverKey={onHoverKey}
         />
-        <div className="flex items-center justify-center gap-x-5 text-[12px] mt-3">
+        <div className="flex items-center justify-center gap-x-5 text-[12px] mt-1.5 sm:mt-3">
           <span className="inline-flex items-center gap-2">
             <span className="inline-block h-0.5 w-5 rounded-full bg-[#8b5cf6]" aria-hidden />
-            <span className={isDark ? 'text-white/80' : 'text-slate-700'}>Player</span>
+            <span className={isDark ? 'text-white/80' : 'text-slate-700'}>{playerName}</span>
           </span>
           <span className="inline-flex items-center gap-2">
             <span className="inline-block w-5 border-t-[1.5px] border-dashed border-[#94a3b8]" aria-hidden />
-            <span className={isDark ? 'text-white/80' : 'text-slate-700'}>{compareLabel}</span>
+            <span className={isDark ? 'text-white/80' : 'text-slate-700'}>{compareAvgLabel}</span>
           </span>
         </div>
       </div>
@@ -1039,6 +1035,7 @@ export function NbaRebAstRadarCard({
   const compareLabel =
     fetched?.compareLabel ?? (compare === 'position' ? 'Position average' : 'Team average');
   const compareShort = compare === 'position' ? 'Position' : 'Team';
+  const compareAvgLabel = compare === 'position' ? 'Position Avg' : 'Team Avg';
   const sampleGames = fetched?.sampleGames ?? null;
   const compareCount = fetched?.compareCount ?? null;
 
@@ -1071,7 +1068,6 @@ export function NbaRebAstRadarCard({
   }, [mode, timeframe, compare, chartData, reduceMotion, empty, firstLoad]);
 
   const shouldAnimate = animateOnce && !reduceMotion;
-  const subtitle = `${displayName} · ${timeframePhrase(timeframe)} · vs ${compareLabel.replace(/ average$/i, '').toLowerCase()}`;
 
   if (!playerId && !hasDirectData) return null;
 
@@ -1085,22 +1081,10 @@ export function NbaRebAstRadarCard({
 
       {/* Header */}
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                isDark ? 'bg-purple-500/15 text-purple-300' : 'bg-purple-100 text-purple-600'
-              }`}
-            >
-              <RadarIcon className="h-[18px] w-[18px]" />
-            </div>
-            <div className="min-w-0">
-              <h3 className={`text-lg font-semibold leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Rebound & Assist Profile
-              </h3>
-              <p className={`text-[13px] mt-0.5 truncate ${muted}`}>{subtitle}</p>
-            </div>
-          </div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <h3 className={`text-lg font-semibold leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+            Rebound & Assist Profile
+          </h3>
           <div className="w-full sm:w-auto sm:shrink-0">
             <SegmentedControl
               tabs={METRIC_TABS}
@@ -1200,8 +1184,10 @@ export function NbaRebAstRadarCard({
             chartData={chartData}
             isDark={isDark}
             muted={muted}
+            playerName={displayName}
             compareShort={compareShort}
             compareLabel={compareLabel}
+            compareAvgLabel={compareAvgLabel}
             insight={insight}
             sampleGames={sampleGames}
             compareCount={compareCount}
