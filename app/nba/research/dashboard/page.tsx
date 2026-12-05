@@ -2119,7 +2119,7 @@ export default function NbaDashboardPage() {
 
                 {nbaPropsMode === 'player' && (
                   <div
-                    className={`order-6 lg:order-none w-full min-w-0 flex flex-col rounded-lg ${NBA_DASH_CARD_GLOW} pt-4 pb-2 sm:pt-4 sm:pb-2 md:pt-4 md:pb-2 lg:py-4 px-0 ${
+                    className={`order-7 lg:order-none w-full min-w-0 flex flex-col rounded-lg ${NBA_DASH_CARD_GLOW} pt-4 pb-2 sm:pt-4 sm:pb-2 md:pt-4 md:pb-2 lg:py-4 px-0 ${
                       showAdvancedFilters ? 'lg:pl-3 lg:pr-6 xl:pl-4 xl:pr-7' : 'lg:px-3 xl:px-4'
                     }`}
                   >
@@ -2339,7 +2339,7 @@ export default function NbaDashboardPage() {
                 {/* Rebound & Assist Profile — mobile (below DvP container) */}
                 {nbaPropsMode === 'player' && (
                   <div
-                    className={`order-[5.5] lg:hidden w-full min-w-0 flex flex-col rounded-lg ${NBA_DASH_CARD_GLOW} py-3 px-0 sm:py-4`}
+                    className={`order-6 lg:hidden w-full min-w-0 flex flex-col rounded-lg ${NBA_DASH_CARD_GLOW} py-3 px-0 sm:py-4`}
                   >
                     {showEmptyShell ? (
                       <div className="min-h-[280px]" />
@@ -2360,7 +2360,7 @@ export default function NbaDashboardPage() {
                 {/* 4.52 Player vs Team / Similar Players — mobile (player mode) */}
                 {nbaPropsMode === 'player' && (
                   <div
-                    className={`order-8 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4`}
+                    className={`order-9 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4`}
                   >
                     <div className="flex gap-1.5 mb-2">
                       <button
@@ -2463,7 +2463,7 @@ export default function NbaDashboardPage() {
 
                 {/* 4.53 Line movement — mobile (player mode, sits right after the AI container) */}
                 {nbaPropsMode === 'player' && (
-                  <div className={`order-8 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4`}>
+                  <div className={`order-9 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4`}>
                     <NbaLineMovementCard
                       isDark={!!mounted && isDark}
                       playerName={selectedPlayer?.name ? String(selectedPlayer.name) : null}
@@ -2476,7 +2476,7 @@ export default function NbaDashboardPage() {
 
                 {/* 4.55 Lineups — mobile */}
                 <div
-                  className={`order-9 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4`}
+                  className={`order-10 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4`}
                 >
                   <NbaPredictedLineupsCard
                     isDark={!!mounted && isDark}
@@ -2490,7 +2490,7 @@ export default function NbaDashboardPage() {
                 {/* Game Log — mobile, directly under lineups (NBA parity) */}
                 {nbaPropsMode === 'player' && (
                   <div
-                    className={`order-11 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} overflow-hidden`}
+                    className={`order-12 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} overflow-hidden`}
                   >
                     <NbaBoxScore
                       gameLogs={selectedPlayerGameLogs}
@@ -2504,7 +2504,7 @@ export default function NbaDashboardPage() {
 
                 {/* 4.6 Injuries — mobile */}
                 <div
-                  className={`order-10 lg:hidden rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4 w-full min-w-0 flex flex-col max-h-[50vh] min-h-0`}
+                  className={`order-11 lg:hidden rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4 w-full min-w-0 flex flex-col max-h-[50vh] min-h-0`}
                 >
                   {nbaPropsMode === 'player' && !selectedPlayer ? (
                     <div className="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">
@@ -2534,13 +2534,13 @@ export default function NbaDashboardPage() {
                 </div>
 
                 {/* 4.7 Ladder — mobile */}
-                <div className={`order-12 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4 pb-8 sm:pb-10`}>
+                <div className={`order-13 lg:hidden w-full min-w-0 rounded-lg ${NBA_DASH_CARD_GLOW} p-3 sm:p-4 pb-8 sm:pb-10`}>
                   <NbaLadderCard isDark={!!mounted && isDark} logoByTeam={logoByTeam} />
         </div>
 
                 {/* 5. Shot chart — mobile (desktop lives in right panel, same as NBA) */}
                 {nbaPropsMode === 'player' ? (
-                  <div className="order-7 lg:hidden w-full min-w-0 flex flex-col gap-2 sm:gap-3">
+                  <div className="order-8 lg:hidden w-full min-w-0 flex flex-col gap-2 sm:gap-3">
                     <ProFeatureLock locked={freeTier}>
                     <NbaShotChart
                       isDark={!!mounted && isDark}
