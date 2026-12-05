@@ -76,6 +76,8 @@ export type NbaGameLogRow = {
   potentialRebounds?: number | null;
   potentialOffRebounds?: number | null;
   potentialDefRebounds?: number | null;
+  /** Passes leading to a teammate’s shot attempt (BDL tracking potential_ast). */
+  potentialAssists?: number | null;
   touches?: number | null;
   passes?: number | null;
   secondaryAssists?: number | null;
@@ -121,6 +123,7 @@ export type NbaLeaguePlayerStatRow = {
   defensiveRebounds?: number | null;
   usgPct?: number | null;
   potentialRebounds?: number | null;
+  potentialAssists?: number | null;
   touches?: number | null;
 };
 

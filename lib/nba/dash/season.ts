@@ -67,7 +67,8 @@ export const BOX_COLUMNS =
 export const ADV_COLUMNS =
   'game_id, player_id, usage_pct, ts_pct, pace, possessions, offensive_rating, defensive_rating, touches, passes, secondary_assists, free_throw_assists, rebound_chances_total, rebound_chances_off, rebound_chances_def, contested_fga, uncontested_fga, deflections, points_paint, points_fast_break, points_second_chance, distance, ' +
   // Only these keys of the ~2.6 KB `raw` blob are used; selecting the whole blob is ~90 MB a season.
-  'raw_reb_pct:raw->rebound_percentage, raw_oreb_pct:raw->offensive_rebound_percentage, raw_dreb_pct:raw->defensive_rebound_percentage';
+  // potential_assists is written by the BDL tracking sync into raw (and into the column once migrated).
+  'raw_reb_pct:raw->rebound_percentage, raw_oreb_pct:raw->offensive_rebound_percentage, raw_dreb_pct:raw->defensive_rebound_percentage, raw_pot_ast:raw->potential_assists';
 /** Players with minutes in the 3rd or 4th quarter: everyone else who played left before half-time. */
 export const SECOND_HALF_COLUMNS = 'game_id, player_id';
 export const GAME_COLUMNS =
@@ -164,6 +165,7 @@ export function toNbaGameLogRow(
     potentialRebounds: n(a?.rebound_chances_total),
     potentialOffRebounds: n(a?.rebound_chances_off),
     potentialDefRebounds: n(a?.rebound_chances_def),
+    potentialAssists: n(a?.potential_assists ?? a?.raw_pot_ast),
     touches: n(a?.touches),
     passes: n(a?.passes),
     secondaryAssists: n(a?.secondary_assists),
@@ -340,6 +342,7 @@ function buildLeague(
       defensiveRebounds: avg('defensiveRebounds'),
       usgPct: trackedAvg('usgPct'),
       potentialRebounds: trackedAvg('potentialRebounds'),
+      potentialAssists: trackedAvg('potentialAssists'),
       touches: trackedAvg('touches'),
     });
   }

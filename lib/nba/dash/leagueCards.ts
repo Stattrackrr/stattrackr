@@ -263,7 +263,7 @@ export const NBA_TEAM_PIE_STAT_KEYS = [
   'threeMade', 'threeAttempted', 'threePct', 'fgMade', 'fgAttempted', 'fgPct',
   'twoMade', 'twoAttempted', 'twoPct', 'ftMade', 'ftAttempted', 'ftPct',
   'steals', 'blocks', 'offensiveRebounds', 'defensiveRebounds', 'turnovers', 'fouls', 'efficiency',
-  'stocks', 'potentialRebounds', 'touches', 'passes', 'secondaryAssists', 'deflections',
+  'stocks', 'potentialRebounds', 'potentialAssists', 'touches', 'passes', 'secondaryAssists', 'deflections',
   'pointsPaint', 'pointsFastBreak', 'pointsSecondChance',
 ] as const;
 

@@ -80,6 +80,8 @@ export type ChanceGame = {
   assists: number | null;
   threeMade: number | null;
   potentialRebounds?: number | null;
+  potentialAssists?: number | null;
+  /** @deprecated prefer potentialAssists for assist chances */
   passes?: number | null;
   fgAttempted: number | null;
   ftAttempted: number | null;
@@ -88,7 +90,7 @@ export type ChanceGame = {
 
 const CHANCES: Record<BaseStat, { made: (g: ChanceGame) => number | null; chances: (g: ChanceGame) => number | null }> = {
   rebounds: { made: (g) => g.rebounds, chances: (g) => g.potentialRebounds ?? null },
-  assists: { made: (g) => g.assists, chances: (g) => g.passes ?? null },
+  assists: { made: (g) => g.assists, chances: (g) => g.potentialAssists ?? g.passes ?? null },
   points: { made: (g) => g.points, chances: (g) => (g.fgAttempted == null ? null : g.fgAttempted + 0.44 * (g.ftAttempted ?? 0)) },
   threeMade: { made: (g) => g.threeMade, chances: (g) => g.threeAttempted },
 };

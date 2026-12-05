@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS public.nba_player_game_advanced (
   passes SMALLINT,
   secondary_assists SMALLINT,
   free_throw_assists SMALLINT,
+  potential_assists SMALLINT,                -- BDL tracking passing potential_ast
   rebound_chances_total SMALLINT,            -- potential rebounds
   rebound_chances_off SMALLINT,
   rebound_chances_def SMALLINT,

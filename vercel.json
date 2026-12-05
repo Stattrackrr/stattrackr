@@ -117,6 +117,10 @@
     {
       "path": "/api/cron/ai-picks-learn",
       "schedule": "30 16 * * *"
+    },
+    {
+      "path": "/api/cron/warm-soccer-af",
+      "schedule": "15 */2 * * *"
     }
   ],
   "functions": {
@@ -193,6 +197,9 @@
       "maxDuration": 600
     },
     "app/api/cron/warm-soccer-cache/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/cron/warm-soccer-af/route.ts": {
       "maxDuration": 300
     },
     "app/api/cron/refresh-tennis-cache/route.ts": {

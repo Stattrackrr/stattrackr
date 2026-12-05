@@ -67,6 +67,8 @@
     "fetch:afl:dfs-role-map": "node scripts/fetch-afl-dfs-role-map.js",
     "fetch:afl:weather-context": "node scripts/fetch-afl-weather-context.js",
     "warm:soccer:cache": "node scripts/warm-soccer-cache.js",
+    "warm:soccer:af": "node scripts/warm-soccer-af.js",
+    "warm:soccer:af:all": "node -e \"process.env.SOCCER_AF_SCOPE='all'; if(!process.env.SOCCER_AF_MAX_FIXTURES) process.env.SOCCER_AF_MAX_FIXTURES='80'; require('./scripts/warm-soccer-af.js')\"",
     "soccer:player-stats:one": "powershell -ExecutionPolicy Bypass -File scripts/run-soccer-player-stats-single.ps1",
     "soccer:player-stats:batch": "powershell -ExecutionPolicy Bypass -File scripts/run-soccer-player-stats-batch.ps1",
     "soccer:player-stats:pl": "node scripts/warm-soccer-player-stats-pl.js",

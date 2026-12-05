@@ -49,6 +49,8 @@ export type UpcomingGameBarContext = {
   pace: number | null;
   /** Recent-form average potential rebounds (reb chances). */
   avgPotentialRebounds?: number | null;
+  /** Recent-form average potential assists. */
+  avgPotentialAssists?: number | null;
   /** Opponent team allowed/g rows (selected stat + OReb/DReb on rebound props). */
   teamAllowedRows?: UpcomingTeamAllowed[] | null;
   /** @deprecated use teamAllowedRows */
@@ -169,6 +171,7 @@ export function estimateUpcomingFromLogs(
   | 'usagePct'
   | 'pace'
   | 'avgPotentialRebounds'
+  | 'avgPotentialAssists'
 > {
   const recent = [...logs]
     .map((g) => ({
@@ -177,6 +180,7 @@ export function estimateUpcomingFromLogs(
       usg: num(g.usgPct),
       pace: num(g.pace),
       potReb: num(g.potentialRebounds ?? g.rebChances ?? g.reboundChances),
+      potAst: num(g.potentialAssists ?? g.astChances),
     }))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
     .slice(0, window);
@@ -185,6 +189,7 @@ export function estimateUpcomingFromLogs(
   const usg = recent.map((r) => r.usg).filter((v): v is number => v != null && v > 0);
   const pace = recent.map((r) => r.pace).filter((v): v is number => v != null && v > 0);
   const potReb = recent.map((r) => r.potReb).filter((v): v is number => v != null && v > 0);
+  const potAst = recent.map((r) => r.potAst).filter((v): v is number => v != null && v > 0);
 
   const meanMin = avg(minutes);
   // Tight band around recent form (not season min/max): ~±2–3 mins.
@@ -193,6 +198,7 @@ export function estimateUpcomingFromLogs(
       ? null
       : Math.max(2, Math.min(3, Math.round((stdev(minutes) ?? 2.5) * 10) / 10));
   const meanPotReb = avg(potReb);
+  const meanPotAst = avg(potAst);
 
   return {
     expectedMinutes: meanMin == null ? null : Math.round(meanMin),
@@ -204,6 +210,8 @@ export function estimateUpcomingFromLogs(
     pace: avg(pace) == null ? null : Math.round((avg(pace) as number) * 10) / 10,
     avgPotentialRebounds:
       meanPotReb == null ? null : Math.round(meanPotReb * 10) / 10,
+    avgPotentialAssists:
+      meanPotAst == null ? null : Math.round(meanPotAst * 10) / 10,
   };
 }
 

@@ -158,6 +158,7 @@ const STAT_PRIORITY = [
   'potentialRebounds',
   'potentialOffRebounds',
   'potentialDefRebounds',
+  'potentialAssists',
   'touches',
   'passes',
   'secondaryAssists',
@@ -210,6 +211,8 @@ type NbaTooltipStats = {
   pf: number;
   /** Rebound chances (potential rebounds), at least `reb`; null when not tracked. */
   rebChances: number | null;
+  /** Potential assists, at least `ast`; null when not tracked. */
+  astChances: number | null;
 };
 
 const NBA_TOOLTIP_SHOOTING_STATS = new Set([
@@ -280,6 +283,7 @@ function nbaTooltipStatRows(
     rows.push({ label: 'FG Made', value: madeAttempted(stats.fgm, stats.fga) });
   } else if (NBA_TOOLTIP_ASSIST_STATS.has(stat)) {
     rows.push({ label: 'Assists', value: String(Number(stats.ast || 0)) });
+    if (stats.astChances != null) rows.push({ label: 'Pot. Assists', value: String(stats.astChances) });
   } else if (NBA_TOOLTIP_REBOUND_STATS.has(stat)) {
     rows.push({ label: 'OREB', value: String(Number(stats.oreb || 0)) });
     rows.push({ label: 'DREB', value: String(Number(stats.dreb || 0)) });
@@ -504,6 +508,8 @@ function NbaChartTooltip({ active, payload, coordinate, isDark, selectedStatLabe
     formattedValue = `${stats.fg3m}/${stats.fg3a}`;
   } else if (selectedStat === 'rebounds' && stats?.rebChances != null) {
     formattedValue = `${stats.reb}/${stats.rebChances}`;
+  } else if (selectedStat === 'assists' && stats?.astChances != null) {
+    formattedValue = `${stats.ast}/${stats.astChances}`;
   } else if (typeof point.value === 'number') {
     if (isMoneylineStat) {
       formattedValue = point.value >= 1 ? 'W' : 'L';
@@ -709,6 +715,7 @@ function formatStatLabel(key: string): string {
     potentialRebounds: 'POT REB',
     potentialOffRebounds: 'POT OREB',
     potentialDefRebounds: 'POT DREB',
+    potentialAssists: 'POT AST',
     touches: 'TOUCHES',
     passes: 'PASSES',
     secondaryAssists: '2ND AST',
@@ -744,8 +751,8 @@ function toNumericValue(v: unknown): number | null {
 /** Advanced/tracking stats that BDL leaves blank for some games; those games are skipped, not charted as 0. */
 const NBA_TRACKED_PLAYER_STATS = new Set([
   'usgPct', 'tsPct', 'trebPct', 'orebPct', 'drebPct', 'pace', 'offRtg', 'defRtg', 'possessions',
-  'potentialRebounds', 'potentialOffRebounds', 'potentialDefRebounds', 'touches', 'passes',
-  'secondaryAssists', 'ftAssists', 'contestedFga', 'uncontestedFga', 'deflections',
+  'potentialRebounds', 'potentialOffRebounds', 'potentialDefRebounds', 'potentialAssists',
+  'touches', 'passes', 'secondaryAssists', 'ftAssists', 'contestedFga', 'uncontestedFga', 'deflections',
   'pointsPaint', 'pointsFastBreak', 'pointsSecondChance', 'distanceMiles',
 ]);
 
@@ -1692,6 +1699,7 @@ export function NbaStatsChart({
     const reb = toNumericValue(g.rebounds) ?? 0;
     const rebChances = toNumericValue(g.potentialRebounds);
     const ast = toNumericValue(g.assists) ?? 0;
+    const astChances = toNumericValue(g.potentialAssists);
     const value = toChartStatValue(selectedStat, g[selectedStat], g);
     const minutesRaw = toNumericValue(g.minutes);
     const minutes = minutesRaw == null ? null : Math.round(minutesRaw);
@@ -1722,6 +1730,8 @@ export function NbaStatsChart({
       ft_pct: toChartStatValue('ftPct', g.ftPct),
       rebChances: rebChances == null ? null : Math.max(rebChances, reb),
       rebChancesBar: rebChances == null ? reb : Math.max(rebChances, reb),
+      astChances: astChances == null ? null : Math.max(astChances, ast),
+      astChancesBar: astChances == null ? ast : Math.max(astChances, ast),
     };
     return {
       key,
@@ -1862,9 +1872,11 @@ export function NbaStatsChart({
         if (!stats) return 0;
         const fg3a = Number(stats.fg3a);
         const rebChancesBar = Number(stats.rebChancesBar);
+        const astChancesBar = Number(stats.astChancesBar);
         return Math.max(
           Number.isFinite(fg3a) ? fg3a : 0,
-          Number.isFinite(rebChancesBar) ? rebChancesBar : 0
+          Number.isFinite(rebChancesBar) ? rebChancesBar : 0,
+          Number.isFinite(astChancesBar) ? astChancesBar : 0
         );
       })
     );
@@ -1881,6 +1893,8 @@ export function NbaStatsChart({
       pace: upcomingExpectedPace ?? estimates.pace,
       avgPotentialRebounds:
         familyOfStat(selectedStat) === 'rebounds' ? estimates.avgPotentialRebounds : null,
+      avgPotentialAssists:
+        familyOfStat(selectedStat) === 'assists' ? estimates.avgPotentialAssists : null,
       teamAllowedRows: upcomingTeamAllowedRows,
       ranks: upcomingRanks,
     };
@@ -1915,6 +1929,8 @@ export function NbaStatsChart({
         ft_pct: 0,
         rebChances: null,
         rebChancesBar: maxOverlayAttempts || ghostValue,
+        astChances: null,
+        astChancesBar: maxOverlayAttempts || ghostValue,
       },
       gameId: 'upcoming-next',
       matchId: null,
@@ -2070,6 +2086,17 @@ export function NbaStatsChart({
     [selectedStat, chartData]
   );
 
+  const assistOverlay = useMemo(
+    () =>
+      selectedStat === 'assists' &&
+      chartData.some((d) => (d as { stats?: { astChances?: number | null } }).stats?.astChances != null)
+        ? { madeKey: 'ast', totalKey: 'astChancesBar' }
+        : null,
+    [selectedStat, chartData]
+  );
+
+  const chancesOverlay = reboundOverlay ?? assistOverlay;
+
   // Y-axis: defaults to positive-only stats; spread uses symmetric negative/positive domain like NBA team mode.
   const yAxisConfig = useMemo(() => {
     if (!chartData.length) return { domain: [0, 10] as [number, number], ticks: [0, 3, 7, 10] };
@@ -2107,7 +2134,7 @@ export function NbaStatsChart({
 
     const incomingLine =
       externalLineValue != null && Number.isFinite(externalLineValue) ? externalLineValue : null;
-    const totalKey = selectedStat === 'threeMade' ? 'fg3a' : reboundOverlay?.totalKey ?? null;
+    const totalKey = selectedStat === 'threeMade' ? 'fg3a' : chancesOverlay?.totalKey ?? null;
     const maxAttempts = totalKey
       ? Math.max(
           ...chartData.map((d) => {
@@ -2138,7 +2165,7 @@ export function NbaStatsChart({
       domain: [0, max] as [number, number],
       ticks,
     };
-  }, [chartData, selectedStat, externalLineValue, reboundOverlay]);
+  }, [chartData, selectedStat, externalLineValue, chancesOverlay]);
 
   const selectedStatLabel = useMemo(() => formatStatLabel(selectedStat || 'stat'), [selectedStat]);
 
@@ -2985,7 +3012,7 @@ export function NbaStatsChart({
             isDark={isDark}
             bettingLine={lineValue}
             selectedStat={selectedStat === 'threeMade' ? 'fg3m' : selectedStat}
-            attemptsOverlay={reboundOverlay ?? undefined}
+            attemptsOverlay={chancesOverlay ?? undefined}
             selectedTimeframe={selectedTimeframe}
             secondAxisData={showAdvancedFilters ? secondAxisData : null}
             selectedFilterForAxis={showAdvancedFilters ? selectedAdvancedFilter : null}

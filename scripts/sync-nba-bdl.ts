@@ -6,14 +6,15 @@
  *   npx tsx scripts/sync-nba-bdl.ts --seasons=2023,2024,2025 --full
  *   npx tsx scripts/sync-nba-bdl.ts --jobs=injuries,games --dry-run
  *
- * Jobs: teams, players, games, stats, advanced, plays, lineups, injuries, standings, averages,
- *       shotsummary (aggregates stored nba_shots for the dashboard; reads Supabase, not BDL)
+ * Jobs: teams, players, games, stats, advanced, tracking, plays, lineups, injuries, standings,
+ *       averages, shotsummary (aggregates stored nba_shots for the dashboard; reads Supabase, not BDL)
  * --full        stats/advanced/lineups for whole seasons instead of the last --days
  * --days=N      incremental window (default 3); --since/--until=YYYY-MM-DD pin it
  * --max-games=N cap play-by-play games per run (default 400)
  * --rpm=N       BDL requests per minute (default 360; the live site shares the key)
  * --dry-run     fetch and map, write nothing
  */
+import { markNbaDashDataChanged } from '../lib/nba/dash/responseCache';
 import { runNbaBdlSync, type NbaSyncJob } from '../lib/nba/sync/bdlSync';
 
 function arg(name: string): string | undefined {
@@ -35,7 +36,10 @@ runNbaBdlSync({
   rpm: num(arg('rpm')),
   dryRun: arg('dry-run') === 'true',
 })
-  .then((summary) => {
+  .then(async (summary) => {
+    if (summary.changed && arg('dry-run') !== 'true') {
+      await markNbaDashDataChanged(Date.parse(summary.finishedAt));
+    }
     console.log(JSON.stringify(summary, null, 2));
     if (summary.failures.length) process.exit(1);
   })

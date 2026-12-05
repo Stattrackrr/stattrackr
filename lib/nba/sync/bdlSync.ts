@@ -2,8 +2,8 @@
  * Sync NBA dashboard data from BallDontLie (GOAT) into Supabase nba_* tables.
  * Run by the Vercel cron (`/api/cron/sync-nba-bdl`) and by `scripts/sync-nba-bdl.ts` for backfills.
  *
- * Jobs: teams, players, games, stats, advanced, plays, lineups, injuries, standings, averages,
- *       shotsummary (aggregates stored nba_shots for the dashboard; reads Supabase, not BDL)
+ * Jobs: teams, players, games, stats, advanced, tracking, plays, lineups, injuries, standings,
+ *       averages, shotsummary (aggregates stored nba_shots for the dashboard; reads Supabase, not BDL)
  */
 import { createHash } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -27,7 +27,20 @@ import { buildNbaShotSummary, nbaShotSummaryJob, type NbaShotSummaryRow } from '
 
 type Obj = Record<string, any>;
 
-export const NBA_SYNC_JOBS = ['teams', 'players', 'games', 'stats', 'advanced', 'plays', 'lineups', 'injuries', 'standings', 'averages', 'shotsummary'] as const;
+export const NBA_SYNC_JOBS = [
+  'teams',
+  'players',
+  'games',
+  'stats',
+  'advanced',
+  'tracking',
+  'plays',
+  'lineups',
+  'injuries',
+  'standings',
+  'averages',
+  'shotsummary',
+] as const;
 export type NbaSyncJob = (typeof NBA_SYNC_JOBS)[number];
 
 /** First season BDL has play-by-play for. */
@@ -253,6 +266,91 @@ export async function runNbaBdlSync(opts: NbaSyncOptions = {}): Promise<NbaSyncS
     });
   }
 
+  /**
+   * Potential assists live on tracking passing (`potential_ast`), not advanced V2.
+   * Merged into `nba_player_game_advanced.raw.potential_assists` (and the dedicated column
+   * when `migrations/add_nba_potential_assists.sql` has been applied).
+   */
+  async function syncTracking(season: number) {
+    let writeColumn = false;
+    if (db) {
+      const probe = await db.from('nba_player_game_advanced').select('potential_assists').limit(1);
+      writeColumn = !probe.error;
+      if (probe.error) log(`  tracking: potential_assists column missing — writing raw.potential_assists only`);
+    }
+
+    await bdl.all<Obj>(`/v1/stats/tracking?type=passing&${windowScope(season)}`, async (page) => {
+      const potByKey = new Map<string, number>();
+      const gameIds = new Set<number>();
+      for (const r of page) {
+        const gameId = Number(r.game_id);
+        const playerId = Number(r.player_id);
+        if (!Number.isFinite(gameId) || !Number.isFinite(playerId)) continue;
+        const pot = Number(r.stats?.potential_ast);
+        if (!Number.isFinite(pot)) continue;
+        potByKey.set(`${gameId}:${playerId}`, Math.round(pot));
+        gameIds.add(gameId);
+      }
+      if (!potByKey.size) return;
+
+      if (!db) {
+        const sampleKey = [...potByKey.keys()][0]!;
+        log(`  sample tracking pot_ast: ${sampleKey}=${potByKey.get(sampleKey)}`);
+        written.nba_player_game_advanced = (written.nba_player_game_advanced ?? 0) + potByKey.size;
+        return;
+      }
+
+      const existing: Obj[] = [];
+      const idList = [...gameIds];
+      for (let i = 0; i < idList.length; i += 80) {
+        const chunk = idList.slice(i, i + 80);
+        const { data, error } = await db
+          .from('nba_player_game_advanced')
+          .select('game_id, player_id, raw')
+          .in('game_id', chunk);
+        if (error) throw new Error(`nba_player_game_advanced tracking read: ${error.message}`);
+        existing.push(...(data ?? []));
+      }
+
+      const now = new Date().toISOString();
+      const updates: Obj[] = [];
+      for (const row of existing) {
+        const key = `${row.game_id}:${row.player_id}`;
+        const pot = potByKey.get(key);
+        if (pot == null) continue;
+        const prevRaw = row.raw && typeof row.raw === 'object' && !Array.isArray(row.raw) ? (row.raw as Obj) : {};
+        const patch: Obj = {
+          raw: { ...prevRaw, potential_assists: pot },
+          updated_at: now,
+        };
+        if (writeColumn) patch.potential_assists = pot;
+        updates.push({ game_id: row.game_id, player_id: row.player_id, ...patch });
+      }
+
+      // Patch existing advanced rows only (avoids wiping advanced metrics with a sparse upsert).
+      for (let i = 0; i < updates.length; i += 40) {
+        const chunk = updates.slice(i, i + 40);
+        await Promise.all(
+          chunk.map(async (u) => {
+            const { game_id, player_id, ...patch } = u;
+            const { error } = await db!
+              .from('nba_player_game_advanced')
+              .update(patch)
+              .eq('game_id', game_id)
+              .eq('player_id', player_id);
+            if (error) throw new Error(`nba_player_game_advanced tracking update: ${error.message}`);
+          })
+        );
+      }
+      written.nba_player_game_advanced = (written.nba_player_game_advanced ?? 0) + updates.length;
+      if (updates.length) {
+        for (const u of updates.slice(0, 3)) {
+          fingerprint = BigInt.asUintN(64, fingerprint + rowPrint('nba_player_game_advanced', u));
+        }
+      }
+    });
+  }
+
   async function finalGames(season: number, q: { needPlays?: boolean; limit?: number; sinceDate?: string } = {}): Promise<GameContext[]> {
     if (!db) {
       const games = await bdl.all<Obj>(`/v1/games?seasons[]=${season}`);
@@ -404,6 +502,7 @@ export async function runNbaBdlSync(opts: NbaSyncOptions = {}): Promise<NbaSyncS
     if (jobs.has('standings')) await run(`standings ${season}`, () => syncStandings(season));
     if (jobs.has('stats')) await run(`stats ${season}`, () => syncStats(season));
     if (jobs.has('advanced')) await run(`advanced ${season}`, () => syncAdvanced(season));
+    if (jobs.has('tracking')) await run(`tracking ${season}`, () => syncTracking(season));
     if (jobs.has('lineups')) await run(`lineups ${season}`, () => syncLineups(season));
     if (jobs.has('plays')) await run(`plays ${season}`, () => syncPlays(season));
     if (jobs.has('averages')) await run(`averages ${season}`, () => syncAverages(season));

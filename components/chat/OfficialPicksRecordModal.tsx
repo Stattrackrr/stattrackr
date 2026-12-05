@@ -689,7 +689,7 @@ function DayCell({ item }: { item: { day: string; profit: number } }) {
       <span className={`text-[11px] font-bold leading-none tabular-nums sm:text-xs ${tone.day}`}>{item.day}</span>
       {hasResult ? (
         <span className={`mt-0.5 max-w-full truncate text-[9px] font-semibold leading-none tabular-nums sm:text-[10px] ${tone.value}`}>
-          {Math.abs(item.profit).toFixed(1)}
+          {Math.abs(item.profit).toFixed(2)}
         </span>
       ) : null}
     </div>

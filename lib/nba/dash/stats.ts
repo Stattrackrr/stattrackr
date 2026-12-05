@@ -44,6 +44,9 @@ const NBA_DASH_STAT_ALIASES: Record<string, string> = {
   potentialreb: 'potentialRebounds',
   potentialrebounds: 'potentialRebounds',
   reboundchances: 'potentialRebounds',
+  potentialast: 'potentialAssists',
+  potentialassist: 'potentialAssists',
+  potentialassists: 'potentialAssists',
 };
 
 export function normalizeNbaDashStat(stat: string | null | undefined): string {

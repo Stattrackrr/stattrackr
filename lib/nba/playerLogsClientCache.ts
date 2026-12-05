@@ -6,7 +6,8 @@
 import type { NbaGameLogRow } from '@/lib/nba/dash/types';
 import { NBA_CHART_HISTORY_YEARS } from '@/lib/nba/dash/teams';
 
-export const NBA_PLAYER_LOGS_CACHE_PREFIX = 'nbaPlayerLogsCache:v4';
+/** Bump when game-log shape gains fields the chart needs (e.g. potentialAssists). */
+export const NBA_PLAYER_LOGS_CACHE_PREFIX = 'nbaPlayerLogsCache:v5';
 export const NBA_PLAYER_LOGS_CACHE_TTL_MS = 1000 * 60 * 60 * 6;
 
 export type NbaPlayerLogsCacheEntry = {
@@ -41,7 +42,8 @@ function isFresh(createdAt: unknown): boolean {
 }
 
 function logsUrl(playerId: string): string {
-  return `/api/nba/dash/player-game-logs?playerId=${encodeURIComponent(playerId)}&years=${NBA_CHART_HISTORY_YEARS.join(',')}`;
+  // `v=` must track CACHE_PREFIX so browser/CDN HTTP caches don't keep pre-field payloads.
+  return `/api/nba/dash/player-game-logs?playerId=${encodeURIComponent(playerId)}&years=${NBA_CHART_HISTORY_YEARS.join(',')}&v=5`;
 }
 
 /** Soft-read: memory first, then localStorage. Stale entries are still usable for instant paint. */

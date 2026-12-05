@@ -10,7 +10,12 @@ export type SoccerPlayerStatDef = {
   label: string;
 };
 
-/** Outfield player — main chart pill order (only these appear on the top chart). */
+/**
+ * Outfield player — main chart pill order (only these appear on the top chart).
+ * Soccerway-only keys (shots outside box, big chances, …) stay listed but are
+ * hidden automatically when absent — API-Football game logs omit them.
+ * Extra AF-native keys (key passes, interceptions, dribbles) surface when present.
+ */
 export const OUTFIELD_MAIN_CHART_STATS: SoccerPlayerStatDef[] = [
   { key: 'goals', label: 'Goals' },
   { key: 'assists', label: 'Assists' },
@@ -20,9 +25,13 @@ export const OUTFIELD_MAIN_CHART_STATS: SoccerPlayerStatDef[] = [
   // Soccerway may add this key later; hidden until present in cache.
   { key: 'shots_on_target_outside_the_box', label: 'SOT Outside the Box' },
   { key: 'accurate_passes', label: 'Passes' },
+  { key: 'key_passes', label: 'Key Passes' },
   { key: 'big_chances_created', label: 'Big Chances Created' },
+  { key: 'successful_dribbles', label: 'Successful Dribbles' },
   { key: 'fouls_committed', label: 'Fouls Committed' },
   { key: 'fouls_suffered', label: 'Fouls Suffered' },
+  { key: 'tackles_won', label: 'Tackles' },
+  { key: 'interceptions', label: 'Interceptions' },
   { key: 'duels_won', label: 'Duels Won' },
   { key: 'yellow_cards', label: 'Yellow Cards' },
   { key: 'red_cards', label: 'Red Cards' },

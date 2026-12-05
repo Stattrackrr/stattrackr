@@ -28,6 +28,7 @@ import { SoccerPlayerSupportingStats } from '@/app/soccer/components/SoccerPlaye
 import type { SoccerPlayerPropsChartSnapshot } from '@/app/soccer/components/soccerPlayerPropsTypes';
 import { normalizeSoccerPositionCode } from '@/lib/soccerPlayerPosition';
 import { DEFAULT_ODDS_FORMAT, readOddsFormatPreference } from '@/lib/currencyUtils';
+import { isAfTeamHref } from '@/lib/soccer/clubIds';
 
 /** Same card chrome as `app/afl/page.tsx` (AFL dashboard). */
 const AFL_DASH_CARD_GLOW =
@@ -106,6 +107,7 @@ type CachedSoccerRosterRow = {
   matchCount: number;
   teamHref?: string;
   position?: string | null;
+  imageUrl?: string | null;
 };
 
 function extractSoccerwayPlayerSlugFromParticipantUrl(url: string | null | undefined): string | null {
@@ -227,7 +229,7 @@ function buildSoccerPlayerOptionFromRosterRow(
     teamName: team.name,
     teamHref: href || null,
     number: info?.number ?? null,
-    imageUrl: lineupImageByNormalizedName.get(norm) ?? null,
+    imageUrl: row.imageUrl || lineupImageByNormalizedName.get(norm) || null,
     role,
     status: row.matchCount > 0 ? ('cached' as const) : ('test' as const),
     cachedMatchCount: row.matchCount > 0 ? row.matchCount : undefined,
@@ -708,6 +710,8 @@ function SoccerPageContent() {
   const [cachedSoccerPlayerRoster, setCachedSoccerPlayerRoster] = useState<CachedSoccerRosterRow[]>([]);
   const [globalCachedPlayers, setGlobalCachedPlayers] = useState<CachedSoccerRosterRow[]>([]);
   const [globalCachedPlayersLoading, setGlobalCachedPlayersLoading] = useState(false);
+  /** API-Football club teams (Big 5 + domestics) — preferred over Soccerway when warm cache is populated. */
+  const [afClubTeams, setAfClubTeams] = useState<SoccerTeamRow[]>([]);
   const [soccerOddsMarkets, setSoccerOddsMarkets] = useState<SoccerOddsMarket[]>([]);
   const [mainChartStat, setMainChartStat] = useState('');
   const [playerPropsChartSnapshot, setPlayerPropsChartSnapshot] = useState<SoccerPlayerPropsChartSnapshot | null>(null);
@@ -848,18 +852,67 @@ function SoccerPageContent() {
   }, [isPro, loadSample, subscriptionChecked]);
 
   const scrapeNote = useMemo(() => {
+    if (afClubTeams.length > 0) {
+      return `API-Football club cache · ${afClubTeams.length} teams`;
+    }
     if (loading) return 'Loading Soccerway sample in background…';
     if (error) return `Scrape error: ${error}`;
     const m = data?.matchSample as { generatedAt?: string; match?: { ogTitle?: string } } | null;
     if (m?.match?.ogTitle) return `Last sample: ${m.match.ogTitle}`;
     if (m?.generatedAt) return `Sample updated ${new Date(m.generatedAt).toLocaleString()}`;
     return 'Soccerway sample loaded';
-  }, [loading, error, data]);
+  }, [loading, error, data, afClubTeams.length]);
 
-  const teamUniverse = useMemo(
+  const soccerwayTeamUniverse = useMemo(
     () => parseUniqueTeamsFromSample(data?.teamSample as Record<string, unknown> | undefined),
     [data?.teamSample]
   );
+
+  /** Prefer AF club teams when warm cache exists; keep Soccerway as fallback for non-AF coverage. */
+  const teamUniverse = useMemo(() => {
+    if (afClubTeams.length === 0) return soccerwayTeamUniverse;
+    const byHref = new Map<string, SoccerTeamRow>();
+    for (const t of soccerwayTeamUniverse) {
+      byHref.set(normalizeTeamHref(t.href), t);
+    }
+    for (const t of afClubTeams) {
+      byHref.set(normalizeTeamHref(t.href), t);
+    }
+    return [...byHref.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [afClubTeams, soccerwayTeamUniverse]);
+
+  useEffect(() => {
+    if (!subscriptionChecked || !isPro) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        // Phase 2: all domestics (includes Big 5). Empty until warm cron fills Redis.
+        const res = await fetch('/api/soccer/af/teams?scope=all', { cache: 'no-store' });
+        const payload = (await res.json().catch(() => null)) as {
+          success?: boolean;
+          teams?: Array<{
+            name?: string;
+            href?: string;
+            competitions?: Array<{ country: string; competition: string }>;
+          }>;
+        } | null;
+        if (cancelled || !res.ok || !payload?.success || !Array.isArray(payload.teams)) return;
+        const rows: SoccerTeamRow[] = payload.teams
+          .map((t) => ({
+            name: String(t.name || '').trim(),
+            href: normalizeTeamHref(t.href),
+            competitions: Array.isArray(t.competitions) ? t.competitions : [],
+          }))
+          .filter((t) => t.name && t.href);
+        if (!cancelled) setAfClubTeams(rows);
+      } catch {
+        if (!cancelled) setAfClubTeams([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [subscriptionChecked, isPro]);
 
   const filteredTeams = useMemo(() => {
     const q = teamSearchQuery.trim().toLowerCase();
@@ -984,7 +1037,7 @@ function SoccerPageContent() {
           teamName: rowTeamName,
           teamHref: rowTeamHref || null,
           number: info?.number ?? null,
-          imageUrl: lineupImageByNormalizedName.get(norm) ?? null,
+          imageUrl: row.imageUrl || lineupImageByNormalizedName.get(norm) || null,
           role: normalizeSoccerPositionCode(row.position) ?? info?.position ?? null,
           status: matchCount > 0 ? ('cached' as const) : ('test' as const),
           cachedMatchCount: matchCount > 0 ? matchCount : undefined,
@@ -1025,6 +1078,34 @@ function SoccerPageContent() {
     setGlobalCachedPlayersLoading(true);
     void (async () => {
       try {
+        // Prefer API-Football club roster (Big 5 + domestics). Fall back to Soccerway index.
+        const afRes = await fetch('/api/soccer/af/roster?scope=all&minMatches=1', { cache: 'no-store' });
+        const afData = (await afRes.json().catch(() => null)) as {
+          success?: boolean;
+          players?: Array<{
+            playerKey?: string;
+            displayName?: string;
+            matchCount?: number;
+            teamHref?: string;
+            position?: string | null;
+            photo?: string | null;
+          }>;
+        } | null;
+        if (!cancelled && afRes.ok && afData?.success && Array.isArray(afData.players) && afData.players.length > 0) {
+          const list = afData.players
+            .map((p) => ({
+              playerKey: String(p.playerKey || '').trim().toLowerCase(),
+              displayName: String(p.displayName || '').trim(),
+              matchCount: Number(p.matchCount) || 0,
+              teamHref: normalizeTeamHref(String(p.teamHref || '')),
+              position: normalizeSoccerPositionCode(p.position),
+              imageUrl: p.photo ? String(p.photo) : null,
+            }))
+            .filter((p) => p.playerKey && p.displayName && p.teamHref && p.matchCount > 0);
+          setGlobalCachedPlayers(list);
+          return;
+        }
+
         const res = await fetch('/api/soccer/cached-players-index', { cache: 'no-store' });
         const data = (await res.json().catch(() => null)) as {
           success?: boolean;
@@ -1078,6 +1159,39 @@ function SoccerPageContent() {
     let cancelled = false;
     void (async () => {
       try {
+        if (isAfTeamHref(href)) {
+          const res = await fetch(
+            `/api/soccer/af/roster?href=${encodeURIComponent(href)}&scope=all&minMatches=0`,
+            { cache: 'no-store' }
+          );
+          const data = (await res.json().catch(() => null)) as {
+            success?: boolean;
+            players?: Array<{
+              playerKey?: string;
+              displayName?: string;
+              matchCount?: number;
+              position?: string | null;
+              photo?: string | null;
+            }>;
+          } | null;
+          if (!res.ok || !data?.success || !Array.isArray(data.players)) {
+            if (!cancelled) setCachedSoccerPlayerRoster([]);
+            return;
+          }
+          const list = data.players
+            .map((p) => ({
+              playerKey: String(p.playerKey || '').trim().toLowerCase(),
+              displayName: String(p.displayName || '').trim(),
+              matchCount: Number(p.matchCount) || 0,
+              teamHref: href,
+              position: normalizeSoccerPositionCode(p.position),
+              imageUrl: p.photo ? String(p.photo) : null,
+            }))
+            .filter((p) => p.playerKey && p.displayName);
+          if (!cancelled) setCachedSoccerPlayerRoster(list);
+          return;
+        }
+
         const res = await fetch(
           `/api/soccer/player-stats-roster-report?href=${encodeURIComponent(href)}&limit=0&categories=all&season=current`,
           { cache: 'no-store' }
@@ -1340,7 +1454,7 @@ function SoccerPageContent() {
     if (!readSoccerDashboardSessionState(href)) return;
     if (propsMode !== 'player' || !selectedSoccerPlayer?.id) return;
     const pk = selectedSoccerPlayer.id.trim().toLowerCase();
-    if (!/^[a-z0-9-]{2,80}$/.test(pk)) return;
+    if (!/^[a-z0-9-]{2,80}$/.test(pk) && !/^\d{2,10}$/.test(pk)) return;
     const dn = selectedSoccerPlayer.name.trim();
     if (!dn) return;
     writeSoccerDashboardSessionState({ name: selectedTeam.name, href }, { playerProps: { playerKey: pk, displayName: dn } });
@@ -1384,10 +1498,21 @@ function SoccerPageContent() {
       return;
     }
 
+    const href = selectedTeam.href.startsWith('/') ? selectedTeam.href : `/${selectedTeam.href}`;
+    // API-Football club path is player-dashboard first; team match charts stay Soccerway until team-stats UI lands.
+    if (isAfTeamHref(href)) {
+      setRecentMatches([]);
+      setAllRecentMatches([]);
+      setRecentMatchesError(null);
+      setRecentMatchesCacheMiss(false);
+      setRecentMatchesLoading(false);
+      setRecentMatchesSettled(true);
+      return;
+    }
+
     const requestId = (teamResultsRequestId.current += 1);
     const ac = new AbortController();
     const requestStartedAt = Date.now();
-    const href = selectedTeam.href.startsWith('/') ? selectedTeam.href : `/${selectedTeam.href}`;
     const cached = readSoccerDashboardSessionState(href);
     const cachedMatches = Array.isArray(cached?.recentMatches) ? cached.recentMatches : [];
     const initialCachedMatches = takeRecentSoccerMatches(cachedMatches);
@@ -1544,7 +1669,10 @@ function SoccerPageContent() {
     setNextFixtureLoading(!cachedFixture);
     setNextFixtureError(null);
     setNextFixtureCacheMiss(false);
-    void fetch(`/api/soccer/next-game?href=${encodeURIComponent(href)}&cacheOnly=1`, { signal: ac.signal, cache: 'no-store' })
+    const nextGameUrl = isAfTeamHref(href)
+      ? `/api/soccer/af/next-game?href=${encodeURIComponent(href)}&cacheOnly=1`
+      : `/api/soccer/next-game?href=${encodeURIComponent(href)}&cacheOnly=1`;
+    void fetch(nextGameUrl, { signal: ac.signal, cache: 'no-store' })
       .then(async (response) => {
         const payload = (await response.json().catch(() => null)) as {
           error?: string;
@@ -1590,9 +1718,18 @@ function SoccerPageContent() {
       return;
     }
 
+    const href = selectedTeam.href.startsWith('/') ? selectedTeam.href : `/${selectedTeam.href}`;
+    if (isAfTeamHref(href)) {
+      setPredictedLineup(null);
+      setPredictedLineupFrom('upcoming');
+      setPredictedLineupError(null);
+      setPredictedLineupCacheMiss(false);
+      setPredictedLineupLoading(false);
+      return;
+    }
+
     const requestId = (predictedLineupRequestId.current += 1);
     const ac = new AbortController();
-    const href = selectedTeam.href.startsWith('/') ? selectedTeam.href : `/${selectedTeam.href}`;
     const lineupSnap = readLineupUiSnap(href);
     if (lineupSnap) {
       setPredictedLineup(lineupSnap.lineup);
@@ -2222,7 +2359,11 @@ function SoccerPageContent() {
                         />
                       ) : !selectedTeam ? (
                         <div className={`flex h-full min-h-[200px] items-center justify-center px-4 text-center text-sm ${emptyText}`}>
-                          Select a team above to chart Soccerway match stats.
+                          Select a team above to chart match stats.
+                        </div>
+                      ) : isAfTeamHref(selectedTeamHref) ? (
+                        <div className={`flex h-full min-h-[200px] items-center justify-center px-4 text-center text-sm ${emptyText}`}>
+                          Switch to Player props to chart API-Football game logs for this club.
                         </div>
                       ) : mainChartLoading ? (
                         <div className="h-full w-full flex flex-col" style={{ padding: '16px 8px 8px 8px' }}>
@@ -2296,7 +2437,7 @@ function SoccerPageContent() {
                         </div>
                       ) : !playerPropsChartSnapshot?.matches.length ? (
                         <div className={`min-h-[120px] flex items-center justify-center px-4 text-center text-sm ${emptyText}`}>
-                          No cached player stats yet. Run the batch scrape, then select the player again.
+                          No cached player stats yet. Run the API-Football warm cron (or Soccerway batch), then select the player again.
                         </div>
                       ) : (
                         <SoccerPlayerSupportingStats

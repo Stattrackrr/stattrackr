@@ -191,6 +191,12 @@ export function UpcomingGameTooltipCard({
       value: String(ctx.avgPotentialRebounds),
     });
   }
+  if (ctx.avgPotentialAssists != null && Number.isFinite(ctx.avgPotentialAssists)) {
+    rows.push({
+      label: 'Avg. Pot. Ast',
+      value: String(ctx.avgPotentialAssists),
+    });
+  }
 
   const teamAllowedRows: UpcomingTeamAllowed[] = Array.isArray(ctx.teamAllowedRows)
     ? ctx.teamAllowedRows

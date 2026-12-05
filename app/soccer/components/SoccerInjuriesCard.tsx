@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { isAfTeamHref } from '@/lib/soccer/clubIds';
 
 type SoccerInjuryRow = {
   player: string;
@@ -15,7 +16,7 @@ type SoccerInjuriesResponse = {
   teamName: string;
   sourcePage: string;
   supported: boolean;
-  source: 'soccerway';
+  source: 'soccerway' | 'api-football-cache';
   generatedAt: string;
   injuries: SoccerInjuryRow[];
   error?: string;
@@ -196,11 +197,47 @@ export function SoccerInjuriesCard({
     setLoading(!cachedPayload?.teamData && !cachedPayload?.opponentData);
     setError(null);
 
-    const fetchInjuries = async (href: string) => {
+    const fetchInjuries = async (href: string, name: string) => {
+      if (isAfTeamHref(href)) {
+        const response = await fetch(
+          `/api/soccer/af/injuries?href=${encodeURIComponent(href)}&cacheOnly=1`,
+          { cache: 'no-store', signal: controller.signal }
+        );
+        const payload = (await response.json().catch(() => null)) as {
+          success?: boolean;
+          error?: string;
+          supported?: boolean;
+          injuries?: Array<{
+            playerName?: string;
+            status?: string;
+            reason?: string;
+            estimatedReturn?: string | null;
+          }>;
+          cache?: { fetchedAt?: string | null };
+        } | null;
+        if (!response.ok || payload?.success === false) {
+          throw new Error(payload?.error || 'Failed to load injuries');
+        }
+        const mapped: SoccerInjuriesResponse = {
+          teamHref: href,
+          teamName: name,
+          sourcePage: '',
+          supported: payload?.supported !== false,
+          source: 'api-football-cache',
+          generatedAt: payload?.cache?.fetchedAt || new Date().toISOString(),
+          injuries: (payload?.injuries ?? []).map((row) => ({
+            player: String(row.playerName || '').trim(),
+            status: (row.status as SoccerInjuryRow['status']) || 'injury',
+            reason: String(row.reason || '').trim() || 'Unavailable',
+            estimatedReturn: row.estimatedReturn ?? null,
+            playerUrl: null,
+          })),
+        };
+        return mapped;
+      }
+
       const response = await fetch(
-        `/api/soccer/injuries?href=${encodeURIComponent(href)}&teamName=${encodeURIComponent(
-          href === teamHref ? teamName ?? '' : opponentName ?? ''
-        )}`,
+        `/api/soccer/injuries?href=${encodeURIComponent(href)}&teamName=${encodeURIComponent(name)}`,
         {
           cache: 'no-store',
           signal: controller.signal,
@@ -213,7 +250,10 @@ export function SoccerInjuriesCard({
       return payload;
     };
 
-    void Promise.all([fetchInjuries(teamHref), fetchInjuries(opponentHref)])
+    void Promise.all([
+      fetchInjuries(teamHref, teamName ?? ''),
+      fetchInjuries(opponentHref, opponentName ?? ''),
+    ])
       .then(([selectedPayload, opponentPayload]) => {
         if (cancelled) return;
         setTeamData(selectedPayload);

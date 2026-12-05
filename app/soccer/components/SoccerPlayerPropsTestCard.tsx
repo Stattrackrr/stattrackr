@@ -11,6 +11,7 @@ import type {
   SoccerPlayerPropsChartSnapshot,
 } from '@/app/soccer/components/soccerPlayerPropsTypes';
 import { buildPlayerMainChartTiles } from '@/app/soccer/components/soccerPlayerStatCatalog';
+import { isAfPlayerId, isAfTeamHref } from '@/lib/soccer/clubIds';
 
 type PlayerPropsResponse = {
   success?: boolean;
@@ -21,7 +22,7 @@ type PlayerPropsResponse = {
 
 type SoccerPlayerPropsTestCardProps = {
   teamHref: string | null;
-  /** Squad slug from cached batch (e.g. haaland-erling). Required before any fetch runs. */
+  /** Squad slug from cached batch (e.g. haaland-erling) or numeric API-Football player id. */
   playerKey?: string | null;
   /** Display name for player-stats matching; recommended when playerKey is set. */
   displayName?: string | null;
@@ -414,11 +415,17 @@ export function SoccerPlayerPropsTestCard({
   useLayoutEffect(() => {
     const href = String(teamHref || '').trim();
     const pk = String(playerKey || '').trim().toLowerCase();
-    if (!href || !pk || !PLAYER_KEY_PARAM_RE.test(pk)) {
+    const useAf = isAfTeamHref(href) || isAfPlayerId(pk);
+    if (!pk || (!useAf && (!href || !PLAYER_KEY_PARAM_RE.test(pk)))) {
       setMatches([]);
       return;
     }
-    const cached = readPlayerPropsChartCache(href, pk);
+    if (useAf && !isAfPlayerId(pk)) {
+      setMatches([]);
+      return;
+    }
+    const cacheHref = href || (useAf ? `/af/player/${pk}` : '');
+    const cached = cacheHref ? readPlayerPropsChartCache(cacheHref, pk) : null;
     if (cached?.length) {
       setMatches(cached);
       setError(null);
@@ -430,7 +437,14 @@ export function SoccerPlayerPropsTestCard({
   useEffect(() => {
     const href = String(teamHref || '').trim();
     const pk = String(playerKey || '').trim().toLowerCase();
-    if (!href || !pk || !PLAYER_KEY_PARAM_RE.test(pk)) {
+    const useAf = isAfTeamHref(href) || isAfPlayerId(pk);
+    if (!pk || (!useAf && (!href || !PLAYER_KEY_PARAM_RE.test(pk)))) {
+      setMatches([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+    if (useAf && !isAfPlayerId(pk)) {
       setMatches([]);
       setLoading(false);
       setError(null);
@@ -439,20 +453,37 @@ export function SoccerPlayerPropsTestCard({
 
     let cancelled = false;
     const controller = new AbortController();
-    // Request all 7 Soccerway tabs; UI filters which keys it surfaces dynamically.
-    const params = new URLSearchParams({ href, cacheOnly: '1', limit: '0', categories: 'all', season: 'current' });
-    params.set('playerKey', pk);
-    const dn = String(displayName || '').trim();
-    if (dn) params.set('player', dn);
-    const snapshot = readPlayerPropsChartCache(href, pk);
+    const cacheHref = href || (useAf ? `/af/player/${pk}` : '');
+    const snapshot = cacheHref ? readPlayerPropsChartCache(cacheHref, pk) : null;
     setLoading(!snapshot?.length);
     setError(null);
 
-    fetch(`/api/soccer/player-props-test?${params.toString()}`, { signal: controller.signal, cache: 'no-store' })
+    const url = useAf
+      ? `/api/soccer/af/player-game-logs?${new URLSearchParams({
+          playerId: pk,
+          season: 'current',
+          limit: '0',
+        }).toString()}`
+      : (() => {
+          // Request all 7 Soccerway tabs; UI filters which keys it surfaces dynamically.
+          const params = new URLSearchParams({
+            href,
+            cacheOnly: '1',
+            limit: '0',
+            categories: 'all',
+            season: 'current',
+          });
+          params.set('playerKey', pk);
+          const dn = String(displayName || '').trim();
+          if (dn) params.set('player', dn);
+          return `/api/soccer/player-props-test?${params.toString()}`;
+        })();
+
+    fetch(url, { signal: controller.signal, cache: 'no-store' })
       .then(async (response) => {
         const payload = (await response.json().catch(() => null)) as PlayerPropsResponse | null;
         if (!response.ok || payload?.success === false) {
-          throw new Error(payload?.error || `Player props test request failed (${response.status})`);
+          throw new Error(payload?.error || `Player props request failed (${response.status})`);
         }
         return payload;
       })
@@ -460,7 +491,7 @@ export function SoccerPlayerPropsTestCard({
         if (cancelled) return;
         const next = Array.isArray(payload?.matches) ? payload.matches : [];
         setMatches(next);
-        if (next.length) writePlayerPropsChartCache(href, pk, next);
+        if (next.length && cacheHref) writePlayerPropsChartCache(cacheHref, pk, next);
       })
       .catch((err: unknown) => {
         if (cancelled || (err instanceof Error && err.name === 'AbortError')) return;

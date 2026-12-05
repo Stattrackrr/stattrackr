@@ -151,6 +151,7 @@ export function mapPlayerGameAdvanced(row: Obj) {
     passes: int(row.passes),
     secondary_assists: int(row.secondary_assists),
     free_throw_assists: int(row.free_throw_assists),
+    potential_assists: int(row.potential_assists ?? row.potential_ast),
     rebound_chances_total: int(row.rebound_chances_total),
     rebound_chances_off: int(row.rebound_chances_off),
     rebound_chances_def: int(row.rebound_chances_def),
