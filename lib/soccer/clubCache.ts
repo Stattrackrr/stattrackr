@@ -219,25 +219,48 @@ export async function mergeSoccerAfPlayerLogs(
   photo: string | null,
   incoming: SoccerAfPlayerLogsCache['games']
 ): Promise<SoccerAfPlayerLogsCache> {
-  const existing = (await readSoccerAfPlayerLogs(playerId)) ?? {
-    fetchedAt: new Date().toISOString(),
-    playerId,
-    playerName,
-    photo,
-    games: [],
+  const key = soccerAfPlayerLogsKey(playerId);
+  const buildNext = (existing: SoccerAfPlayerLogsCache | null): SoccerAfPlayerLogsCache => {
+    const byFixture = new Map<number, SoccerAfPlayerLogsCache['games'][number]>();
+    for (const g of existing?.games ?? []) byFixture.set(g.fixtureId, g);
+    for (const g of incoming) byFixture.set(g.fixtureId, g);
+    return capGames({
+      fetchedAt: new Date().toISOString(),
+      playerId,
+      playerName:
+        preferFullSoccerPlayerName(playerName, existing?.playerName) ||
+        playerName ||
+        existing?.playerName ||
+        playerName,
+      photo: photo ?? existing?.photo ?? null,
+      games: [...byFixture.values()].sort((a, b) => a.kickoffUnix - b.kickoffUnix),
+    });
   };
-  const byFixture = new Map<number, (typeof incoming)[number]>();
-  for (const g of existing.games) byFixture.set(g.fixtureId, g);
-  for (const g of incoming) byFixture.set(g.fixtureId, g);
-  const next: SoccerAfPlayerLogsCache = {
-    fetchedAt: new Date().toISOString(),
-    playerId,
-    playerName: preferFullSoccerPlayerName(playerName, existing.playerName) || playerName || existing.playerName,
-    photo: photo ?? existing.photo,
-    games: [...byFixture.values()].sort((a, b) => a.kickoffUnix - b.kickoffUnix),
-  };
-  await writeSoccerAfPlayerLogs(next);
-  return next;
+
+  // CAS merge — concurrent warm/cron writers must not clobber each other's fixtures.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const [raw] = await sharedCache.getRawManyStrict([key]);
+    const existing = parseSoccerAfCacheRaw<SoccerAfPlayerLogsCache>(raw);
+    const next = buildNext(
+      existing && Array.isArray(existing.games)
+        ? existing
+        : {
+            fetchedAt: new Date().toISOString(),
+            playerId,
+            playerName,
+            photo,
+            games: [],
+          }
+    );
+    const [applied] = await sharedCache.casSetMany([
+      { key, expectedRaw: raw, value: next, ttlSeconds: PLAYER_LOGS_TTL },
+    ]);
+    if (applied) return next;
+  }
+
+  const fallback = buildNext(await readSoccerAfPlayerLogs(playerId));
+  await writeSoccerAfPlayerLogs(fallback);
+  return fallback;
 }
 
 /**

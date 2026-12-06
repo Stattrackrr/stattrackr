@@ -84,6 +84,11 @@ export type SoccerAfWarmOptions = {
   includeTeamStats?: boolean;
   /** Hard stop when API request count hits this (0 = no cap). */
   maxRequests?: number;
+  /**
+   * Re-ingest finished fixtures even when already in the warmed set.
+   * Use after lost player-log merges (races) so charts can refill history.
+   */
+  force?: boolean;
 };
 
 export type SoccerAfWarmLeagueResult = {
@@ -189,9 +194,10 @@ async function warmOneFixture(params: {
   season: number;
   includeTeamStats: boolean;
   rosterAccumulator: Map<string, SoccerAfRosterPlayer>;
-}): Promise<{ playersTouched: number }> {
+}): Promise<{ playersTouched: number; playerRows: number }> {
   const { fixture, league, season, includeTeamStats, rosterAccumulator } = params;
   const teams = await afLoadFixturePlayers(fixture.fixture.id);
+  const playerRows = teams.reduce((sum, block) => sum + (block.players?.length ?? 0), 0);
   let playersTouched = 0;
 
   // Prefer detailed roles from cached formation+grid lineups when available.
@@ -305,7 +311,7 @@ async function warmOneFixture(params: {
   await mergeSoccerAfTeamResult(fixture.teams.home.id, teamResult);
   await mergeSoccerAfTeamResult(fixture.teams.away.id, teamResult);
 
-  return { playersTouched };
+  return { playersTouched, playerRows };
 }
 
 async function ensureTeamsCache(league: SoccerClubLeague, season: number): Promise<SoccerAfTeamRow[]> {
@@ -481,6 +487,7 @@ export async function warmSoccerAfClubCache(options: SoccerAfWarmOptions = {}): 
   const refreshNextGames = options.refreshNextGames !== false;
   const refreshInjuries = options.refreshInjuries !== false;
   const refreshStandings = options.refreshStandings !== false;
+  const force = options.force === true;
 
   const leagues = resolveSoccerClubWarmLeagues(scope);
   // Fair share across (league × season) so Prem / current season cannot starve the rest.
@@ -554,7 +561,9 @@ export async function warmSoccerAfClubCache(options: SoccerAfWarmOptions = {}): 
         .sort((a, b) => (b.fixture.timestamp || 0) - (a.fixture.timestamp || 0));
       leagueResult.finishedFixtures = finished.length;
 
-      const pending = finished.filter((f) => !warmedSet.has(f.fixture.id));
+      const pending = force
+        ? finished
+        : finished.filter((f) => !warmedSet.has(f.fixture.id));
       const rosterAccumulator = new Map<string, SoccerAfRosterPlayer>();
       const existingRoster = await readSoccerAfRoster(league.leagueId, season);
       if (existingRoster?.players) {
@@ -575,14 +584,17 @@ export async function warmSoccerAfClubCache(options: SoccerAfWarmOptions = {}): 
           leagueResult.skippedQuota = true;
           break;
         }
-        const { playersTouched } = await warmOneFixture({
+        const { playersTouched, playerRows } = await warmOneFixture({
           fixture,
           league,
           season,
           includeTeamStats,
           rosterAccumulator,
         });
-        warmedSet.add(fixture.fixture.id);
+        // Empty /fixtures/players (quota blip) must not permanently skip the fixture.
+        if (playerRows > 0) {
+          warmedSet.add(fixture.fixture.id);
+        }
         fixturesBudget -= 1;
         leagueResult.warmedThisRun += 1;
         leagueResult.playersTouched += playersTouched;
@@ -1196,7 +1208,9 @@ export async function warmSoccerBoardH2hHistory(options: {
             includeTeamStats: season === current,
             rosterAccumulator,
           });
-          warmedSet.add(fixture.fixture.id);
+          if (touched.playerRows > 0) {
+            warmedSet.add(fixture.fixture.id);
+          }
           warmedThisRun += 1;
           playersTouched += touched.playersTouched;
         } catch {

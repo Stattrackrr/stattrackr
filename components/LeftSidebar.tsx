@@ -6,7 +6,7 @@ import { useState, Dispatch, SetStateAction, useEffect, useRef, type ReactNode }
 import { createPortal } from "react-dom";
 import { Crosshair, LayoutList, MessageSquareText, Sparkles } from "lucide-react";
 import { StatTrackrLogoWithText } from "./StatTrackrLogo";
-import { CHAT_UNDER_MAINTENANCE, NBA_OFFSEASON_SIDEBAR_LABEL, NBA_PUBLIC_ENABLED, NBA_SIDEBAR_CLOSED_LABEL, SOCCER_PUBLIC_ENABLED, TENNIS_PUBLIC_ENABLED } from "@/lib/nbaConstants";
+import { CHAT_UNDER_MAINTENANCE, NBA_OFFSEASON_SIDEBAR_LABEL, NBA_PUBLIC_ENABLED, NBA_SIDEBAR_CLOSED_LABEL, SOCCER_PUBLIC_ENABLED, TENNIS_PUBLIC_ENABLED, propsPathForSport } from "@/lib/nbaConstants";
 import { useTheme } from "../contexts/ThemeContext";
 import { useChatUnread } from "@/lib/chatUnread";
 import { usePicksUnread } from "@/lib/aiPicks/unread";
@@ -412,7 +412,7 @@ export default function LeftSidebar({
       logo: <SportLogo sport="nbl" />,
     },
     ...(SOCCER_PUBLIC_ENABLED
-      ? [{ name: "Soccer", href: "/soccer", logo: <SportLogo sport="soccer" /> }]
+      ? [{ name: "Soccer", href: propsPathForSport('soccer'), logo: <SportLogo sport="soccer" /> }]
       : []),
     {
       name: "ATP",

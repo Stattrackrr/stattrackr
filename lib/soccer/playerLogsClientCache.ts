@@ -9,7 +9,8 @@ import { soccerClubChartHistoryYears } from '@/lib/soccer/clubLeagues';
 import { preferFullSoccerPlayerName } from '@/lib/soccer/playerDisplayName';
 
 /** Bump when match-row shape / history window changes (v3: drop 0-minute DNPs). */
-export const SOCCER_PLAYER_LOGS_CACHE_PREFIX = 'soccerPlayerLogsCache:v3';
+// v4: invalidate thin logs after CAS merge + force rewarm of history.
+export const SOCCER_PLAYER_LOGS_CACHE_PREFIX = 'soccerPlayerLogsCache:v4';
 export const SOCCER_PLAYER_LOGS_CACHE_TTL_MS = 1000 * 60 * 60 * 6;
 
 export type SoccerPlayerLogsCacheEntry = {

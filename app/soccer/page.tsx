@@ -1147,7 +1147,7 @@ export default function SoccerDashboardPage() {
       /* ignore */
     }
     setNavigatingToProps(true);
-    const returnPath = consumePropsReturnPath('combined');
+    const returnPath = consumePropsReturnPath('soccer');
     router.prefetch(returnPath);
     router.push(returnPath);
   }, [router]);

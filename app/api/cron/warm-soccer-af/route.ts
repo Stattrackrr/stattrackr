@@ -33,6 +33,7 @@ export const maxDuration = 300;
  *   refreshInjuries=1|0
  *   refreshStandings=1|0
    *   includeTeamStats=1|0
+   *   force=1 — re-ingest finished fixtures even if already marked warmed (repairs thin player logs)
    *   warmH2h=1|0 (default 1) — also warm prior-season board head-to-heads for props H2H
    *   h2hMaxFixtures=80  h2hMaxRequests=400
    */
@@ -83,6 +84,7 @@ export async function GET(request: NextRequest) {
       refreshInjuries: parseBool('refreshInjuries', true),
       refreshStandings: parseBool('refreshStandings', true),
       includeTeamStats: parseBool('includeTeamStats', true),
+      force: parseBool('force', false),
     });
 
     const pendingSlots = result.leagues.filter(
