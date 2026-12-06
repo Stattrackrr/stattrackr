@@ -2116,7 +2116,8 @@ const PROPS_NEXT_SPORT_SURVEY_STORAGE_PREFIX = 'props-next-sport-survey-v1';
 const NEXT_SPORT_SURVEY_OPTIONS = ['Tennis', 'Soccer', 'MLB', 'Esports'] as const;
 type NextSportSurveyOption = (typeof NEXT_SPORT_SURVEY_OPTIONS)[number];
 const PROPS_NEXT_SPORT_SURVEY_ENDS_AT = '2026-04-14T01:19:00.000Z';
-const PROPS_NBL_ANNOUNCEMENT_DISMISSED_KEY = 'props_nbl_announcement_dismissed_v1';
+/** One-shot What's New on /props after Soccer launch + NBA radar. */
+const PROPS_WHATS_NEW_DISMISSED_KEY = 'props_whats_new_soccer_nba_radar_v1';
 const NBA_TEAM_ABBR_ALIASES: Record<string, string> = {
   WSH: 'WAS',
   GS: 'GSW',
@@ -4677,7 +4678,7 @@ export default function NBALandingPage() {
   const [selectedSurveySport, setSelectedSurveySport] = useState<NextSportSurveyOption | null>(null);
   const [surveySubmitting, setSurveySubmitting] = useState(false);
   const [surveyError, setSurveyError] = useState<string | null>(null);
-  const [nblAnnouncementOpen, setNblAnnouncementOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const surveyStorageKey = useMemo(
     () => viewerId ? `${PROPS_NEXT_SPORT_SURVEY_STORAGE_PREFIX}:${viewerId}` : null,
     [viewerId]
@@ -4695,13 +4696,13 @@ export default function NBALandingPage() {
   }, []);
   const isSurveyClosed = useMemo(() => Date.now() >= Date.parse(PROPS_NEXT_SPORT_SURVEY_ENDS_AT), []);
 
-  const dismissNblAnnouncement = useCallback(() => {
+  const dismissWhatsNew = useCallback(() => {
     try {
-      localStorage.setItem(PROPS_NBL_ANNOUNCEMENT_DISMISSED_KEY, '1');
+      localStorage.setItem(PROPS_WHATS_NEW_DISMISSED_KEY, '1');
     } catch {
       // Ignore storage errors.
     }
-    setNblAnnouncementOpen(false);
+    setWhatsNewOpen(false);
   }, []);
 
   const handleNextSportSurveySubmit = useCallback(async () => {
@@ -4912,8 +4913,13 @@ export default function NBALandingPage() {
       localStorage.removeItem(NOTIFICATION_STORAGE_KEY);
       localStorage.removeItem('stattrackr-popup-shown');
       localStorage.removeItem('afl_launch_popup_dismissed_v1');
+      localStorage.removeItem('props_nbl_announcement_dismissed_v1');
+      if (localStorage.getItem(PROPS_WHATS_NEW_DISMISSED_KEY) !== '1') {
+        setWhatsNewOpen(true);
+      }
     } catch {
-      // ignore storage errors
+      // ignore storage errors — still show What's New if storage is blocked
+      setWhatsNewOpen(true);
     }
     // Set dropdown container to document.body for portal rendering
     if (typeof document !== 'undefined') {
@@ -14089,53 +14095,136 @@ export default function NBALandingPage() {
       </button>
       )}
 
-      {nblAnnouncementOpen && !surveyOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      {whatsNewOpen && !surveyOpen && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
           <div
-            className={`w-full max-w-md rounded-3xl border shadow-2xl ${
-              mounted && isDark ? 'bg-[#081525]/95 border-slate-700/80' : 'bg-white/95 border-gray-200'
+            className={`w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] overflow-y-auto overscroll-contain rounded-3xl border shadow-2xl ${
+              mounted && isDark ? 'bg-[#07111f] border-slate-700/70' : 'bg-white border-gray-200'
             }`}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="props-nbl-announcement-title"
+            aria-labelledby="props-whats-new-title"
           >
-            <div className="p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-2xl border ${
+            <div className="relative overflow-hidden">
+              <img
+                src="/announcements/whats-new-soccer-dashboard.png"
+                alt="Soccer research dashboard showing player charts, pitch breakdown, and situation filters"
+                className="block h-[18vh] sm:h-auto w-full sm:max-h-[42vh] object-cover object-top"
+              />
+              <div
+                className={`pointer-events-none absolute inset-x-0 bottom-0 h-10 sm:h-20 ${
+                  mounted && isDark
+                    ? 'bg-gradient-to-t from-[#07111f] to-transparent'
+                    : 'bg-gradient-to-t from-white to-transparent'
+                }`}
+              />
+            </div>
+
+            <div className="px-4 pb-4 pt-3 sm:px-7 sm:pb-7 sm:pt-5">
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <div
+                  className={`flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl border ${
                     mounted && isDark ? 'border-slate-700 bg-slate-900/80' : 'border-gray-200 bg-gray-50'
-                  }`}>
-                    <StatTrackrLogo className="w-8 h-8" />
+                  }`}
+                >
+                  <StatTrackrLogo className="w-6 h-6 sm:w-8 sm:h-8" />
+                </div>
+                <div className="min-w-0">
+                  <div
+                    className={`text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] ${
+                      mounted && isDark ? 'text-purple-300/85' : 'text-purple-600'
+                    }`}
+                  >
+                    What&apos;s New
                   </div>
-                  <div>
-                    <div className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${
-                      mounted && isDark ? 'text-purple-300/80' : 'text-purple-600'
-                    }`}>
-                      Coming Next
-                    </div>
-                    <h2
-                      id="props-nbl-announcement-title"
-                      className={`mt-1 text-[28px] leading-none font-semibold ${
-                        mounted && isDark ? 'text-white' : 'text-gray-900'
-                      }`}
-                    >
-                      NBL is next
-                    </h2>
-                  </div>
+                  <h2
+                    id="props-whats-new-title"
+                    className={`mt-0.5 text-lg sm:text-[30px] leading-snug sm:leading-tight font-semibold tracking-tight ${
+                      mounted && isDark ? 'text-white' : 'text-gray-900'
+                    }`}
+                  >
+                    Soccer is live. NBA just leveled up.
+                  </h2>
                 </div>
               </div>
 
-              <p className={`mt-4 text-sm sm:text-[15px] leading-6 ${mounted && isDark ? 'text-slate-300' : 'text-gray-600'}`}>
-                We&apos;re going to build the next sport properly, just like AFL and NBA.
-              </p>
-              <p className={`mt-3 text-sm sm:text-[15px] leading-6 ${mounted && isDark ? 'text-slate-300' : 'text-gray-600'}`}>
-                Next up: <span className={`font-semibold ${mounted && isDark ? 'text-white' : 'text-gray-900'}`}>NBL</span>. Same quality bar you already get on AFL and NBA.
-              </p>
+              <div className="mt-3 sm:mt-5 grid gap-2 sm:gap-3">
+                <div
+                  className={`rounded-xl sm:rounded-2xl border p-3 sm:p-4 ${
+                    mounted && isDark ? 'border-slate-700/70 bg-white/[0.03]' : 'border-gray-200 bg-gray-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex h-5 sm:h-6 min-w-[1.5rem] sm:min-w-[1.75rem] items-center justify-center rounded-md px-1.5 text-[10px] sm:text-[11px] font-bold tabular-nums ${
+                        mounted && isDark ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      12
+                    </span>
+                    <div
+                      className={`text-[13px] sm:text-sm font-semibold ${
+                        mounted && isDark ? 'text-white' : 'text-gray-900'
+                      }`}
+                    >
+                      Soccer research dashboard
+                    </div>
+                  </div>
+                  <p
+                    className={`mt-1.5 sm:mt-2 text-[12px] sm:text-sm leading-5 sm:leading-6 ${
+                      mounted && isDark ? 'text-slate-300' : 'text-gray-600'
+                    }`}
+                  >
+                    <span className="sm:hidden">
+                      Props, charts, pitch maps, injuries, and tables across{' '}
+                      <span className={`font-semibold ${mounted && isDark ? 'text-white' : 'text-gray-900'}`}>
+                        12 leagues
+                      </span>
+                      {' '}including EPL, La Liga, Serie A, Bundesliga, Ligue 1, MLS, and A League.
+                    </span>
+                    <span className="hidden sm:inline">
+                      Props, charts, pitch maps, injuries, and league tables across{' '}
+                      <span className={`font-semibold ${mounted && isDark ? 'text-white' : 'text-gray-900'}`}>
+                        12 leagues
+                      </span>
+                      : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Championship, Liga Portugal,
+                      Belgian Pro League, Super Lig, MLS, A League, and Scottish Premiership.
+                    </span>
+                  </p>
+                </div>
+
+                <div
+                  className={`rounded-xl sm:rounded-2xl border p-3 sm:p-4 ${
+                    mounted && isDark ? 'border-slate-700/70 bg-white/[0.03]' : 'border-gray-200 bg-gray-50'
+                  }`}
+                >
+                  <div
+                    className={`text-[13px] sm:text-sm font-semibold ${
+                      mounted && isDark ? 'text-white' : 'text-gray-900'
+                    }`}
+                  >
+                    NBA spider web graph
+                  </div>
+                  <p
+                    className={`mt-1.5 sm:mt-2 text-[12px] sm:text-sm leading-5 sm:leading-6 ${
+                      mounted && isDark ? 'text-slate-300' : 'text-gray-600'
+                    }`}
+                  >
+                    <span className="sm:hidden">
+                      NBA dashboard now has a spider web profile for rebound and assist shape vs the field.
+                    </span>
+                    <span className="hidden sm:inline">
+                      The NBA dashboard now includes a spider web profile so you can read rebound and assist
+                      shape against the field in one view.
+                    </span>
+                  </p>
+                </div>
+              </div>
 
               <button
                 type="button"
-                onClick={dismissNblAnnouncement}
-                className="mt-5 inline-flex w-full items-center justify-center rounded-2xl bg-gradient-to-r from-purple-600 to-violet-500 px-4 py-3.5 text-sm font-semibold text-white transition hover:from-purple-500 hover:to-violet-400"
+                onClick={dismissWhatsNew}
+                className="mt-3 sm:mt-5 inline-flex w-full items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-r from-purple-600 to-violet-500 px-4 py-3 sm:py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-900/20 transition hover:from-purple-500 hover:to-violet-400"
               >
                 Got it
               </button>
