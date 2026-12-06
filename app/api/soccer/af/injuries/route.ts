@@ -106,8 +106,7 @@ export async function GET(request: NextRequest) {
   const leagueParam = String(sp.get('league') || sp.get('leagueId') || '').trim();
   const teamIdRaw = Number.parseInt(String(sp.get('teamId') || ''), 10);
   const teamId = Number.isFinite(teamIdRaw) && teamIdRaw > 0 ? teamIdRaw : null;
-  // Live-fill cold cache by default (NBA dash pattern); pass cacheOnly=1 to skip AF.
-  const allowLive = sp.get('cacheOnly') !== '1';
+  const cacheOnly = sp.get('cacheOnly') === '1';
 
   try {
     let leagues = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic);
@@ -124,20 +123,29 @@ export async function GET(request: NextRequest) {
       leagues = [league];
     }
 
+    // Dashboard = Redis/last-good only. Warmers pass live=1 (+ single leagueId) to fill.
+    // Never live-fanout all domestics from a user click.
+    const allowLive = !cacheOnly && sp.get('live') === '1' && leagues.length === 1;
+
     const caches = await Promise.all(
       leagues.map((league) => loadLeagueInjuries(league.leagueId, season, allowLive))
     );
 
-    let injuriesList = caches
-      .flatMap((c) => c?.injuries ?? [])
-      .map(toDashInjury);
+    let raw = caches.flatMap((c) => c?.injuries ?? []);
 
     // League feed empty/cold: try team-scoped AF injuries (often still populated).
-    if (!injuriesList.length && teamId != null && leagues.length === 1) {
+    if (!raw.length && teamId != null && leagues.length === 1) {
       const teamCache = await loadTeamInjuries(leagues[0]!.leagueId, season, teamId, allowLive);
-      injuriesList = (teamCache?.injuries ?? []).map(toDashInjury);
+      raw = teamCache?.injuries ?? [];
     }
 
+    // AF often returns one row per fixture miss — keep latest row per player+team.
+    const byPlayer = new Map<string, (typeof raw)[number]>();
+    for (const row of raw) {
+      const key = `${row.teamId}:${row.playerId}`;
+      byPlayer.set(key, row);
+    }
+    let injuriesList = [...byPlayer.values()].map(toDashInjury);
     injuriesList.sort((a, b) => a.team.localeCompare(b.team) || a.player.localeCompare(b.player));
 
     const generatedAt =

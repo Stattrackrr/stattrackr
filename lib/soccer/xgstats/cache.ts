@@ -2,7 +2,8 @@ import sharedCache from '@/lib/sharedCache';
 import { currentXgstatsSeasonYear } from '@/lib/soccer/xgstats/leagues';
 import type { XgstatsShot } from '@/lib/soccer/xgstats/types';
 
-const PREFIX = 'soccer:xgstats:v1';
+/** v3: full-squad indexes + AF/odds team aliases + cross-league club resolve. */
+const PREFIX = 'soccer:xgstats:v3';
 const PLAYER_TTL = 60 * 60 * 12;
 const LEAGUE_INDEX_TTL = 60 * 60 * 24;
 const DEFENSE_TTL = 60 * 60 * 6;

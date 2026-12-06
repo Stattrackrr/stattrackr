@@ -57,6 +57,7 @@ import {
   nbaBestLinePick,
   nbaBookLines,
   nbaHighestOddsBookIndexForLine,
+  parseNbaOddsLine,
   type NbaBookRow,
 } from '@/lib/nba/dash/oddsTypes';
 import { countPostedOddsLines } from '@/lib/dashboardStatLineCounts';
@@ -384,7 +385,7 @@ function readInitialSoccerSelection(): {
     searchQuery:
       (typeof persisted.searchQuery === 'string' && persisted.searchQuery) ||
       player?.name ||
-      (mode === 'team' ? String(persisted.selectedTeam || '') : ''),
+      '',
     incomingOpponent: null,
     incomingLine: null,
     incomingBookmaker: null,
@@ -455,6 +456,27 @@ export default function SoccerDashboardPage() {
   const incomingBookmakerRef = useRef<string | null>(null);
   const hasIncomingSoccerLineRef = useRef(false);
   const autoLineStatRef = useRef<string | null>(null);
+  /** NBA/NBL parity — detect team switches so we don't keep a stale tipoff. */
+  const nextGameTeamKeyRef = useRef<string | null>(null);
+
+  const applyNextGameHint = useCallback(
+    (hint: {
+      opponent?: string | null;
+      tipoff?: string | Date | null;
+      opponentLogo?: string | null;
+    }) => {
+      if (hint.opponent) {
+        setDisplayOpponent(hint.opponent);
+        if (hint.opponentLogo) setMatchupOpponentLogo(hint.opponentLogo);
+      }
+      // Same as NBA/NBL: only set tipoff when present — never wipe a good paint with a null miss.
+      if (hint.tipoff) {
+        const tip = hint.tipoff instanceof Date ? hint.tipoff : new Date(hint.tipoff);
+        if (Number.isFinite(tip.getTime())) setNextGameTipoff(tip);
+      }
+    },
+    []
+  );
 
   const handleOpponentResolved = useCallback(
     (info: { name: string | null; logo: string | null; source: 'next' | 'last' | null }) => {
@@ -541,7 +563,10 @@ export default function SoccerDashboardPage() {
         if (keepLine != null) {
           const stillPosted = Object.values(byStat).some((books) =>
             (books || []).some((book) =>
-              nbaBookLines(book).some((row) => Math.abs(row.line - keepLine) < 1e-6)
+              nbaBookLines(book).some((row) => {
+                const line = parseNbaOddsLine(row.line);
+                return line != null && Math.abs(line - keepLine) < 1e-6;
+              })
             )
           );
           setSoccerLineValue(stillPosted ? keepLine : null);
@@ -919,22 +944,21 @@ export default function SoccerDashboardPage() {
           setTeamsError(data?.error || `Teams failed (${res.status})`);
           return;
         }
-        const list: SoccerSearchTeamHit[] = (data?.teams ?? [])
-          .map((t) => {
-            const teamId = Number(t.teamId);
-            const name = String(t.name || '').trim();
-            if (!Number.isFinite(teamId) || !name) return null;
-            const leagueId = Number(t.leagueId);
-            return {
-              teamId,
-              name,
-              logo: t.logo ?? null,
-              href: String(t.href || '').trim() || `/af/team/${teamId}`,
-              leagueName: String(t.leagueName || '').trim() || 'League',
-              leagueId: Number.isFinite(leagueId) && leagueId > 0 ? leagueId : null,
-            } satisfies SoccerSearchTeamHit;
-          })
-          .filter((t): t is SoccerSearchTeamHit => t != null);
+        const list: SoccerSearchTeamHit[] = [];
+        for (const t of data?.teams ?? []) {
+          const teamId = Number(t.teamId);
+          const name = String(t.name || '').trim();
+          if (!Number.isFinite(teamId) || !name) continue;
+          const leagueId = Number(t.leagueId);
+          list.push({
+            teamId,
+            name,
+            logo: t.logo ?? null,
+            href: String(t.href || '').trim() || `/af/team/${teamId}`,
+            leagueName: String(t.leagueName || '').trim() || 'League',
+            leagueId: Number.isFinite(leagueId) && leagueId > 0 ? leagueId : null,
+          });
+        }
         setClubTeams(list);
       } catch (err) {
         if (!cancelled) {
@@ -1241,7 +1265,7 @@ export default function SoccerDashboardPage() {
     clubTeams,
   ]);
 
-  // Early next-game resolve (NBA parity) — odds / DVP / matchup / kickoff don't wait on lineups.
+  // Instant matchup from props URL / prefetch; confirm tipoff in the background (NBA/NBL parity).
   useEffect(() => {
     if (!selectionHydrated) return;
     const teamId = lineupTeamId;
@@ -1249,39 +1273,44 @@ export default function SoccerDashboardPage() {
       soccerPropsMode === 'player'
         ? selectedPlayer?.team || selectedTeam || ''
         : selectedTeam || '';
-    if (teamId == null) {
+    if (teamId == null && !teamName) {
       setNextGameTipoff(null);
+      setIsGameInProgress(false);
       return;
     }
 
-    const applyTipoff = (raw: string | null | undefined) => {
-      if (!raw) {
-        setNextGameTipoff(null);
-        return;
-      }
-      const tip = new Date(raw);
-      if (Number.isFinite(tip.getTime())) setNextGameTipoff(tip);
-      else setNextGameTipoff(null);
-    };
+    const teamKey = teamId != null ? `id:${teamId}` : `name:${teamName.trim().toLowerCase()}`;
+    const teamChanged = Boolean(nextGameTeamKeyRef.current && nextGameTeamKeyRef.current !== teamKey);
+    nextGameTeamKeyRef.current = teamKey;
 
     const prefetch = readSoccerNextGamePrefetch({ teamId, team: teamName });
-    if (prefetch?.next_opponent) {
-      setDisplayOpponent(prefetch.next_opponent);
-      if (prefetch.opponent_logo) setMatchupOpponentLogo(prefetch.opponent_logo);
+    if (prefetch?.next_opponent || prefetch?.next_game_tipoff) {
+      applyNextGameHint({
+        opponent: prefetch.next_opponent,
+        tipoff: prefetch.next_game_tipoff,
+        opponentLogo: prefetch.opponent_logo,
+      });
+    } else if (teamChanged) {
+      setNextGameTipoff(null);
+      setMatchupOpponentLogo(null);
+      // Keep props/URL opponent if present; only clear tipoff/logo on team switch.
     }
-    if (prefetch?.next_game_tipoff) applyTipoff(prefetch.next_game_tipoff);
+
+    if (teamId == null) return;
 
     let cancelled = false;
-    void fetch(`/api/soccer/af/next-game?teamId=${teamId}`, { cache: 'default' })
+    void fetch(`/api/soccer/af/next-game?teamId=${teamId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
         const opponent = data?.next_opponent ? String(data.next_opponent) : null;
         const logo = data?.opponent_logo ? String(data.opponent_logo) : null;
         const tipoffRaw = data?.next_game_tipoff ? String(data.next_game_tipoff) : null;
-        if (opponent) setDisplayOpponent(opponent);
-        if (logo) setMatchupOpponentLogo(logo);
-        applyTipoff(tipoffRaw);
+        applyNextGameHint({
+          opponent,
+          tipoff: tipoffRaw,
+          opponentLogo: logo,
+        });
         writeSoccerNextGamePrefetch({
           teamId,
           team: teamName || String(teamId),
@@ -1292,7 +1321,7 @@ export default function SoccerDashboardPage() {
         });
       })
       .catch(() => {
-        /* keep URL / prefetch opponent */
+        /* keep URL / prefetch opponent so the rest of the dashboard does not wait */
       });
     return () => {
       cancelled = true;
@@ -1303,6 +1332,7 @@ export default function SoccerDashboardPage() {
     soccerPropsMode,
     selectedPlayer?.team,
     selectedTeam,
+    applyNextGameHint,
   ]);
 
   // Mark kickoff LIVE for ~2h15 after start (NBA tipoff parity).
@@ -1384,14 +1414,17 @@ export default function SoccerDashboardPage() {
     setSelectedPlayer((prev) => (prev ? { ...prev, leagueId } : prev));
   }, [clubTeams, selectedPlayer?.teamId, selectedPlayer?.leagueId]);
 
-  /** Pitch / situation cards only for leagues xgstats covers (and outfield players). */
-  const showXgstatsCards = useMemo(
-    () =>
-      soccerPropsMode === 'player' &&
-      !isSelectedGoalkeeper &&
-      soccerLeagueSupportsXgstats(defenseCompetition.leagueId),
-    [soccerPropsMode, isSelectedGoalkeeper, defenseCompetition.leagueId]
-  );
+  /** Pitch / situation cards for xgstats leagues (outfield). Keep slot while leagueId resolves. */
+  const showXgstatsCards = useMemo(() => {
+    if (soccerPropsMode !== 'player' || isSelectedGoalkeeper || !selectedPlayer) return false;
+    if (defenseCompetition.leagueId == null) return true;
+    return soccerLeagueSupportsXgstats(defenseCompetition.leagueId);
+  }, [
+    soccerPropsMode,
+    isSelectedGoalkeeper,
+    selectedPlayer,
+    defenseCompetition.leagueId,
+  ]);
 
   const steSeasonYear = currentSoccerClubSeasonYear();
   const logoByTeam = useMemo(() => {
@@ -1428,6 +1461,7 @@ export default function SoccerDashboardPage() {
       ? 'drop-shadow(0 0 1px rgba(255,255,255,0.95))'
       : 'drop-shadow(0 0 1px rgba(15,23,42,0.45))',
   } as const;
+  // Same center states as NBA/NBL (Tipoff in → Kickoff in for soccer).
   const matchupCenterStatus =
     displayOpponent && countdown && !isGameInProgress ? (
       <div className="flex flex-col items-center flex-shrink-0 min-w-[72px] xl:min-w-[80px]">

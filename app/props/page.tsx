@@ -683,6 +683,7 @@ function prefetchDashboardFromPropRow(
     | 'awayTeam'
     | 'homeTeamLogo'
     | 'awayTeamLogo'
+    | 'soccerPosition'
   >,
   rowSport: string,
   opts?: { immediate?: boolean }
@@ -3780,7 +3781,6 @@ export default function NBALandingPage() {
       soccerLeagueId?: number | null;
       soccerLeagueLogo?: string | null;
       soccerLeagueName?: string | null;
-      teamId?: string | null;
       teamHref?: string | null;
       sportSource?: CombinedSportSource | null;
       playerIoc?: string | null;
@@ -3928,7 +3928,6 @@ export default function NBALandingPage() {
           soccerLeagueId: typeof r.soccerLeagueId === 'number' ? r.soccerLeagueId : null,
           soccerLeagueLogo: r.soccerLeagueLogo ?? null,
           soccerLeagueName: r.soccerLeagueName ?? null,
-          teamId: r.teamId != null ? String(r.teamId) : null,
           teamHref: r.teamHref ?? null,
           sportSource:
             (r as CombinedPlayerPropRow).sportSource ??
@@ -6315,11 +6314,10 @@ export default function NBALandingPage() {
       'disposals_over': 'Disposals Over',
       'anytime_goal_scorer': 'Anytime Goal Scorer',
       'goals_over': 'Goals Over',
-      // Soccer
+      // Soccer (AST already covered by NBA key above)
       SHOTS: 'Shots',
       SOT: 'Shots on Target',
       GOALS: 'Goals',
-      AST: 'Assists',
       TACKLES: 'Tackles',
       FOULS: 'Fouls',
       'FOULS DRAWN': 'Fouls Drawn',

@@ -119,16 +119,24 @@
       "schedule": "30 16 * * *"
     },
     {
-      "path": "/api/cron/warm-soccer-af",
+      "path": "/api/cron/warm-soccer-af?yearsBack=1&maxFixtures=120&maxRequests=500&warmH2h=0",
+      "schedule": "11,26,41,56 * * * *"
+    },
+    {
+      "path": "/api/cron/warm-soccer-af?yearsBack=3&maxFixtures=180&maxRequests=700&warmSte=0",
       "schedule": "15 */2 * * *"
     },
     {
-      "path": "/api/cron/warm-soccer-ste",
-      "schedule": "25 */2 * * *"
+      "path": "/api/cron/warm-soccer-ste?yearsBack=1",
+      "schedule": "5,35 * * * *"
     },
     {
-      "path": "/api/cron/warm-soccer-dvp",
-      "schedule": "35 */2 * * *"
+      "path": "/api/cron/warm-soccer-dvp?yearsBack=1",
+      "schedule": "20,50 * * * *"
+    },
+    {
+      "path": "/api/cron/warm-soccer-lineups",
+      "schedule": "8,18,28,38,48,58 * * * *"
     },
     {
       "path": "/api/cron/warm-soccer-oddsnet",
@@ -256,6 +264,9 @@
       "maxDuration": 300
     },
     "app/api/cron/warm-soccer-dashboard/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/cron/warm-soccer-lineups/route.ts": {
       "maxDuration": 300
     },
     "app/api/props/combined/route.ts": {

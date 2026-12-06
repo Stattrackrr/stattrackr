@@ -84,11 +84,21 @@ export default function SoccerSituationFilterCard({
   }, [playerName, playerTeam, opponentTeam, leagueId, leagueName]);
 
   if (!playerName) return null;
-  if (!soccerLeagueSupportsXgstats(leagueId)) return null;
+  // League still resolving — keep skeleton shell. Unsupported once known — hide.
+  if (leagueId != null && !soccerLeagueSupportsXgstats(leagueId)) return null;
 
   const rows = payload?.rows ?? [];
-  // Unsupported / empty scrape → drop the whole card (no empty shell).
-  if (!loading && (error || !payload || rows.length === 0 || payload.empty)) return null;
+  const showSkeleton =
+    leagueId == null || loading || (!payload && !error);
+  const confirmedEmpty =
+    !loading &&
+    leagueId != null &&
+    !error &&
+    payload != null &&
+    (rows.length === 0 || payload.empty);
+  // Confirmed empty / uncovered → hide (skeleton only while loading).
+  if (confirmedEmpty) return null;
+  if (error && !loading && !rows.length) return null;
 
   const hasOpponent = Boolean(payload?.opponentCode);
   const teamsN =
@@ -98,6 +108,7 @@ export default function SoccerSituationFilterCard({
 
   const gridCols =
     'grid grid-cols-[minmax(0,1fr)_4.75rem_3.5rem] sm:grid-cols-[minmax(0,1fr)_6rem_4.5rem] items-center gap-x-2 sm:gap-x-3';
+  const pulse = isDark ? 'bg-white/5' : 'bg-gray-100';
 
   return (
     <div className={`w-full overflow-hidden rounded-lg ${isDark ? 'bg-[#0a1929]' : 'bg-white'} border border-gray-200 dark:border-gray-700 shadow-sm`}>
@@ -130,27 +141,23 @@ export default function SoccerSituationFilterCard({
           <span className="shrink-0 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-[11px] font-bold tracking-wide text-gray-700 dark:border-gray-600 dark:bg-white/5 dark:text-gray-200">
             vs {payload.opponentCode}
           </span>
+        ) : showSkeleton ? (
+          <div className={`h-7 w-14 shrink-0 rounded-md animate-pulse ${pulse}`} />
         ) : null}
       </div>
 
       <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-1 border-t border-gray-200 dark:border-gray-700/70">
-        {loading && !payload && (
+        {showSkeleton ? (
           <div className="space-y-1.5 pt-3">
             {Array.from({ length: 6 }, (_, idx) => (
               <div
                 key={idx}
-                className={`h-[52px] rounded-xl animate-pulse ${isDark ? 'bg-white/5' : 'bg-gray-100'}`}
+                className={`h-[52px] rounded-xl animate-pulse ${pulse}`}
                 style={{ animationDelay: `${idx * 0.08}s` }}
               />
             ))}
           </div>
-        )}
-
-        {error && !loading && (
-          <div className="mt-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-3">
-            <p className="text-sm text-yellow-800 dark:text-yellow-300">{error}</p>
-          </div>
-        )}
+        ) : null}
 
         {!error && rows.length > 0 && (
           <>
@@ -224,16 +231,6 @@ export default function SoccerSituationFilterCard({
               })}
             </div>
           </>
-        )}
-
-        {!loading && !error && payload && rows.length === 0 && (
-          <div className="text-center py-10">
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {payload.teamsRanked === 0 && payload.empty
-                ? `${payload.seasonLabel || 'This season'} situation charts aren't available yet for this league.`
-                : `No situation data for ${playerName} this season.`}
-            </p>
-          </div>
         )}
 
         {!error && rows.length > 0 && hasOpponent && (

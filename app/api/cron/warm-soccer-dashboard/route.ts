@@ -11,7 +11,6 @@ import { isAfPlayerId } from '@/lib/soccer/clubIds';
 import { GET as rosterGET } from '@/app/api/soccer/af/roster/route';
 import { GET as teamsGET } from '@/app/api/soccer/af/teams/route';
 import { GET as nextGameGET } from '@/app/api/soccer/af/next-game/route';
-import { GET as lastLineupsGET } from '@/app/api/soccer/af/last-lineups/route';
 import { GET as playerGameLogsGET } from '@/app/api/soccer/af/player-game-logs/route';
 import { GET as involvementShareGET } from '@/app/api/soccer/af/involvement-share/route';
 import { GET as playerProfileGET } from '@/app/api/soccer/af/player-profile/route';
@@ -19,6 +18,7 @@ import { GET as dvpGET } from '@/app/api/soccer/dvp/route';
 import { GET as shotChartGET } from '@/app/api/soccer/shot-chart/route';
 import { GET as injuriesGET } from '@/app/api/soccer/af/injuries/route';
 import { GET as standingsGET } from '@/app/api/soccer/af/standings/route';
+import { loadSoccerLastLineups } from '@/lib/soccer/lastLineups';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -129,8 +129,7 @@ export async function GET(request: NextRequest) {
           req('/api/soccer/af/injuries', {
             leagueId: String(leagueId),
             season,
-            // Don't burn / wipe AF quota during dashboard warm — serve Redis last-good.
-            cacheOnly: '1',
+            live: '1',
           })
         ),
     });
@@ -141,6 +140,7 @@ export async function GET(request: NextRequest) {
           req('/api/soccer/af/standings', {
             leagueId: String(leagueId),
             season,
+            live: '1',
           })
         ),
     });
@@ -153,7 +153,11 @@ export async function GET(request: NextRequest) {
     },
     {
       label: `lineups ${t.name}`,
-      run: () => lastLineupsGET(req('/api/soccer/af/last-lineups', { teamId: String(teamId) })),
+      // Warm path may live-fill AF; dashboard HTTP stays Redis-only.
+      run: async () => {
+        await loadSoccerLastLineups(teamId, { allowAf: true });
+        return new Response(null, { status: 200 });
+      },
     },
     {
       label: `usage L5 ${t.name}`,

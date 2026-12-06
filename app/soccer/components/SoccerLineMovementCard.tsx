@@ -127,7 +127,35 @@ export function SoccerLineMovementCard({
   if (!playerName) {
     body = <Empty text="Select a player to see line movement" />;
   } else if (loading && !movement) {
-    body = <Empty text="Loading line movement…" />;
+    const pulse = isDark ? 'bg-gray-700' : 'bg-gray-200';
+    body = (
+      <div className="space-y-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
+          {Array.from({ length: 3 }, (_, idx) => (
+            <div
+              key={idx}
+              className={`rounded-xl border p-2.5 ${
+                isDark ? 'border-gray-700/70 bg-[#0a1929]' : 'border-gray-200 bg-gray-50'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <div className={`h-6 w-6 rounded-md animate-pulse ${pulse}`} />
+                <div className={`h-3 w-16 rounded animate-pulse ${pulse}`} />
+              </div>
+              <div className="mt-3 flex items-end justify-between">
+                <div className={`h-5 w-16 rounded animate-pulse ${pulse}`} />
+                <div className={`h-4 w-8 rounded animate-pulse ${pulse}`} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-2 pt-1">
+          {Array.from({ length: 4 }, (_, idx) => (
+            <div key={idx} className={`h-9 w-full rounded-lg animate-pulse ${pulse}`} />
+          ))}
+        </div>
+      </div>
+    );
   } else if (error) {
     body = <Empty text={error} tone="warn" />;
   } else if (!statLabel) {

@@ -75,6 +75,7 @@
     "warm:soccer:dashboard": "node scripts/warm-soccer-dashboard.js",
     "warm:soccer:lineups": "node scripts/warm-soccer-lineups.js",
     "warm:soccer:oddsnet": "npx tsx scripts/warm-soccer-oddsnet-now.ts",
+    "ingest:soccer:odds": "bash scripts/ingest-soccer-odds.sh",
     "warm:soccer:af:big5": "node -e \"process.env.SOCCER_AF_SCOPE='big5'; if(!process.env.SOCCER_AF_MAX_FIXTURES) process.env.SOCCER_AF_MAX_FIXTURES='50'; require('./scripts/warm-soccer-af.js')\"",
     "soccer:player-stats:one": "powershell -ExecutionPolicy Bypass -File scripts/run-soccer-player-stats-single.ps1",
     "soccer:player-stats:batch": "powershell -ExecutionPolicy Bypass -File scripts/run-soccer-player-stats-batch.ps1",

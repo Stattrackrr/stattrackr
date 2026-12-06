@@ -1,0 +1,82 @@
+# Manual soccer AF club sync / history warm (NBA Sync parity).
+# Incremental current-season ingest runs from Vercel cron /api/cron/warm-soccer-af
+# every 15 minutes. Use this workflow for forced current-season chips or
+# multi-season history backfill.
+name: Soccer Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'current (1 season) | history (3 seasons) | dashboard'
+        required: true
+        default: 'current'
+        type: choice
+        options:
+          - current
+          - history
+          - dashboard
+      scope:
+        description: 'all | big5 | epl | la-liga | …'
+        required: false
+        default: 'all'
+      max_fixtures:
+        description: 'Max fixtures this run'
+        required: false
+        default: '180'
+
+concurrency:
+  group: soccer-sync
+  cancel-in-progress: false
+
+env:
+  TZ: Australia/Brisbane
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          lfs: false
+
+      - name: Check prod cron secrets
+        id: check
+        env:
+          PROD_URL: ${{ secrets.PROD_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$PROD_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "configured=false" >> $GITHUB_OUTPUT
+            echo "PROD_URL or CRON_SECRET not set; skipping soccer sync"
+          else
+            echo "configured=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Warm soccer AF / dashboard on production
+        if: steps.check.outputs.configured == 'true'
+        env:
+          PROD_URL: ${{ secrets.PROD_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          MODE: ${{ inputs.mode }}
+          SCOPE: ${{ inputs.scope }}
+          MAX_FIXTURES: ${{ inputs.max_fixtures }}
+        run: |
+          set -euo pipefail
+          SCOPE_Q=$(printf '%s' "${SCOPE:-all}" | sed 's/ /%20/g')
+          MAX_Q="${MAX_FIXTURES:-180}"
+          case "${MODE}" in
+            history)
+              PATH_Q="/api/cron/warm-soccer-af?scope=${SCOPE_Q}&yearsBack=3&maxFixtures=${MAX_Q}&maxRequests=700&warmSte=0"
+              ;;
+            dashboard)
+              PATH_Q="/api/cron/warm-soccer-dashboard"
+              ;;
+            *)
+              PATH_Q="/api/cron/warm-soccer-af?scope=${SCOPE_Q}&yearsBack=1&maxFixtures=${MAX_Q}&maxRequests=500&warmH2h=0&refreshNextGames=1"
+              ;;
+          esac
+          bash scripts/ci-curl-prod-cron.sh "$PATH_Q" 280 2

@@ -165,7 +165,34 @@ export default function SoccerOpponentBreakdownCard({
         </div>
 
         {loading ? (
-          <div className="text-sm text-gray-500 dark:text-gray-400 py-4">Loading…</div>
+          <div className="space-y-2 py-1">
+            {Array.from({ length: 5 }, (_, idx) => (
+              <div
+                key={idx}
+                className={`flex items-center justify-between rounded border px-3 py-2 ${
+                  isDark ? 'border-gray-600/60' : 'border-gray-200/80'
+                }`}
+              >
+                <div
+                  className={`h-3.5 w-28 rounded animate-pulse ${
+                    isDark ? 'bg-gray-700' : 'bg-gray-200'
+                  }`}
+                />
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`h-4 w-10 rounded animate-pulse ${
+                      isDark ? 'bg-gray-700' : 'bg-gray-200'
+                    }`}
+                  />
+                  <div
+                    className={`h-6 w-10 rounded animate-pulse ${
+                      isDark ? 'bg-gray-700' : 'bg-gray-200'
+                    }`}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : !leagueId ? (
           <div className={`text-sm py-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
             League not available for this club yet.

@@ -16,8 +16,8 @@ export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const season = Number.parseInt(String(sp.get('season') || ''), 10) || currentSoccerClubSeasonYear();
   const leagueParam = String(sp.get('league') || sp.get('leagueId') || '').trim();
-  // Live-fill cold cache by default; pass cacheOnly=1 to skip AF.
-  const allowLive = sp.get('cacheOnly') !== '1';
+  // Dashboard = Redis only. Warmers/cron pass live=1 to fill cache.
+  const allowLive = sp.get('live') === '1' && sp.get('cacheOnly') !== '1';
 
   if (!leagueParam) {
     return NextResponse.json(
@@ -40,19 +40,25 @@ export async function GET(request: NextRequest) {
     let cached = await readSoccerAfStandings(league.leagueId, season);
 
     if ((!cached || !cached.teams.length) && allowLive) {
-      const blocks = await afLoadStandings(league.leagueId, season);
-      const block = blocks[0];
-      const flat = flattenAfStandings(block?.league?.standings) as AfStandingRow[];
-      const seasonLabel = String(season) + '/' + String(season + 1).slice(-2);
-      cached = {
-        fetchedAt: new Date().toISOString(),
-        leagueId: league.leagueId,
-        leagueName: block?.league?.name || league.name,
-        season,
-        seasonLabel,
-        teams: mapAfStandingsToRows(flat),
-      };
-      await writeSoccerAfStandings(cached);
+      try {
+        const blocks = await afLoadStandings(league.leagueId, season);
+        const block = blocks[0];
+        const flat = flattenAfStandings(block?.league?.standings) as AfStandingRow[];
+        const seasonLabel = String(season) + '/' + String(season + 1).slice(-2);
+        cached = {
+          fetchedAt: new Date().toISOString(),
+          leagueId: league.leagueId,
+          leagueName: block?.league?.name || league.name,
+          season,
+          seasonLabel,
+          teams: mapAfStandingsToRows(flat),
+        };
+        if (cached.teams.length) {
+          await writeSoccerAfStandings(cached);
+        }
+      } catch {
+        // Keep redis miss soft — don't 500 after AF retries.
+      }
     }
 
     if (!cached || !cached.teams.length) {
@@ -65,7 +71,11 @@ export async function GET(request: NextRequest) {
           leagueName: league.name,
           teams: [],
         },
-        { status: 404 }
+        {
+          status: 200,
+          // Don't CDN-cache empty misses — warmers fill Redis soon after.
+          headers: { 'Cache-Control': 'no-store' },
+        }
       );
     }
 
@@ -83,7 +93,7 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : String(err), teams: [] },
-      { status: 500 }
+      { status: 200 }
     );
   }
 }

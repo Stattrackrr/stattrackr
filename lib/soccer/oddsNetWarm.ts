@@ -1,5 +1,5 @@
 /**
- * Warm soccer odds-api.net player props for the 11 domestics (next 48h, ~every 20m).
+ * Warm soccer odds-api.net player props for the 12 domestics (next 48h, ~every 20m).
  */
 
 import {
@@ -27,6 +27,8 @@ export type SoccerOddsNetWarmResult = {
   reused: number;
   requests: number;
   games: number;
+  persistedGames?: number;
+  redisMisses?: number;
   lineMoves: number;
   leagues: Array<{ key: string; listed: number; error?: string }>;
   error?: string;

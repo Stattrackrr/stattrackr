@@ -5,7 +5,6 @@
 import {
   afLoadFixtureLineups,
   afLoadTeamLastFixtures,
-  afLoadTeamNextFixtures,
   type AfFixture,
   type AfFixtureLineupTeam,
 } from '@/lib/soccer/apiFootball';
@@ -165,8 +164,14 @@ type LastFixtureRef = {
   awayId: number;
 };
 
-/** Prefer warmed team-results Redis over live AF /fixtures?last=… */
-async function lastFinishedFixtureRef(teamId: number): Promise<LastFixtureRef | null> {
+/**
+ * Prefer warmed team-results Redis.
+ * Live AF /fixtures?last= only when explicitly allowed (warm cron) — never on dash HTTP.
+ */
+async function lastFinishedFixtureRef(
+  teamId: number,
+  opts?: { allowAf?: boolean }
+): Promise<LastFixtureRef | null> {
   const results = await readSoccerAfTeamResults(teamId);
   const match = results?.matches?.[0];
   if (match?.fixtureId) {
@@ -178,6 +183,8 @@ async function lastFinishedFixtureRef(teamId: number): Promise<LastFixtureRef | 
       awayId: match.away.id,
     };
   }
+
+  if (opts?.allowAf !== true) return null;
 
   const lasts = await afLoadTeamLastFixtures(teamId, 10);
   const fx = lasts.find(finishedStatus) ?? lasts[0] ?? null;
@@ -230,12 +237,13 @@ async function lineupForTeamLastGame(
   teamId: number,
   opts?: { allowAf?: boolean }
 ): Promise<SoccerLastLineupsTeam | null> {
-  const fx = await lastFinishedFixtureRef(teamId);
+  const allowAf = opts?.allowAf === true;
+  const fx = await lastFinishedFixtureRef(teamId, { allowAf });
   if (!fx?.fixtureId) return null;
   const cache = await loadFixtureLineupsCached(
     fx.fixtureId,
     { date: fx.date, kickoffUnix: fx.kickoffUnix },
-    { allowAf: opts?.allowAf !== false }
+    { allowAf }
   );
   if (!cache) return null;
 
@@ -271,6 +279,10 @@ async function lineupForTeamLastGame(
   };
 }
 
+/**
+ * Dashboard request path: Redis only. Live AF next-fixtures belong in warmers —
+ * otherwise cold clicks stack paced AF retries (~15–20s).
+ */
 async function resolveOpponent(teamId: number): Promise<{
   opponentTeamId: number | null;
   opponentName: string | null;
@@ -298,51 +310,22 @@ async function resolveOpponent(teamId: number): Promise<{
     }
   }
 
-  try {
-    const next = (await afLoadTeamNextFixtures(teamId, 3))[0] ?? null;
-    if (next?.teams) {
-      const home = next.teams.home;
-      const away = next.teams.away;
-      if (home.id === teamId) {
-        return {
-          opponentTeamId: away.id,
-          opponentName: away.name,
-          opponentLogo: away.logo || null,
-          opponentSource: 'next',
-        };
-      }
-      if (away.id === teamId) {
-        return {
-          opponentTeamId: home.id,
-          opponentName: home.name,
-          opponentLogo: home.logo || null,
-          opponentSource: 'next',
-        };
-      }
-    }
-  } catch {
-    /* redis / last fallback */
-  }
-
-  const last = await lastFinishedFixtureRef(teamId);
-  if (last) {
-    if (last.homeId === teamId) {
-      const results = await readSoccerAfTeamResults(teamId);
-      const m = results?.matches?.[0];
+  const results = await readSoccerAfTeamResults(teamId);
+  const m = results?.matches?.[0];
+  if (m?.fixtureId && m.home?.id && m.away?.id) {
+    if (m.home.id === teamId) {
       return {
-        opponentTeamId: last.awayId,
-        opponentName: m?.away.name ?? null,
-        opponentLogo: m?.away.logo ?? null,
+        opponentTeamId: m.away.id,
+        opponentName: m.away.name ?? null,
+        opponentLogo: m.away.logo ?? null,
         opponentSource: 'last',
       };
     }
-    if (last.awayId === teamId) {
-      const results = await readSoccerAfTeamResults(teamId);
-      const m = results?.matches?.[0];
+    if (m.away.id === teamId) {
       return {
-        opponentTeamId: last.homeId,
-        opponentName: m?.home.name ?? null,
-        opponentLogo: m?.home.logo ?? null,
+        opponentTeamId: m.home.id,
+        opponentName: m.home.name ?? null,
+        opponentLogo: m.home.logo ?? null,
         opponentSource: 'last',
       };
     }
@@ -356,7 +339,15 @@ async function resolveOpponent(teamId: number): Promise<{
   };
 }
 
-export async function loadSoccerLastLineups(teamId: number): Promise<SoccerLastLineupsPayload> {
+/**
+ * Build last-lineups for the dashboard. Request path is Redis-only (`allowAf=false`);
+ * pass `{ allowAf: true }` from warm crons to fill misses via API-Football.
+ */
+export async function loadSoccerLastLineups(
+  teamId: number,
+  opts?: { allowAf?: boolean }
+): Promise<SoccerLastLineupsPayload> {
+  const allowAf = opts?.allowAf === true;
   const cached = await sharedCache.getJSON<SoccerLastLineupsPayload>(lastLineupsPayloadKey(teamId));
   if (cached?.success && Array.isArray(cached.teams) && cached.teams.length > 0) {
     return cached;
@@ -364,7 +355,7 @@ export async function loadSoccerLastLineups(teamId: number): Promise<SoccerLastL
 
   const opponent = await resolveOpponent(teamId);
 
-  // Redis-first pass (no AF lineup fetch). Fast path when warmers already stored XIs.
+  // Redis-first (and Redis-only on HTTP). Fast when warmers already stored XIs.
   let [selectedLineup, opponentLineup] = await Promise.all([
     lineupForTeamLastGame(teamId, { allowAf: false }),
     opponent.opponentTeamId != null
@@ -372,12 +363,13 @@ export async function loadSoccerLastLineups(teamId: number): Promise<SoccerLastL
       : Promise.resolve(null),
   ]);
 
-  // Only hit AF for missing sides.
-  if (!selectedLineup?.starters.length) {
-    selectedLineup = await lineupForTeamLastGame(teamId, { allowAf: true });
-  }
-  if (opponent.opponentTeamId != null && !opponentLineup?.starters.length) {
-    opponentLineup = await lineupForTeamLastGame(opponent.opponentTeamId, { allowAf: true });
+  if (allowAf) {
+    if (!selectedLineup?.starters.length) {
+      selectedLineup = await lineupForTeamLastGame(teamId, { allowAf: true });
+    }
+    if (opponent.opponentTeamId != null && !opponentLineup?.starters.length) {
+      opponentLineup = await lineupForTeamLastGame(opponent.opponentTeamId, { allowAf: true });
+    }
   }
 
   const teams = [selectedLineup, opponentLineup].filter(

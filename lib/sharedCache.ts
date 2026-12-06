@@ -15,9 +15,16 @@
 import { createHash } from 'crypto';
 import { gunzipSync, gzipSync } from 'zlib';
 
-const REST_URL = process.env.UPSTASH_REDIS_REST_URL || '';
-const REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
-const HAS_UPSTASH = !!(REST_URL && REST_TOKEN);
+function upstashRestUrl(): string {
+  return String(process.env.UPSTASH_REDIS_REST_URL || '').trim();
+}
+function upstashRestToken(): string {
+  return String(process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+}
+/** Lazy — Turbopack/dev can evaluate this module before env is fully injected. */
+function hasUpstash(): boolean {
+  return Boolean(upstashRestUrl() && upstashRestToken());
+}
 const fallbackWarnings = new Set<string>();
 /** Stay under Upstash PAYG 10MB request limit after JSON wrapping of the SET body. */
 const UPSTASH_MAX_REQUEST_BYTES = 8 * 1024 * 1024;
@@ -102,7 +109,7 @@ function warnSharedCacheFallback(operation: string, error: unknown): void {
 }
 
 // One-time dev hint when using in-memory fallback (AFL props etc. will be empty until populated)
-if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development' && !HAS_UPSTASH) {
+if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development' && !hasUpstash()) {
   if (!(typeof globalThis !== 'undefined' && (globalThis as any).__sharedCacheDevHintShown)) {
     console.info(
       '[sharedCache] Using in-memory fallback. For same AFL cache as production, set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in .env.local'
@@ -118,10 +125,10 @@ const memory = new Map<string, { v: any; exp: number }>();
 
 async function upstashPipeline(commands: unknown[][]): Promise<unknown[]> {
   const run = () =>
-    fetch(`${REST_URL}/pipeline`, {
+    fetch(`${upstashRestUrl()}/pipeline`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${REST_TOKEN}`,
+        Authorization: `Bearer ${upstashRestToken()}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(commands),
@@ -150,10 +157,10 @@ async function upstashPipelineStrict(commands: unknown[][]): Promise<unknown[]> 
   for (let attempt = 0; attempt < STRICT_ATTEMPTS; attempt += 1) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
     try {
-      const res = await fetch(`${REST_URL}/pipeline`, {
+      const res = await fetch(`${upstashRestUrl()}/pipeline`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${REST_TOKEN}`,
+          Authorization: `Bearer ${upstashRestToken()}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(commands),
@@ -202,12 +209,12 @@ export type SharedCacheCasEntry = {
 
 /** 'redis' when UPSTASH_* are set (shared across processes); 'memory' otherwise (per-process). */
 export function getSharedCacheBackend(): 'redis' | 'memory' {
-  return HAS_UPSTASH ? 'redis' : 'memory';
+  return hasUpstash() ? 'redis' : 'memory';
 }
 
 export const sharedCache = {
   async getJSON<T = any>(key: string): Promise<T | null> {
-    if (HAS_UPSTASH) {
+    if (hasUpstash()) {
       try {
         const r = await upstash(['GET', key]);
         // Upstash REST returns { result: value }; pipeline may also return raw value or [_, value]
@@ -238,14 +245,14 @@ export const sharedCache = {
   /** Batch GET via chunked Upstash pipeline round-trips (null per missing key). */
   async getJSONMany<T = any>(keys: string[]): Promise<Array<T | null>> {
     if (!keys.length) return [];
-    if (HAS_UPSTASH && keys.length > GET_MANY_CHUNK) {
+    if (hasUpstash() && keys.length > GET_MANY_CHUNK) {
       const out: Array<T | null> = [];
       for (let i = 0; i < keys.length; i += GET_MANY_CHUNK) {
         out.push(...(await sharedCache.getJSONMany<T>(keys.slice(i, i + GET_MANY_CHUNK))));
       }
       return out;
     }
-    if (HAS_UPSTASH) {
+    if (hasUpstash()) {
       try {
         const json = await upstashPipeline(keys.map((key) => ['GET', key]));
         return keys.map((_, i) => {
@@ -285,7 +292,7 @@ export const sharedCache = {
    */
   async getRawManyStrict(keys: string[]): Promise<Array<string | null>> {
     if (!keys.length) return [];
-    if (!HAS_UPSTASH) {
+    if (!hasUpstash()) {
       return keys.map((key) => {
         const hit = memory.get(key);
         if (!hit || (hit.exp && Date.now() > hit.exp)) return null;
@@ -310,7 +317,7 @@ export const sharedCache = {
    */
   async casSetMany(entries: SharedCacheCasEntry[]): Promise<boolean[]> {
     if (!entries.length) return [];
-    if (!HAS_UPSTASH) {
+    if (!hasUpstash()) {
       return entries.map(({ key, expectedRaw, value, ttlSeconds }) => {
         const hit = memory.get(key);
         const live = hit && !(hit.exp && Date.now() > hit.exp) ? JSON.stringify(hit.v) : null;
@@ -351,7 +358,7 @@ export const sharedCache = {
     return out;
   },
   async deleteJSON(key: string): Promise<void> {
-    if (HAS_UPSTASH) {
+    if (hasUpstash()) {
       try {
         await upstash(['DEL', key]);
       } catch (error) {
@@ -363,8 +370,8 @@ export const sharedCache = {
   /** `skipMemory`: with Redis configured, don't also keep the value in this process (caller caches it). */
   async setJSON(key: string, value: any, ttlSeconds: number, opts?: { skipMemory?: boolean }): Promise<void> {
     const exp = ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : 0;
-    if (!(opts?.skipMemory && HAS_UPSTASH)) memory.set(key, { v: value, exp });
-    if (!HAS_UPSTASH) return;
+    if (!(opts?.skipMemory && hasUpstash())) memory.set(key, { v: value, exp });
+    if (!hasUpstash()) return;
     try {
       const { body, skipped } = encodeUpstashValue(value);
       if (skipped) {
@@ -387,7 +394,7 @@ export const sharedCache = {
       const exp = ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : 0;
       memory.set(key, { v: value, exp });
     }
-    if (!HAS_UPSTASH || !entries.length) return;
+    if (!hasUpstash() || !entries.length) return;
     for (let i = 0; i < entries.length; i += SET_CHUNK) {
       const chunk = entries.slice(i, i + SET_CHUNK);
       try {
@@ -412,7 +419,7 @@ export const sharedCache = {
   /** Delete all keys whose string key starts with prefix (e.g. "afl_prop_stats_v1"). */
   async clearKeysByPrefix(prefix: string): Promise<number> {
     const match = prefix.endsWith('*') ? prefix : `${prefix}*`;
-    if (HAS_UPSTASH) {
+    if (hasUpstash()) {
       try {
         let cursor: number | string = 0;
         const keys: string[] = [];

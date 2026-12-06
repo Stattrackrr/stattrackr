@@ -10,6 +10,7 @@ import type {
   SoccerShotZoneId,
   SoccerShotZoneStat,
 } from '@/lib/soccer/xgstats/types';
+import { soccerLeagueSupportsXgstats } from '@/lib/soccer/xgstats/leagues';
 import {
   SOCCER_SHOT_ZONE_IDS,
   SOCCER_SHOT_ZONE_LABELS,
@@ -638,28 +639,58 @@ export function SoccerShotChart({
       setLoading(false);
       return;
     }
-    const softKey = `soccerShotChart:v1:${playerName}|${playerTeam || ''}|${leagueId ?? ''}|${leagueName || ''}`;
-    let softHit = false;
-    try {
-      const raw = sessionStorage.getItem(softKey);
-      if (raw) {
+    // Soft key is player+team only — leagueId often arrives a tick later and must
+    // not wipe a painted chart / flash skeleton (then hide) on the remount.
+    const softKey = `soccerShotChart:v2:${playerName}|${playerTeam || ''}`;
+    const softTtlMs = 6 * 60 * 60 * 1000;
+    const readSoft = (): SoccerShotChartPlayerPayload | null => {
+      try {
+        const raw = sessionStorage.getItem(softKey);
+        if (!raw) return null;
         const parsed = JSON.parse(raw) as { at?: number; data?: SoccerShotChartPlayerPayload };
-        if (parsed?.data && parsed.at != null && Date.now() - Number(parsed.at) < 6 * 60 * 60 * 1000) {
-          setPlayerData(parsed.data);
-          setError(null);
-          setLoading(false);
-          softHit = true;
+        if (
+          parsed?.data &&
+          parsed.at != null &&
+          Date.now() - Number(parsed.at) < softTtlMs &&
+          Number(parsed.data.shotCount || 0) > 0
+        ) {
+          return parsed.data;
         }
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
+      return null;
+    };
+    const writeSoft = (data: SoccerShotChartPlayerPayload) => {
+      if (!data?.shotCount) return;
+      try {
+        sessionStorage.setItem(softKey, JSON.stringify({ at: Date.now(), data }));
+      } catch {
+        /* ignore */
+      }
+    };
+
+    const soft = readSoft();
+    let softHit = false;
+    if (soft) {
+      setPlayerData(soft);
+      setError(null);
+      setLoading(false);
+      softHit = true;
     }
+
     let cancelled = false;
     (async () => {
       if (!softHit) {
         setLoading(true);
         setError(null);
-        setPlayerData(null);
+        // Keep prior paint for same player while leagueId catches up; only clear
+        // when switching to a different player with no soft-paint.
+        setPlayerData((prev) =>
+          prev && String(prev.playerName || '').trim() === String(playerName).trim() && prev.shotCount > 0
+            ? prev
+            : null
+        );
       }
       try {
         const params = new URLSearchParams({ mode: 'player', playerName });
@@ -672,45 +703,40 @@ export function SoccerShotChart({
         if (!res.ok) {
           if (!softHit) {
             setError("Couldn't load shot chart. Try again.");
-            setPlayerData(null);
+            setPlayerData((prev) => (prev?.shotCount ? prev : null));
           }
           return;
         }
         if (!json?.success || json.empty || !json.shotCount) {
+          // Never wipe a good soft-paint / in-flight paint with an empty miss
+          // (common while leagueId is still resolving or xgstats name miss).
           setError(null);
-          const emptyPayload: SoccerShotChartPlayerPayload = {
-            success: true,
-            mode: 'player',
-            playerName,
-            teamName: playerTeam || null,
-            leagueSlug: json?.leagueSlug ?? null,
-            xgstatsPlayerId: json?.xgstatsPlayerId ?? null,
-            xgstatsUrl: json?.xgstatsUrl ?? null,
-            shotCount: 0,
-            points: [],
-            zones: Array.isArray(json?.zones) ? json.zones : [],
-            seasons: Array.isArray(json?.seasons) ? json.seasons : [],
-            empty: true,
-            message: json?.message,
-          };
-          setPlayerData(emptyPayload);
-          try {
-            sessionStorage.setItem(softKey, JSON.stringify({ at: Date.now(), data: emptyPayload }));
-          } catch {
-            /* ignore */
-          }
+          setPlayerData((prev) => {
+            if (prev && prev.shotCount > 0) return prev;
+            return {
+              success: true,
+              mode: 'player',
+              playerName,
+              teamName: playerTeam || null,
+              leagueSlug: json?.leagueSlug ?? null,
+              xgstatsPlayerId: json?.xgstatsPlayerId ?? null,
+              xgstatsUrl: json?.xgstatsUrl ?? null,
+              shotCount: 0,
+              points: [],
+              zones: Array.isArray(json?.zones) ? json.zones : [],
+              seasons: Array.isArray(json?.seasons) ? json.seasons : [],
+              empty: true,
+              message: json?.message,
+            };
+          });
           return;
         }
         setPlayerData(json);
-        try {
-          sessionStorage.setItem(softKey, JSON.stringify({ at: Date.now(), data: json }));
-        } catch {
-          /* ignore */
-        }
+        writeSoft(json);
       } catch {
         if (!cancelled && !softHit) {
           setError("Couldn't load shot chart. Try again.");
-          setPlayerData(null);
+          setPlayerData((prev) => (prev?.shotCount ? prev : null));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -951,9 +977,20 @@ export function SoccerShotChart({
     });
   }, [defenseZones, defenseRanks, leagueTeamsCompared]);
 
-  const showSkeleton = Boolean(playerName) && loading;
+  const hasShots = Boolean(playerData && playerData.shotCount > 0);
+  // Keep shell + skeleton while league resolves or the first fetch is in flight.
+  const showSkeleton =
+    Boolean(playerName) &&
+    !hasShots &&
+    !error &&
+    (leagueId == null || loading || playerData === null);
   const showEmpty =
-    Boolean(playerName) && !loading && !error && playerData && playerData.shotCount <= 0;
+    Boolean(playerName) &&
+    leagueId != null &&
+    !loading &&
+    !error &&
+    playerData != null &&
+    playerData.shotCount <= 0;
 
   const pitchSvg = (pulse?: boolean) => (
     <svg
@@ -1117,14 +1154,18 @@ export function SoccerShotChart({
     </>
   );
 
-  // No player / unsupported league / no scrapeable shots → drop the whole card.
+  // No player / unsupported league → drop the card. While loading, keep the shell + skeleton
+  // so the layout doesn't pop in after the fetch. Confirmed empty (no xgstats coverage) hides.
   if (!playerName) return null;
-  if (!loading && (error || showEmpty || !playerData?.shotCount)) return null;
+  if (leagueId != null && !soccerLeagueSupportsXgstats(leagueId)) return null;
+  if (showEmpty) return null;
 
   return (
     <div className="w-full flex flex-col bg-white dark:bg-[#0a1929] rounded-lg shadow-sm p-4 gap-3 border border-gray-200 dark:border-gray-700">
       {showSkeleton ? (
         renderSkeleton()
+      ) : error && !hasShots ? (
+        renderMessage(error, true)
       ) : (
         <>
           <div className="flex items-center justify-between w-full gap-2 flex-wrap">

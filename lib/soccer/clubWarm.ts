@@ -479,7 +479,7 @@ export async function warmSoccerAfClubCache(options: SoccerAfWarmOptions = {}): 
   const includeTeamStats = options.includeTeamStats !== false;
   const refreshRoster = options.refreshRoster !== false;
   const refreshNextGames = options.refreshNextGames !== false;
-  const refreshInjuries = options.refreshInjuries === true;
+  const refreshInjuries = options.refreshInjuries !== false;
   const refreshStandings = options.refreshStandings !== false;
 
   const leagues = resolveSoccerClubWarmLeagues(scope);

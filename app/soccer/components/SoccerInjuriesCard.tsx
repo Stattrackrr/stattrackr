@@ -95,16 +95,22 @@ export function SoccerInjuriesCard({
   const [loadingImpacts, setLoadingImpacts] = useState<Set<string>>(new Set());
 
   useEffect(() => {
+    // Wait for leagueId — without it the API would fan out every domestic league.
+    if (leagueId == null) {
+      setData(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     setError(null);
     const params = new URLSearchParams();
-    if (leagueId != null) params.set('leagueId', String(leagueId));
+    params.set('leagueId', String(leagueId));
     if (teamId != null) params.set('teamId', String(teamId));
     if (season) params.set('season', String(season));
-    const qs = params.toString();
     fetchJsonDeduped<{ error?: string; injuries?: InjuryRow[]; generatedAt?: string }>(
-      `/api/soccer/af/injuries${qs ? `?${qs}` : ''}`
+      `/api/soccer/af/injuries?${params}`
     )
       .then((json) => {
         if (cancelled) return;
@@ -246,9 +252,27 @@ export function SoccerInjuriesCard({
   };
 
   if (loading) {
+    const pulse = isDark ? 'bg-gray-700' : 'bg-gray-200';
     return (
-      <div className="w-full min-w-0 h-full flex items-center justify-center min-h-[320px] text-sm text-gray-500 dark:text-gray-400">
-        Loading injury list…
+      <div className="w-full min-w-0 h-full flex flex-col min-h-[320px]">
+        <div className="flex items-center justify-between mb-2 gap-2 flex-shrink-0">
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Injury List</h3>
+          <div className={`h-6 w-20 rounded animate-pulse ${pulse}`} />
+        </div>
+        <div className="space-y-2 flex-1">
+          {Array.from({ length: 5 }, (_, idx) => (
+            <div
+              key={idx}
+              className={`rounded-lg border p-3 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className={`h-4 w-28 rounded animate-pulse ${pulse}`} />
+                <div className={`h-5 w-24 rounded-full animate-pulse ${pulse}`} />
+              </div>
+              <div className={`h-3 w-full max-w-[220px] rounded animate-pulse ${pulse}`} />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -428,9 +452,11 @@ export function SoccerInjuriesCard({
                           {showWithWithout && (
                             <>
                               {isLoadingImpact ? (
-                                <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">
-                                  Calculating…
-                                </div>
+                                <div
+                                  className={`h-3 w-48 max-w-full rounded mb-2 animate-pulse ${
+                                    isDark ? 'bg-gray-700' : 'bg-gray-200'
+                                  }`}
+                                />
                               ) : impact ? (
                                 <div className="text-xs text-gray-600 dark:text-gray-300 mb-2">
                                   {impact.noGamesTogether ? (

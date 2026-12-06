@@ -22,8 +22,14 @@ import {
   xgstatsLeagueFromAfId,
   guessXgstatsLeagueSlug,
   xgstatsSeasonLabel,
+  XGSTATS_LEAGUE_SLUGS,
 } from '@/lib/soccer/xgstats/leagues';
-import { namesLooselyMatch, normSoccerName, slugifySoccerName } from '@/lib/soccer/xgstats/names';
+import {
+  matchXgstatsTeamSlug,
+  namesLooselyMatch,
+  normSoccerName,
+  slugifySoccerName,
+} from '@/lib/soccer/xgstats/names';
 import {
   extractXgstatsPlayerLinks,
   extractXgstatsTeamLinks,
@@ -102,9 +108,18 @@ async function loadPlayerShotsById(
   return payload;
 }
 
+/** Reject landing-page-only / capped crawls that miss most squad players. */
+function isLeagueIndexComplete(cached: XgstatsLeagueIndexCache | null | undefined): boolean {
+  if (!cached) return false;
+  const teams = cached.teams?.length ?? 0;
+  const players = cached.players?.length ?? 0;
+  // Every covered league has ≥16 clubs and full squad crawl ≈ 400+ players.
+  return teams >= 10 && players >= 100;
+}
+
 async function loadLeagueIndex(leagueSlug: string): Promise<XgstatsLeagueIndexCache> {
   const cached = await readXgstatsLeagueIndex(leagueSlug);
-  if (cached) return cached;
+  if (isLeagueIndexComplete(cached)) return cached!;
 
   const [leaguePage, statsPage] = await Promise.all([
     fetchXgstatsHtml(xgstatsLeagueUrl(leagueSlug)),
@@ -125,8 +140,8 @@ async function loadLeagueIndex(leagueSlug: string): Promise<XgstatsLeagueIndexCa
     }
   }
 
-  // Pull a few team squads from the league page to broaden the shooter set for defense.
-  const teams = leaguePage.status === 200 ? extractXgstatsTeamLinks(leaguePage.html).slice(0, 12) : [];
+  // Squad crawl — every club in the league (not a top-N cap).
+  const teams = leaguePage.status === 200 ? extractXgstatsTeamLinks(leaguePage.html) : [];
   const squadPages = await mapPool(teams, 4, async (t) => fetchXgstatsHtml(xgstatsTeamUrl(t.slug)));
   for (const page of squadPages) {
     if (page.status !== 200) continue;
@@ -151,35 +166,141 @@ async function loadLeagueIndex(leagueSlug: string): Promise<XgstatsLeagueIndexCa
   return payload;
 }
 
-async function resolvePlayerInLeague(
+/** All xgstats leagues we crawl — preferred league first, then the rest. */
+function resolveLeagueOrder(preferred: string | null | undefined): string[] {
+  const all = [...XGSTATS_LEAGUE_SLUGS];
+  if (preferred && isXgstatsLeagueSlug(preferred)) {
+    return [preferred, ...all.filter((s) => s !== preferred)];
+  }
+  return all;
+}
+
+/** Token overlap for name-order variants (Son Heung-min ↔ heung-min-son). */
+function playerTokensMatch(a: string | null | undefined, b: string | null | undefined): boolean {
+  const ta = normSoccerName(a)
+    .split(' ')
+    .filter((t) => t.length >= 2);
+  const tb = normSoccerName(b)
+    .split(' ')
+    .filter((t) => t.length >= 2);
+  if (ta.length < 2 || tb.length < 2) return false;
+  const setB = new Set(tb);
+  const overlap = ta.filter((t) => setB.has(t)).length;
+  return overlap >= Math.min(ta.length, tb.length);
+}
+
+function matchPlayerInIndex(
+  players: Array<{ id: string; slug: string; nameHint?: string | null }>,
   playerName: string,
-  leagueSlug: string | null
+  wantSlug: string
+): { id: string; slug: string } | null {
+  const hit =
+    players.find((p) => p.slug === wantSlug) ||
+    players.find(
+      (p) =>
+        namesLooselyMatch(p.nameHint, playerName) ||
+        namesLooselyMatch(p.slug.replace(/-/g, ' '), playerName) ||
+        playerTokensMatch(p.slug.replace(/-/g, ' '), playerName) ||
+        playerTokensMatch(p.nameHint, playerName)
+    );
+  return hit ? { id: hit.id, slug: hit.slug } : null;
+}
+
+async function matchPlayerOnTeamPage(
+  playerName: string,
+  teamSlug: string
 ): Promise<{ id: string; slug: string } | null> {
   const wantSlug = slugifySoccerName(playerName);
-  if (leagueSlug && isXgstatsLeagueSlug(leagueSlug)) {
-    const index = await loadLeagueIndex(leagueSlug);
-    const hit =
-      index.players.find((p) => p.slug === wantSlug) ||
-      index.players.find((p) => namesLooselyMatch(p.nameHint, playerName) || namesLooselyMatch(p.slug.replace(/-/g, ' '), playerName));
-    if (hit) return { id: hit.id, slug: hit.slug };
+  try {
+    const page = await fetchXgstatsHtml(xgstatsTeamUrl(teamSlug));
+    if (page.status !== 200) return null;
+    return matchPlayerInIndex(
+      extractXgstatsPlayerLinks(page.html).map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        nameHint: p.slug.replace(/-/g, ' '),
+      })),
+      playerName,
+      wantSlug
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Find the xgstats team slug for an AF/odds name across covered leagues.
+ * Promotion/relegation and wrong AF league stamps are common — never trust
+ * leagueId alone when matching the club.
+ */
+async function resolveTeamSlugAcrossLeagues(
+  teamName: string,
+  preferredLeague?: string | null
+): Promise<{ leagueSlug: string; teamSlug: string } | null> {
+  for (const league of resolveLeagueOrder(preferredLeague)) {
+    try {
+      const index = await loadLeagueIndex(league);
+      const teamSlug = matchXgstatsTeamSlug(index.teams, teamName);
+      if (teamSlug) return { leagueSlug: league, teamSlug };
+    } catch {
+      /* try next league */
+    }
+  }
+  return null;
+}
+
+/**
+ * Resolve via the club squad page using the authoritative xgstats team slug
+ * (e.g. Málaga → malaga-cf, Man Utd → manchester-united) so every roster player
+ * is findable — not only names on the league landing page (~30 links).
+ */
+async function resolvePlayerViaTeamPage(
+  playerName: string,
+  teamName: string | null | undefined,
+  leagueSlug?: string | null
+): Promise<{ id: string; slug: string } | null> {
+  const team = String(teamName || '').trim();
+  if (!team) return null;
+
+  const candidates: string[] = [];
+  const resolved = await resolveTeamSlugAcrossLeagues(team, leagueSlug);
+  if (resolved) candidates.push(resolved.teamSlug);
+
+  const teamSlug = slugifySoccerName(team);
+  for (const guess of [
+    teamSlug,
+    `${teamSlug}-cf`,
+    `${teamSlug}-fc`,
+    `${teamSlug}-ud`,
+    `${teamSlug}-cd`,
+    teamSlug.replace(/-/g, ''),
+  ]) {
+    if (guess && !candidates.includes(guess)) candidates.push(guess);
   }
 
-  // Broader: scan all covered league indexes (cached after first hit).
-  if (!leagueSlug) {
-    const leagues = [
-      'premier-league',
-      'la-liga',
-      'serie-a',
-      'bundesliga',
-      'championship',
-    ] as const;
-    for (const slug of leagues) {
-      const index = await loadLeagueIndex(slug);
-      const hit =
-        index.players.find((p) => p.slug === wantSlug) ||
-        index.players.find((p) => namesLooselyMatch(p.nameHint, playerName));
-      if (hit) return { id: hit.id, slug: hit.slug };
-    }
+  for (const slug of candidates) {
+    const hit = await matchPlayerOnTeamPage(playerName, slug);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+async function resolvePlayerInLeague(
+  playerName: string,
+  leagueSlug: string | null,
+  teamName?: string | null
+): Promise<{ id: string; slug: string } | null> {
+  const wantSlug = slugifySoccerName(playerName);
+
+  // 1) Club squad first — works for every team in every covered league.
+  const viaTeam = await resolvePlayerViaTeamPage(playerName, teamName, leagueSlug);
+  if (viaTeam) return viaTeam;
+
+  // 2) Full squad-crawled indexes (preferred league, then all others).
+  for (const slug of resolveLeagueOrder(leagueSlug)) {
+    const index = await loadLeagueIndex(slug);
+    const hit = matchPlayerInIndex(index.players, playerName, wantSlug);
+    if (hit) return hit;
   }
   return null;
 }
@@ -240,7 +361,7 @@ export async function loadSoccerPlayerShotChart(opts: {
     };
   }
 
-  const resolved = await resolvePlayerInLeague(playerName, leagueSlug);
+  const resolved = await resolvePlayerInLeague(playerName, leagueSlug, opts.teamName);
   if (!resolved) {
     return {
       ...base,
@@ -431,7 +552,7 @@ export async function loadSoccerDefenseShotChart(opts: {
   ) {
     const shots = filterCurrentSeasonShots(cachedDef.shots, seasonYear);
     const zones = buildZoneStats(shots);
-    const situationRanks: SoccerShotSituationRank[] = cachedDef.situationRanks.map((r) => ({
+    const situationRanks: SoccerShotSituationRank[] = (cachedDef.situationRanks ?? []).map((r) => ({
       type: r.type,
       label: situationLabel(r.type),
       attempts: r.attempts,

@@ -957,10 +957,22 @@ export function SoccerInvolvementShare({
   );
 
   if ((loadState === 'loading' || loadState === 'idle') && !animSlices.length) {
+    const pulse = isDark ? 'bg-gray-700' : 'bg-gray-200';
     return (
       <div className="flex flex-col gap-3 min-w-0">
         {header}
-        <div className={`min-h-[280px] flex items-center justify-center text-sm ${muted}`}>Loading team stats</div>
+        <div className="min-h-[280px] flex flex-col items-center justify-center gap-4 py-6">
+          <div className={`h-40 w-40 rounded-full animate-pulse ${pulse}`} />
+          <div className="w-full max-w-xs space-y-2 px-4">
+            {Array.from({ length: 4 }, (_, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <div className={`h-3 w-3 rounded-full animate-pulse ${pulse}`} />
+                <div className={`h-3 flex-1 rounded animate-pulse ${pulse}`} />
+                <div className={`h-3 w-8 rounded animate-pulse ${pulse}`} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

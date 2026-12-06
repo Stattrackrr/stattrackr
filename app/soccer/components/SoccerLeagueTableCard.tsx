@@ -156,9 +156,31 @@ export function SoccerLeagueTableCard({
   }
 
   if (loading && teams.length === 0) {
+    const pulse = isDark ? 'bg-gray-700' : 'bg-gray-200';
     return (
-      <div className="flex items-center justify-center min-h-[160px] text-sm text-gray-500 dark:text-gray-400">
-        Loading league table…
+      <div className="w-full min-w-0">
+        <div className="flex items-center justify-between mb-2 gap-2">
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">League Table</h3>
+          <div className={`h-6 w-28 rounded-lg animate-pulse ${pulse}`} />
+        </div>
+        <div
+          className={`rounded-lg border overflow-hidden min-h-[320px] ${
+            isDark ? 'border-gray-700 bg-[#0a1929]' : 'border-gray-200 bg-white'
+          }`}
+        >
+          <div className={`h-10 ${isDark ? 'bg-[#0f172a]' : 'bg-gray-100'}`} />
+          <div className="p-2 space-y-1.5">
+            {Array.from({ length: 10 }, (_, idx) => (
+              <div key={idx} className="flex items-center gap-2 px-1 py-1.5">
+                <div className={`h-3.5 w-4 rounded animate-pulse ${pulse}`} />
+                <div className={`h-3.5 flex-1 rounded animate-pulse ${pulse}`} />
+                <div className={`h-3.5 w-6 rounded animate-pulse ${pulse}`} />
+                <div className={`h-3.5 w-6 rounded animate-pulse ${pulse}`} />
+                <div className={`h-3.5 w-8 rounded animate-pulse ${pulse}`} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

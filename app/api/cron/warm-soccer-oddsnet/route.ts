@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
 import { upsertCombinedSnapshotSoccerFromList } from '@/lib/combinedPropsSnapshotPaint';
+import type { CombinedAflGame, CombinedPlayerProp } from '@/lib/combinedPropsSnapshotTypes';
 import { warmSoccerBoardH2hHistory } from '@/lib/soccer/clubWarm';
 import { warmSoccerOddsNet } from '@/lib/soccer/oddsNetWarm';
 import { getSoccerPlayerPropsList } from '@/lib/soccer/playerPropsList';
@@ -13,7 +14,7 @@ export const maxDuration = 300;
  * Warm soccer odds-api.net player props → soccer:oddsnet:v1:* Redis,
  * then rebake the props-page enriched list (L5/L10/H2H/Season/Defence)
  * and upsert the combined snapshot soccer slice (NBL parity).
- * Default cadence: every 20 minutes, next 48h window across 11 domestics.
+ * Default cadence: every 20 minutes, next 48h window across 12 domestics.
  *
  * Query: force=1 to bypass freshness skip
  *        warmH2h=0 to skip historical board H2H fixture ingest
@@ -59,8 +60,8 @@ export async function GET(request: NextRequest) {
     const list = await getSoccerPlayerPropsList({ refresh: true }).catch((err) => ({
       success: false,
       propsCount: 0,
-      data: [] as unknown[],
-      games: [] as unknown[],
+      data: [] as CombinedPlayerProp[],
+      games: [] as CombinedAflGame[],
       lastUpdated: null as string | null,
       nextUpdate: null as string | null,
       ingestMessage: null as string | null,
@@ -70,8 +71,8 @@ export async function GET(request: NextRequest) {
     let combinedSoccer = 0;
     if ('data' in list && Array.isArray(list.data) && list.data.length > 0) {
       combinedSoccer = await upsertCombinedSnapshotSoccerFromList({
-        data: list.data,
-        games: Array.isArray(list.games) ? list.games : [],
+        data: list.data as CombinedPlayerProp[],
+        games: Array.isArray(list.games) ? (list.games as CombinedAflGame[]) : [],
         lastUpdated: list.lastUpdated ?? null,
         nextUpdate: list.nextUpdate ?? null,
         ingestMessage: list.ingestMessage ?? null,

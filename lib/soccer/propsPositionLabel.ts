@@ -153,7 +153,8 @@ export function formatSoccerPropsRoleLabel(role: string | null | undefined): str
     .trim()
     .toLowerCase();
   if (!key) return null;
-  return SOCCER_ROLE_LABELS[key] || null;
+  if (!(key in SOCCER_ROLE_LABELS)) return null;
+  return SOCCER_ROLE_LABELS[key as SoccerMappedRoleId] || null;
 }
 
 /** AFL/NBA-style "D - CB" under the player name on the props list. */

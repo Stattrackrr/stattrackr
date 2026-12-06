@@ -62,6 +62,7 @@ export const SOCCER_METRIC_TO_STAT: Record<string, string> = {
 };
 
 export const SOCCER_ODDS_NET_WINDOW_MS = 48 * 60 * 60 * 1000;
+/** Skip re-fetch inside this window — pair with Vercel every-20m soccer odds cron. */
 export const SOCCER_ODDS_NET_MIN_FRESH_MS = 18 * 60 * 1000;
 
 type OddsNetEvent = {
