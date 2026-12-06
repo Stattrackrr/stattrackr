@@ -9,6 +9,7 @@ import {
   nbaBookLines,
   nbaExactLineOnBook,
   nbaH2hMeetsMinOdds,
+  nbaHighestOddsBookIndexForLine,
   nbaLineMatchingValue,
   nbaOuEvenness,
   nbaOuHasOdds,
@@ -127,7 +128,8 @@ export function NbaLineSelector({
         return line != null && Math.abs(line - liveLine) < tol;
       });
     }
-    return books.findIndex((book) => nbaExactLineOnBook(book, liveLine) != null);
+    // Player props / totals: show the book with the highest over for this line.
+    return nbaHighestOddsBookIndexForLine(books, liveLine);
   }, [books, isOu, liveLine, market]);
   const displayBookIndex =
     liveLine != null ? (liveBookIndex != null && liveBookIndex >= 0 ? liveBookIndex : -1) : selectedBookIndex;

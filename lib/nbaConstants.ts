@@ -113,12 +113,16 @@ export function tennisLogoForTour(tour?: string | null): string {
 }
 
 export type TennisPropsSport = 'atp' | 'wta';
-export type PropsSportMode = 'nba' | 'afl' | 'nbl' | 'atp' | 'wta' | 'combined';
-export type SecondaryPropsSport = 'afl' | 'nbl' | 'atp' | 'wta';
-export type PropsRowSport = 'nba' | 'afl' | 'nbl' | 'atp' | 'wta';
+export type PropsSportMode = 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta' | 'combined';
+export type SecondaryPropsSport = 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta';
+export type PropsRowSport = 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta';
 
 export const NBL_PUBLIC_ENABLED = true;
 export const NBL_LOGO_PATH = '/images/nbl-logo.png';
+
+/** Soccer research dashboard + props board. */
+export const SOCCER_PUBLIC_ENABLED = true;
+export const SOCCER_LOGO_PATH = '/images/soccer-logo.webp';
 
 /** Visible in nav; set true to show a maintenance badge and block entry. */
 export const JOURNAL_UNDER_MAINTENANCE = true;
@@ -128,6 +132,10 @@ export const CHAT_ENABLED = !CHAT_UNDER_MAINTENANCE;
 
 export function isNblPropsSport(mode: string | null | undefined): mode is 'nbl' {
   return mode === 'nbl';
+}
+
+export function isSoccerPropsSport(mode: string | null | undefined): mode is 'soccer' {
+  return mode === 'soccer';
 }
 
 export function isTennisPropsSport(mode: string | null | undefined): mode is TennisPropsSport {
@@ -152,12 +160,12 @@ export function propsSportFromTennisTour(tour?: string | null): TennisPropsSport
 }
 
 export function secondaryListSportForMode(mode: PropsSportMode): SecondaryPropsSport {
-  if (mode === 'atp' || mode === 'wta' || mode === 'nbl') return mode;
+  if (mode === 'atp' || mode === 'wta' || mode === 'nbl' || mode === 'soccer') return mode;
   return 'afl';
 }
 
 export function isSecondaryPropsSport(mode: PropsSportMode): mode is SecondaryPropsSport {
-  return mode === 'afl' || mode === 'nbl' || isTennisPropsSport(mode);
+  return mode === 'afl' || mode === 'nbl' || mode === 'soccer' || isTennisPropsSport(mode);
 }
 
 export function defaultPropsSport(): PropsSportMode {
@@ -169,6 +177,9 @@ export function resolvePropsSportParam(sportParam: string | null): PropsSportMod
   if (sportParam === 'combined' || sportParam === 'all' || sportParam == null) return 'combined';
   if (sportParam === 'afl') return AFL_PUBLIC_ENABLED ? 'afl' : 'combined';
   if (sportParam === 'nbl') return 'nbl';
+  if (sportParam === 'soccer' || sportParam === 'football') {
+    return SOCCER_PUBLIC_ENABLED ? 'soccer' : 'combined';
+  }
   if (sportParam === 'wta') return TENNIS_PUBLIC_ENABLED ? 'wta' : 'combined';
   if (sportParam === 'atp' || sportParam === 'tennis') return TENNIS_PUBLIC_ENABLED ? 'atp' : 'combined';
   if (sportParam === 'nba') return NBA_PUBLIC_ENABLED ? 'nba' : 'combined';
@@ -181,6 +192,8 @@ export function propsPathForSport(mode: PropsSportMode, testEventCode?: string |
       ? '/props?sport=afl'
       : mode === 'nbl'
         ? '/props?sport=nbl'
+      : mode === 'soccer'
+        ? '/props?sport=soccer'
       : mode === 'wta'
         ? '/props?sport=wta'
       : mode === 'atp'

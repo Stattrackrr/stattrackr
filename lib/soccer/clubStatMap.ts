@@ -27,7 +27,13 @@ export function mapAfPlayerBlockToCatalogStats(stat: AfPlayerStatBlock | null | 
   const passesAccurate =
     passesTotal > 0 && passAccuracyPct > 0 ? Math.round((passesTotal * passAccuracyPct) / 100) : 0;
 
-  return {
+  const position = String(stat.games?.position || '')
+    .trim()
+    .toLowerCase();
+  const isGoalkeeper =
+    position === 'g' || position === 'gk' || position.startsWith('goalkeeper') || position.startsWith('keeper');
+
+  const out: Record<string, number> = {
     minutes_played: n(stat.games?.minutes),
     goals: n(stat.goals?.total),
     assists: n(stat.goals?.assists),
@@ -49,13 +55,21 @@ export function mapAfPlayerBlockToCatalogStats(stat: AfPlayerStatBlock | null | 
     yellow_cards: n(stat.cards?.yellow),
     red_cards: n(stat.cards?.red),
     offsides: n(stat.offsides),
-    goalkeeper_saves: n(stat.goals?.saves),
-    goals_conceded: n(stat.goals?.conceded),
     penalty_scored: n(stat.penalty?.scored),
     penalty_missed: n(stat.penalty?.missed),
     penalty_saved: n(stat.penalty?.saved),
     rating: stat.games?.rating ? Number(stat.games.rating) || 0 : 0,
   };
+
+  // Never coerce missing keeper fields to 0 for outfield players — that flips the chart into GK mode.
+  if (isGoalkeeper || stat.goals?.saves != null) {
+    out.goalkeeper_saves = n(stat.goals?.saves);
+  }
+  if (isGoalkeeper || stat.goals?.conceded != null) {
+    out.goals_conceded = n(stat.goals?.conceded);
+  }
+
+  return out;
 }
 
 export function mapAfTeamStatRows(
@@ -145,6 +159,8 @@ function statsToCategoryRows(
         assists: stats.assists,
         total_shots: stats.total_shots,
         shots_on_target: stats.shots_on_target,
+        successful_dribbles: stats.successful_dribbles,
+        fouls_suffered: stats.fouls_suffered,
       },
       position
     ),
@@ -162,6 +178,7 @@ function statsToCategoryRows(
         interceptions: stats.interceptions,
         duels_won: stats.duels_won,
         fouls_committed: stats.fouls_committed,
+        fouls_suffered: stats.fouls_suffered,
         yellow_cards: stats.yellow_cards,
         red_cards: stats.red_cards,
       },
@@ -171,6 +188,11 @@ function statsToCategoryRows(
       {
         goalkeeper_saves: stats.goalkeeper_saves,
         goals_conceded: stats.goals_conceded,
+        goals_prevented: stats.goals_prevented,
+        xgot_faced: stats.xgot_faced,
+        punches: stats.punches,
+        throws: stats.throws,
+        act_as_sweeper: stats.act_as_sweeper,
       },
       position
     ),
@@ -180,19 +202,21 @@ function statsToCategoryRows(
 
 /** Convert AF game logs into Soccerway-shaped PlayerMatchStats for existing chart UI. */
 export function afGameLogsToPlayerMatchStats(games: SoccerAfPlayerGameLog[]): PlayerMatchStats[] {
-  return games.map((g) => ({
-    matchId: String(g.fixtureId),
-    summaryPath: '',
-    kickoffUnix: g.kickoffUnix || null,
-    opponent: g.opponentName,
-    opponentLogoUrl: g.opponentLogoUrl,
-    competitionName: g.leagueName,
-    competitionCountry: null,
-    venue: g.venue,
-    scoreline: g.scoreline,
-    result: g.result,
-    position: g.position,
-    positionRaw: g.position,
-    categories: statsToCategoryRows(g.stats, g.position),
-  }));
+  return games
+    .filter((g) => (g.minutes ?? 0) > 0)
+    .map((g) => ({
+      matchId: String(g.fixtureId),
+      summaryPath: '',
+      kickoffUnix: g.kickoffUnix || null,
+      opponent: g.opponentName,
+      opponentLogoUrl: g.opponentLogoUrl,
+      competitionName: g.leagueName,
+      competitionCountry: null,
+      venue: g.venue,
+      scoreline: g.scoreline,
+      result: g.result,
+      position: g.position,
+      positionRaw: g.position,
+      categories: statsToCategoryRows(g.stats, g.position),
+    }));
 }

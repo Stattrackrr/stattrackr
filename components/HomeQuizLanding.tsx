@@ -33,12 +33,13 @@ type Step = {
   options: { id: string; label: string }[];
 };
 
-const SPORT_IDS = ['nba', 'nbl', 'afl', 'atp', 'wta'] as const;
+const SPORT_IDS = ['nba', 'nbl', 'afl', 'soccer', 'atp', 'wta'] as const;
 
 const SPORT_LABEL: Record<string, string> = {
   nba: 'NBA',
   nbl: 'NBL',
   afl: 'AFL',
+  soccer: 'Soccer',
   atp: 'ATP',
   wta: 'WTA',
 };
@@ -82,6 +83,7 @@ const STEPS: Step[] = [
       { id: 'nba', label: 'NBA' },
       { id: 'nbl', label: 'NBL' },
       { id: 'afl', label: 'AFL' },
+      { id: 'soccer', label: 'Soccer' },
       { id: 'atp', label: 'ATP' },
       { id: 'wta', label: 'WTA' },
       { id: 'all', label: 'All sports' },
@@ -426,7 +428,7 @@ function PageContinue({
               { q: 'Can I cancel anytime?', a: 'Yes. You can cancel your subscription at any time. There are no cancellation fees and no unnecessary hurdles.' },
               { q: 'Is mobile supported?', a: 'Yes. StatTrackr works across phone, tablet, and desktop. The full feature set and data are available on mobile, so you can research on the go.' },
               { q: 'How do I contact support?', a: <>Email us at <a href="mailto:Support@Stattrackr.co" className="text-purple-400 underline hover:text-purple-300">Support@Stattrackr.co</a>. We typically respond within 24 hours.</> },
-              { q: 'What sports are available?', a: 'We cover NBA, AFL, NBL, ATP, and WTA, with full stats, props, and research tools. We\'re always adding more and will announce new sports when they\'re ready.' },
+              { q: 'What sports are available?', a: 'We cover NBA, AFL, NBL, Soccer, ATP, and WTA, with full stats, props, and research tools. We\'re always adding more and will announce new sports when they\'re ready.' },
               { q: 'Are the top-ranked props the best picks?', a: 'No. The ranking is based on line value and odds sourced from bookmakers, not our recommendations. We provide the data and tools; how you interpret them is entirely up to you. Use the filters and dashboard to draw your own conclusions.' },
             ].map((faq, i) => (
               <div

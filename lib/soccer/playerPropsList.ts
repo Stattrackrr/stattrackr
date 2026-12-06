@@ -1,0 +1,848 @@
+/**
+ * Soccer props-page list — NBA 1:1 pattern:
+ * odds-api.net board + AF player logs + Defense-tab DVP ranks.
+ * Users read the cached list only; oddsnet cron rebuilds it.
+ */
+
+import type { CombinedAflGame, CombinedPlayerProp } from '@/lib/combinedPropsSnapshotTypes';
+import { applyLiveAflPropsCutoff, isAflCommenceTimePropsEligible } from '@/lib/combinedPropsSnapshotTypes';
+import { calculateImpliedProbabilities } from '@/lib/impliedProbability';
+import { getBookmakerRegion } from '@/lib/bookmakers';
+import {
+  nbaBookLines,
+  nbaFilterMilestoneLinesForPropsPage,
+  nbaPreferOuLines,
+  parseNbaOddsLine,
+  type NbaBookRow,
+  type NbaPropLine,
+} from '@/lib/nba/dash/oddsTypes';
+import { buildAfTeamHref } from '@/lib/soccer/clubIds';
+import {
+  currentSoccerClubSeasonYear,
+  SOCCER_CLUB_LEAGUES,
+  soccerClubChartHistoryYears,
+  soccerClubLeagueById,
+  soccerLeagueLogoUrl,
+} from '@/lib/soccer/clubLeagues';
+import { readSoccerAfPlayerLogs, readSoccerAfRoster, readSoccerAfTeams } from '@/lib/soccer/clubCache';
+import { preferFullSoccerPlayerName } from '@/lib/soccer/playerDisplayName';
+import type { SoccerAfPlayerGameLog, SoccerAfRosterPlayer } from '@/lib/soccer/clubTypes';
+import {
+  normalizeSoccerOddsPlayerName,
+  normalizeSoccerOddsTeamKey,
+  soccerPlayerPropsByStat,
+  type SoccerOddsNetGame,
+} from '@/lib/soccer/oddsApiNet';
+import { readSoccerOddsNetBoard } from '@/lib/soccer/oddsNetCache';
+import {
+  buildSoccerPropDvpIndex,
+  resolveSoccerLeagueId,
+  type SoccerPropDvpIndex,
+} from '@/lib/soccer/playerPropsDvp';
+import {
+  SOCCER_LIST_SCHEMA,
+  readSoccerPlayerPropsListCache,
+  writeSoccerPlayerPropsListCache,
+  type SoccerListCachePayload,
+} from '@/lib/soccer/playerPropsListCache';
+import {
+  resolveSoccerTeamIdByName,
+  soccerTeamsMatch,
+} from '@/lib/soccer/teamNameMatch';
+
+export const SOCCER_USER_NO_ODDS = 'No odds available. Come back later.';
+
+const LIST_STATS = [
+  'total_shots',
+  'shots_on_target',
+  'goals',
+  'assists',
+  'tackles_won',
+  'fouls_committed',
+  'fouls_suffered',
+  'goalkeeper_saves',
+  'yellow_cards',
+] as const;
+
+const PREFERRED_THRESHOLDS: Record<string, number> = {
+  total_shots: 2.5,
+  shots_on_target: 1.5,
+  goals: 0.5,
+  assists: 0.5,
+  tackles_won: 1.5,
+  fouls_committed: 1.5,
+  fouls_suffered: 1.5,
+  goalkeeper_saves: 2.5,
+  yellow_cards: 0.5,
+};
+
+/** Props-page soccer stat labels (filters / dashboard links). */
+const PROPS_STAT_TYPE: Record<string, string> = {
+  total_shots: 'SHOTS',
+  shots_on_target: 'SOT',
+  goals: 'GOALS',
+  assists: 'AST',
+  tackles_won: 'TACKLES',
+  fouls_committed: 'FOULS',
+  fouls_suffered: 'FOULS DRAWN',
+  goalkeeper_saves: 'SAVES',
+  yellow_cards: 'CARDS',
+};
+
+export type SoccerPlayerPropsListPayload = {
+  success: boolean;
+  listSchema?: number;
+  data: CombinedPlayerProp[];
+  games: CombinedAflGame[];
+  propsCount: number;
+  gamesCount: number;
+  lastUpdated: string | null;
+  nextUpdate: string | null;
+  noSoccerOdds: boolean;
+  ingestMessage: string | null;
+};
+
+type RosterPlayer = SoccerAfRosterPlayer & {
+  leagueId: number;
+  leagueKey: string;
+};
+
+type PlayerLogs = {
+  playerName: string | null;
+  form: SoccerAfPlayerGameLog[];
+  season: SoccerAfPlayerGameLog[];
+  career: SoccerAfPlayerGameLog[];
+};
+
+function teamsMatch(a: string | null | undefined, b: string | null | undefined): boolean {
+  return soccerTeamsMatch(a, b);
+}
+
+function afTeamLogoUrl(teamId: number | string | null | undefined): string | null {
+  const id = String(teamId || '').trim();
+  if (!/^\d+$/.test(id)) return null;
+  return `https://media.api-sports.io/football/teams/${id}.png`;
+}
+
+/** Collapse "s c braga" → "sc braga" so odds punctuation matches AF codes. */
+function collapseSoccerClubInitials(text: string): string {
+  return String(text || '')
+    .replace(/\b(?:[a-z](?:\s+[a-z]){1,3})\b/g, (chunk) => chunk.replace(/\s+/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Canonical club key for logo lookup — odds board names often differ from AF
+ * ("Athletic Bilbao" vs "Athletic Club", "Hearts" vs "Heart of Midlothian").
+ */
+function canonicalSoccerClubLogoKey(teamName: string | null | undefined): string {
+  let text = collapseSoccerClubInitials(normalizeSoccerOddsTeamKey(teamName))
+    .replace(/\b(fc|afc|cf|sc|sk|cfc|ac|as|ss|ud|cd|rc)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const aliases: Array<[RegExp, string]> = [
+    [/\bathletic club\b|\bathletic bilbao\b|\bbilbao\b/, 'athletic club'],
+    [/\batletico madrid\b|\batleti\b/, 'atletico madrid'],
+    [/\bsaint louis city\b|\bst louis city\b/, 'st louis city'],
+    [/\bheart of midlothian\b|\bhearts\b/, 'hearts'],
+    [/\b(?:sporting\s+)?braga\b/, 'braga'],
+    [/\bgenclerbirligi\b/, 'genclerbirligi'],
+    [/\bcorum(?:\s+belediyespor|\s+fk)?\b/, 'corum'],
+    [/\bvitoria(?:\s+guimaraes)?\b/, 'vitoria guimaraes'],
+    [/\bcelta de vigo\b|\bcelta vigo\b|\brc celta\b|\bcelta\b/, 'celta vigo'],
+    [/\bmanchester united\b|\bman utd\b|\bman united\b/, 'manchester united'],
+    [/\bmanchester city\b|\bman city\b/, 'manchester city'],
+    [/\btottenham hotspur\b|\btottenham\b|\bspurs\b/, 'tottenham'],
+    [/\bwolverhampton wanderers\b|\bwolves\b|\bwolverhampton\b/, 'wolves'],
+    [/\bnottingham forest\b|\bnottingham\b/, 'nottingham'],
+    [/\bbrighton hove albion\b|\bbrighton\b/, 'brighton'],
+    [/\binter milan\b|\binternazionale\b|\binter\b/, 'inter'],
+    [/\breal madrid\b/, 'real madrid'],
+    [/\bbarcelona\b|\bbarca\b/, 'barcelona'],
+    [/\bfc dallas\b|\bdallas\b/, 'dallas'],
+  ];
+  for (const [pattern, canonical] of aliases) {
+    if (pattern.test(text)) return canonical;
+  }
+  return text;
+}
+
+function soccerClubLogoKeys(teamName: string | null | undefined): string[] {
+  const raw = collapseSoccerClubInitials(normalizeSoccerOddsTeamKey(teamName));
+  const canon = canonicalSoccerClubLogoKey(teamName);
+  const keys = new Set<string>();
+  if (raw) keys.add(raw);
+  if (canon) keys.add(canon);
+  return [...keys];
+}
+
+function rememberTeamLogo(
+  map: Map<string, string>,
+  teamName: string | null | undefined,
+  logo: string | null | undefined,
+  teamId?: number | string | null
+) {
+  const keys = soccerClubLogoKeys(teamName);
+  if (!keys.length) return;
+  const direct = String(logo || '').trim();
+  const url = direct || afTeamLogoUrl(teamId);
+  if (!url) return;
+  for (const key of keys) {
+    if (!map.has(key)) map.set(key, url);
+  }
+}
+
+function lookupTeamLogo(map: Map<string, string>, teamName: string | null | undefined): string | null {
+  const keys = soccerClubLogoKeys(teamName);
+  for (const key of keys) {
+    const hit = map.get(key);
+    if (hit) return hit;
+  }
+  for (const key of keys) {
+    for (const [stored, url] of map.entries()) {
+      if (!stored || !url) continue;
+      if (stored === key || stored.includes(key) || key.includes(stored)) return url;
+    }
+  }
+  return null;
+}
+
+function statValue(game: SoccerAfPlayerGameLog, stat: string): number | null {
+  const v = game.stats?.[stat];
+  return v == null || !Number.isFinite(Number(v)) ? null : Number(v);
+}
+
+function windowHits(
+  games: SoccerAfPlayerGameLog[],
+  stat: string,
+  line: number,
+  count: number | null,
+  opponent?: string | null,
+  opponentId?: number | null
+) {
+  let pool = games;
+  if (opponentId != null || opponent) {
+    pool = pool.filter(
+      (g) =>
+        (opponentId != null && Number(g.opponentId) === Number(opponentId)) ||
+        (opponent != null && teamsMatch(g.opponentName, opponent))
+    );
+  } else if (count != null) {
+    pool = pool.slice(-count);
+  }
+  let hits = 0;
+  let total = 0;
+  let sum = 0;
+  for (const g of pool) {
+    const value = statValue(g, stat);
+    if (value == null) continue;
+    total += 1;
+    sum += value;
+    if (value > line) hits += 1;
+  }
+  if (!total) return { avg: null as number | null, hitRate: null as { hits: number; total: number } | null };
+  return { avg: sum / total, hitRate: { hits, total } };
+}
+
+function streakOver(games: SoccerAfPlayerGameLog[], stat: string, line: number): number | null {
+  let streak = 0;
+  let seen = false;
+  for (let i = games.length - 1; i >= 0; i -= 1) {
+    const value = statValue(games[i], stat);
+    if (value == null) continue;
+    seen = true;
+    if (value > line) streak += 1;
+    else break;
+  }
+  return seen ? streak : null;
+}
+
+function pickMainLine(lines: NbaPropLine[], stat: string): NbaPropLine | null {
+  const preferred = nbaPreferOuLines(lines);
+  if (!preferred.length) return null;
+  const twoWay = preferred.find((l) => l.kind === 'ou');
+  if (twoWay) return twoWay;
+  const want = PREFERRED_THRESHOLDS[stat];
+  if (want != null) {
+    const exact = preferred.find((l) => Math.abs((parseFloat(l.line) || 0) - want) < 0.01);
+    if (exact) return exact;
+    return [...preferred].sort((a, b) => {
+      const da = Math.abs((parseFloat(a.line) || 0) - want);
+      const db = Math.abs((parseFloat(b.line) || 0) - want);
+      return da - db;
+    })[0];
+  }
+  return preferred[0];
+}
+
+function isTwoWayOuLine(line: NbaPropLine): boolean {
+  return line.kind === 'ou' && line.under !== 'N/A' && line.over !== 'N/A';
+}
+
+function bookLineAt(book: NbaBookRow, value: number): NbaPropLine | null {
+  return (
+    nbaBookLines(book).find((line) => {
+      const next = parseNbaOddsLine(line.line);
+      return next != null && Math.abs(next - value) < 0.01;
+    }) ?? null
+  );
+}
+
+function soccerListConsensusLine(books: NbaBookRow[], stat: string): number | null {
+  const counts = new Map<number, { books: number; twoWay: number }>();
+  for (const book of books) {
+    const seen = new Set<number>();
+    for (const line of nbaBookLines(book)) {
+      const value = parseNbaOddsLine(line.line);
+      if (value == null) continue;
+      const key = Math.round(value * 2) / 2;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const row = counts.get(key) ?? { books: 0, twoWay: 0 };
+      row.books += 1;
+      if (isTwoWayOuLine(line)) row.twoWay += 1;
+      counts.set(key, row);
+    }
+  }
+  if (!counts.size) return null;
+  const ouPool = [...counts.entries()].filter(([, row]) => row.twoWay > 0);
+  const pool = ouPool.length ? ouPool : [...counts.entries()];
+  const want = PREFERRED_THRESHOLDS[stat];
+  return pool.sort((a, b) => {
+    if (b[1].twoWay !== a[1].twoWay) return b[1].twoWay - a[1].twoWay;
+    if (b[1].books !== a[1].books) return b[1].books - a[1].books;
+    if (want != null) {
+      const da = Math.abs(a[0] - want);
+      const db = Math.abs(b[0] - want);
+      if (da !== db) return da - db;
+    }
+    return a[0] - b[0];
+  })[0][0];
+}
+
+function toCombinedRow(opts: {
+  player: RosterPlayer;
+  team: string;
+  opponent: string;
+  opponentId?: number | null;
+  stat: string;
+  game: SoccerOddsNetGame;
+  leagueId: number;
+  books: NbaBookRow[];
+  logs: PlayerLogs;
+  /** Odds-board name variants — often fuller than AF squad abbreviations. */
+  propNames?: string[];
+  dvpIndex: SoccerPropDvpIndex;
+  logoByTeam: Map<string, string>;
+}): CombinedPlayerProp | null {
+  const filteredBooks = opts.books
+    .map((book) => {
+      const lines = nbaFilterMilestoneLinesForPropsPage(nbaBookLines(book));
+      if (!lines.length) return null;
+      const main = pickMainLine(lines, opts.stat);
+      if (!main) return null;
+      return { ...book, Total: { line: main.line, over: main.over, under: main.under }, lines };
+    })
+    .filter((b): b is NonNullable<typeof b> => b != null);
+  if (!filteredBooks.length) return null;
+
+  const line = soccerListConsensusLine(filteredBooks, opts.stat);
+  if (line == null) return null;
+  const booksAtLine = filteredBooks
+    .map((book) => {
+      const match = bookLineAt(book, line);
+      return match ? { book, match } : null;
+    })
+    .filter((row): row is NonNullable<typeof row> => row != null);
+  if (!booksAtLine.length) return null;
+
+  const isAu = (row: { book: NbaBookRow }) => getBookmakerRegion(row.book.name) === 'au';
+  const preferred =
+    booksAtLine.find((row) => isTwoWayOuLine(row.match) && isAu(row)) ||
+    booksAtLine.find((row) => isTwoWayOuLine(row.match)) ||
+    booksAtLine.find(isAu) ||
+    booksAtLine[0];
+  const main = preferred.match;
+
+  const implied = calculateImpliedProbabilities(main.over, main.under);
+  const last5 = windowHits(opts.logs.form, opts.stat, line, 5);
+  const last10 = windowHits(opts.logs.form, opts.stat, line, 10);
+  const season = windowHits(opts.logs.season, opts.stat, line, null);
+  const h2h = windowHits(
+    opts.logs.career,
+    opts.stat,
+    line,
+    null,
+    opts.opponent,
+    opts.opponentId
+  );
+  const role = opts.dvpIndex.roleFor(opts.player.position);
+
+  return {
+    playerName:
+      preferFullSoccerPlayerName(
+        opts.logs.playerName,
+        ...(opts.propNames ?? []),
+        opts.player.name
+      ) || opts.player.name,
+    playerId: String(opts.player.playerId || opts.player.name),
+    team: opts.team,
+    opponent: opts.opponent,
+    statType: PROPS_STAT_TYPE[opts.stat] ?? opts.stat,
+    line,
+    overProb: implied?.overImpliedProb ?? 0,
+    underProb: implied?.underImpliedProb ?? 0,
+    overOdds: main.over,
+    underOdds: main.under,
+    impliedOverProb: implied?.overImpliedProb ?? 0,
+    impliedUnderProb: implied?.underImpliedProb ?? 0,
+    bestLine: line,
+    bookmaker: preferred.book.name,
+    confidence: 'Medium',
+    gameDate: opts.game.commenceTime,
+    last5Avg: last5.avg,
+    last10Avg: last10.avg,
+    h2hAvg: h2h.avg,
+    last5HitRate: last5.hitRate,
+    last10HitRate: last10.hitRate,
+    h2hHitRate: h2h.hitRate,
+    seasonAvg: season.avg,
+    seasonHitRate: season.hitRate,
+    streak: streakOver(opts.logs.form, opts.stat, line),
+    ...opts.dvpIndex.lookup({
+      leagueId: opts.leagueId,
+      opponentName: opts.opponent,
+      role,
+      stat: opts.stat,
+    }),
+    soccerPosition: opts.player.position || null,
+    soccerRole: role,
+    soccerLeagueKey: opts.game.leagueKey || soccerClubLeagueById(opts.leagueId)?.key || null,
+    soccerLeagueId: opts.leagueId || null,
+    soccerLeagueLogo: soccerLeagueLogoUrl(opts.leagueId),
+    soccerLeagueName:
+      opts.game.leagueName || soccerClubLeagueById(opts.leagueId)?.name || null,
+    teamId:
+      opts.player.teamId != null && Number.isFinite(opts.player.teamId)
+        ? String(opts.player.teamId)
+        : null,
+    teamHref:
+      opts.player.teamId != null && Number.isFinite(opts.player.teamId)
+        ? buildAfTeamHref(opts.player.teamId)
+        : null,
+    bookmakerLines: booksAtLine
+      .map(({ book, match }) => ({
+        bookmaker: book.name,
+        line,
+        overOdds: match.over,
+        underOdds: match.under,
+      }))
+      .sort((a, b) => {
+        const aOu = a.underOdds !== 'N/A' && a.overOdds !== 'N/A' ? 1 : 0;
+        const bOu = b.underOdds !== 'N/A' && b.overOdds !== 'N/A' ? 1 : 0;
+        if (bOu !== aOu) return bOu - aOu;
+        return (getBookmakerRegion(a.bookmaker) === 'au' ? 0 : 1) - (getBookmakerRegion(b.bookmaker) === 'au' ? 0 : 1);
+      }),
+    gameId: opts.game.eventId,
+    homeTeam: opts.game.homeTeam,
+    awayTeam: opts.game.awayTeam,
+    homeTeamLogo: lookupTeamLogo(opts.logoByTeam, opts.game.homeTeam),
+    awayTeamLogo: lookupTeamLogo(opts.logoByTeam, opts.game.awayTeam),
+    playerTeam: opts.team,
+    headshotUrl:
+      opts.player.photo ||
+      (opts.player.playerId
+        ? `https://media.api-sports.io/football/players/${String(opts.player.playerId).trim()}.png`
+        : null),
+    sportSource: 'soccer',
+  };
+}
+
+function gamePlayers(game: SoccerOddsNetGame): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const players of Object.values(game.playerProps || {})) {
+    for (const name of Object.keys(players || {})) {
+      const key = normalizeSoccerOddsPlayerName(name);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push(name);
+    }
+  }
+  return out;
+}
+
+async function loadDomesticRosters(season: number): Promise<{
+  players: RosterPlayer[];
+  logoByTeam: Map<string, string>;
+}> {
+  const out: RosterPlayer[] = [];
+  const seen = new Set<string>();
+  const logoByTeam = new Map<string, string>();
+  await Promise.all(
+    SOCCER_CLUB_LEAGUES.filter((l) => l.domestic).map(async (league) => {
+      const [roster, teams] = await Promise.all([
+        readSoccerAfRoster(league.leagueId, season),
+        readSoccerAfTeams(league.leagueId, season),
+      ]);
+      for (const team of teams?.teams ?? []) {
+        rememberTeamLogo(logoByTeam, team.name, team.logo, team.teamId);
+      }
+      for (const p of roster?.players ?? []) {
+        rememberTeamLogo(logoByTeam, p.teamName, p.teamLogo, p.teamId);
+        const id = String(p.playerId || '').trim();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        out.push({ ...p, leagueId: league.leagueId, leagueKey: league.key });
+      }
+    })
+  );
+  return { players: out, logoByTeam };
+}
+
+/** Form charts stay at chart-history depth; H2H uses a longer career window. */
+const SOCCER_H2H_HISTORY_YEARS = 5;
+
+async function loadLogsByPlayer(playerIds: string[]): Promise<Map<string, PlayerLogs>> {
+  const ids = [...new Set(playerIds.map((id) => String(id).trim()).filter(Boolean))];
+  const out = new Map<string, PlayerLogs>();
+  const current = currentSoccerClubSeasonYear();
+  const formYears = new Set(soccerClubChartHistoryYears());
+  const careerYears = new Set(
+    Array.from({ length: SOCCER_H2H_HISTORY_YEARS }, (_, i) => current - i)
+  );
+  const batchSize = 40;
+  for (let i = 0; i < ids.length; i += batchSize) {
+    const batch = ids.slice(i, i + batchSize);
+    const caches = await Promise.all(batch.map((id) => readSoccerAfPlayerLogs(id)));
+    for (let j = 0; j < batch.length; j += 1) {
+      const id = batch[j];
+      const cache = caches[j];
+      const all = (cache?.games ?? [])
+        .filter((g) => (g.minutes ?? 0) > 0)
+        .sort((a, b) => (a.kickoffUnix || 0) - (b.kickoffUnix || 0));
+      const career = all.filter((g) => careerYears.has(g.season));
+      const form = all.filter((g) => formYears.has(g.season) && g.season >= current - 1);
+      const season = all.filter((g) => g.season === current);
+      out.set(id, {
+        playerName: cache?.playerName || null,
+        career,
+        season,
+        form,
+      });
+    }
+  }
+  return out;
+}
+
+function emptySoccerListPayload(): SoccerPlayerPropsListPayload {
+  return {
+    success: true,
+    listSchema: SOCCER_LIST_SCHEMA,
+    data: [],
+    games: [],
+    propsCount: 0,
+    gamesCount: 0,
+    lastUpdated: null,
+    nextUpdate: null,
+    noSoccerOdds: true,
+    ingestMessage: SOCCER_USER_NO_ODDS,
+  };
+}
+
+function payloadFromCache(cached: SoccerListCachePayload): SoccerPlayerPropsListPayload {
+  const live = applyLiveAflPropsCutoff(
+    Array.isArray(cached.data) ? cached.data : [],
+    Array.isArray(cached.games) ? cached.games : []
+  );
+  const empty = live.props.length === 0;
+  return {
+    success: true,
+    listSchema: Number(cached.listSchema) || 0,
+    data: live.props,
+    games: live.games,
+    propsCount: live.props.length,
+    gamesCount: live.games.length,
+    lastUpdated: cached.lastUpdated ?? null,
+    nextUpdate: cached.nextUpdate ?? null,
+    noSoccerOdds: empty,
+    ingestMessage: empty ? SOCCER_USER_NO_ODDS : cached.ingestMessage ?? null,
+  };
+}
+
+async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayload> {
+  const board = await readSoccerOddsNetBoard();
+  const slate = (board?.games ?? []).filter(
+    (g) =>
+      g.playerProps &&
+      Object.keys(g.playerProps).length &&
+      isAflCommenceTimePropsEligible(g.commenceTime)
+  );
+  if (!slate.length) return emptySoccerListPayload();
+
+  const season = currentSoccerClubSeasonYear();
+  const { players: roster, logoByTeam } = await loadDomesticRosters(season);
+  const rosterByName = new Map<string, RosterPlayer[]>();
+  for (const p of roster) {
+    const key = normalizeSoccerOddsPlayerName(p.name);
+    rosterByName.set(key, [...(rosterByName.get(key) ?? []), p]);
+  }
+
+  const onGame = (p: RosterPlayer, game: SoccerOddsNetGame) =>
+    teamsMatch(p.teamName, game.homeTeam) || teamsMatch(p.teamName, game.awayTeam);
+
+  const matchPropPlayer = (propName: string, game: SoccerOddsNetGame): RosterPlayer | null => {
+    const key = normalizeSoccerOddsPlayerName(propName);
+    const exact = (rosterByName.get(key) ?? []).find((p) => onGame(p, game)) ?? null;
+    if (exact) return exact;
+
+    const parts = key.split(' ').filter(Boolean);
+    const last = parts.at(-1);
+    const first = parts.length >= 2 ? parts[0] : '';
+    if (!last || last.length < 4) return null;
+
+    const lastHits = roster.filter((p) => {
+      if (!onGame(p, game)) return false;
+      const n = normalizeSoccerOddsPlayerName(p.name).split(' ').filter(Boolean);
+      return n.at(-1) === last;
+    });
+    if (lastHits.length === 1) return lastHits[0];
+    if (first && lastHits.length > 1) {
+      return (
+        lastHits.find((p) => {
+          const n = normalizeSoccerOddsPlayerName(p.name).split(' ').filter(Boolean);
+          return n[0] === first || n.some((part) => part.startsWith(first));
+        }) ?? null
+      );
+    }
+    return null;
+  };
+
+  type Candidate = {
+    game: SoccerOddsNetGame;
+    player: RosterPlayer;
+    /** Odds-board name variants that resolve to this AF player (merge books across them). */
+    propNames: string[];
+    team: string;
+    opponent: string;
+    leagueId: number;
+  };
+  const candidatesByKey = new Map<string, Candidate>();
+  const games: CombinedAflGame[] = [];
+
+  for (const game of slate) {
+    games.push({
+      gameId: game.eventId,
+      homeTeam: game.homeTeam,
+      awayTeam: game.awayTeam,
+      commenceTime: game.commenceTime,
+      homeTeamLogo: lookupTeamLogo(logoByTeam, game.homeTeam),
+      awayTeamLogo: lookupTeamLogo(logoByTeam, game.awayTeam),
+    });
+    const leagueId =
+      resolveSoccerLeagueId(game.leagueKey) ??
+      (() => {
+        const p = gamePlayers(game)
+          .map((name) => matchPropPlayer(name, game))
+          .find(Boolean);
+        return p?.leagueId ?? null;
+      })();
+    if (leagueId == null) continue;
+
+    for (const propName of gamePlayers(game)) {
+      const player = matchPropPlayer(propName, game);
+      if (!player) continue;
+      const home = teamsMatch(player.teamName, game.homeTeam);
+      const key = `${String(player.playerId)}|${game.eventId}`;
+      const existing = candidatesByKey.get(key);
+      if (existing) {
+        if (!existing.propNames.includes(propName)) existing.propNames.push(propName);
+        continue;
+      }
+      candidatesByKey.set(key, {
+        game,
+        player,
+        propNames: [propName],
+        team: home ? game.homeTeam : game.awayTeam,
+        opponent: home ? game.awayTeam : game.homeTeam,
+        leagueId: player.leagueId || leagueId,
+      });
+    }
+  }
+  const candidates = [...candidatesByKey.values()];
+
+  // Index logos under odds board names (often differ from AF roster names).
+  for (const c of candidates) {
+    rememberTeamLogo(logoByTeam, c.team, c.player.teamLogo, c.player.teamId);
+    rememberTeamLogo(logoByTeam, c.player.teamName, c.player.teamLogo, c.player.teamId);
+  }
+
+  const leagueIds = [...new Set(candidates.map((c) => c.leagueId))];
+  const [logsByPlayer, dvpIndex, teamsByLeague] = await Promise.all([
+    loadLogsByPlayer(candidates.map((c) => String(c.player.playerId))),
+    buildSoccerPropDvpIndex(leagueIds),
+    (async () => {
+      const map = new Map<number, Array<{ teamId: number; name: string }>>();
+      await Promise.all(
+        leagueIds.map(async (leagueId) => {
+          const cached = await readSoccerAfTeams(leagueId, season);
+          map.set(
+            leagueId,
+            (cached?.teams ?? []).map((t) => ({ teamId: t.teamId, name: t.name }))
+          );
+        })
+      );
+      return map;
+    })(),
+  ]);
+  const noLogs: PlayerLogs = { playerName: null, form: [], season: [], career: [] };
+
+  // Opponent crests from AF game logs fill gaps when the other club has no props players.
+  for (const logs of logsByPlayer.values()) {
+    for (const g of logs.career) {
+      rememberTeamLogo(logoByTeam, g.opponentName, g.opponentLogoUrl, g.opponentId);
+      rememberTeamLogo(logoByTeam, g.teamName, null, g.teamId);
+    }
+  }
+
+  // Re-stamp game logos after odds-name + log enrichment.
+  for (const game of games) {
+    game.homeTeamLogo = lookupTeamLogo(logoByTeam, game.homeTeam);
+    game.awayTeamLogo = lookupTeamLogo(logoByTeam, game.awayTeam);
+  }
+
+  const opponentIdFor = (leagueId: number, opponent: string): number | null => {
+    const fromTeams = resolveSoccerTeamIdByName(teamsByLeague.get(leagueId) ?? [], opponent);
+    if (fromTeams != null) return fromTeams;
+    // Fallback: any roster player currently on that club.
+    const hit = roster.find((p) => teamsMatch(p.teamName, opponent));
+    return hit?.teamId ?? null;
+  };
+
+  const mergeBooksByStat = (game: SoccerOddsNetGame, propNames: string[]) => {
+    const merged: Record<string, NbaBookRow[]> = {};
+    const seenBookStat = new Set<string>();
+    for (const propName of propNames) {
+      const byStat = soccerPlayerPropsByStat(game.playerProps || {}, propName);
+      for (const [stat, books] of Object.entries(byStat)) {
+        for (const book of books) {
+          const key = `${stat}|${String(book.name || '').toLowerCase()}`;
+          if (seenBookStat.has(key)) continue;
+          seenBookStat.add(key);
+          (merged[stat] ??= []).push(book);
+        }
+      }
+    }
+    return merged;
+  };
+
+  const props: CombinedPlayerProp[] = [];
+  for (const c of candidates) {
+    const byStat = mergeBooksByStat(c.game, c.propNames);
+    const logs = logsByPlayer.get(String(c.player.playerId)) ?? noLogs;
+    const opponentId = opponentIdFor(c.leagueId, c.opponent);
+    for (const stat of LIST_STATS) {
+      const row = toCombinedRow({
+        player: c.player,
+        team: c.team,
+        opponent: c.opponent,
+        opponentId,
+        stat,
+        game: c.game,
+        leagueId: c.leagueId,
+        books: byStat[stat] ?? [],
+        logs,
+        propNames: c.propNames,
+        dvpIndex,
+        logoByTeam,
+      });
+      if (row) props.push(row);
+    }
+  }
+
+  // Safety: one row per player × market × line × game (name-variant races).
+  const deduped = new Map<string, CombinedPlayerProp>();
+  for (const row of props) {
+    const key = `${row.playerId}|${row.statType}|${row.line}|${row.gameId || row.gameDate}`;
+    const prev = deduped.get(key);
+    if (!prev) {
+      deduped.set(key, row);
+      continue;
+    }
+    const prevBooks = prev.bookmakerLines?.length ?? 0;
+    const nextBooks = row.bookmakerLines?.length ?? 0;
+    if (nextBooks > prevBooks) deduped.set(key, row);
+  }
+  const uniqueProps = [...deduped.values()];
+
+  uniqueProps.sort(
+    (a, b) =>
+      String(a.gameDate).localeCompare(String(b.gameDate)) ||
+      a.playerName.localeCompare(b.playerName) ||
+      a.statType.localeCompare(b.statType)
+  );
+
+  const live = applyLiveAflPropsCutoff(uniqueProps, games);
+  const empty = live.props.length === 0;
+  return {
+    success: true,
+    listSchema: SOCCER_LIST_SCHEMA,
+    data: live.props,
+    games: live.games,
+    propsCount: live.props.length,
+    gamesCount: live.games.length,
+    lastUpdated: new Date().toISOString(),
+    nextUpdate: board?.nextUpdate ?? null,
+    noSoccerOdds: empty,
+    ingestMessage: empty ? SOCCER_USER_NO_ODDS : null,
+  };
+}
+
+let listBuildInflight: Promise<SoccerPlayerPropsListPayload> | null = null;
+
+/**
+ * Users read the cache only (never rebuild).
+ * Oddsnet cron passes `refresh` to rebuild from the stored board; `dryRun` skips the write.
+ */
+export async function getSoccerPlayerPropsList(opts?: {
+  refresh?: boolean;
+  dryRun?: boolean;
+}): Promise<SoccerPlayerPropsListPayload> {
+  if (!opts?.refresh) {
+    const cached = await readSoccerPlayerPropsListCache();
+    if (cached?.data?.length && Number(cached.listSchema) === SOCCER_LIST_SCHEMA) {
+      return payloadFromCache(cached);
+    }
+    // Schema bump / empty cache: rebuild once so props page is not blank until cron.
+    if (listBuildInflight) return listBuildInflight;
+    listBuildInflight = (async () => {
+      const payload = await buildSoccerPlayerPropsList();
+      if (payload.data.length > 0) {
+        await writeSoccerPlayerPropsListCache(payload);
+        return payload;
+      }
+      if (cached?.data?.length) return payloadFromCache(cached);
+      return payload;
+    })().finally(() => {
+      listBuildInflight = null;
+    });
+    return listBuildInflight;
+  }
+  if (listBuildInflight) return listBuildInflight;
+  listBuildInflight = (async () => {
+    const payload = await buildSoccerPlayerPropsList();
+    if (payload.data.length > 0) {
+      if (!opts.dryRun) await writeSoccerPlayerPropsListCache(payload);
+      return payload;
+    }
+    const previous = await readSoccerPlayerPropsListCache();
+    if (previous?.data?.length && Number(previous.listSchema) === SOCCER_LIST_SCHEMA) {
+      return payloadFromCache(previous);
+    }
+    return payload;
+  })().finally(() => {
+    listBuildInflight = null;
+  });
+  return listBuildInflight;
+}

@@ -72,8 +72,24 @@ export type CombinedPlayerProp = {
   nbaPosition?: string | null;
   /** NBA play type id (primary_bh, three_shooter, …). */
   nbaPlayType?: string | null;
-  /** Set on server-built lists whose stat keys overlap another sport (NBA vs NBL). */
-  sportSource?: 'nba';
+  /** Soccer AF roster position code (M / FW / …). */
+  soccerPosition?: string | null;
+  /** Soccer Defense-tab role bucket (midfield / winger / …). */
+  soccerRole?: string | null;
+  /** Soccer domestic league key (epl, la-liga, …) for per-row SportMark. */
+  soccerLeagueKey?: string | null;
+  /** API-Football league id for crest URL. */
+  soccerLeagueId?: number | null;
+  /** League crest URL (API-Football CDN). */
+  soccerLeagueLogo?: string | null;
+  /** Short league label for SportMark title/fallback (e.g. Premier League). */
+  soccerLeagueName?: string | null;
+  /** AF club team id — props→dashboard prefetch / next-game warm. */
+  teamId?: string | null;
+  /** Synthetic AF team href (`/af/team/{id}`) for soccer dashboard hydrate. */
+  teamHref?: string | null;
+  /** Set on server-built lists whose stat keys overlap another sport (NBA vs NBL / soccer). */
+  sportSource?: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta';
 };
 
 export type CombinedAflGame = {
@@ -81,6 +97,8 @@ export type CombinedAflGame = {
   homeTeam: string;
   awayTeam: string;
   commenceTime: string;
+  homeTeamLogo?: string | null;
+  awayTeamLogo?: string | null;
 };
 
 export type CombinedPropsSnapshot = {
@@ -128,6 +146,16 @@ export type CombinedPropsSnapshot = {
     nextUpdate: string | null;
     ingestMessage: string | null;
     noNblOdds: boolean;
+    games: CombinedAflGame[];
+    props: CombinedPlayerProp[];
+  };
+  soccer?: {
+    ok: boolean;
+    status: number;
+    lastUpdated: string | null;
+    nextUpdate: string | null;
+    ingestMessage: string | null;
+    noSoccerOdds: boolean;
     games: CombinedAflGame[];
     props: CombinedPlayerProp[];
   };

@@ -27,10 +27,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: `Unknown league: ${leagueParam}` }, { status: 400 });
     }
     leagueIds = [league.leagueId];
-  } else if (scope === 'big5' || scope === 'big-5' || !scope) {
-    leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.big5).map((l) => l.leagueId);
-  } else if (scope === 'all' || scope === 'domestics' || scope === 'domestic') {
+  } else if (scope === 'all' || scope === 'domestics' || scope === 'domestic' || !scope) {
     leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic).map((l) => l.leagueId);
+  } else if (scope === 'big5' || scope === 'big-5') {
+    leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.big5).map((l) => l.leagueId);
   } else {
     return NextResponse.json({ success: false, error: `Unknown scope: ${scope}` }, { status: 400 });
   }
@@ -68,10 +68,13 @@ export async function GET(request: NextRequest) {
 
   teams.sort((a, b) => a.name.localeCompare(b.name));
 
-  return NextResponse.json({
-    success: true,
-    season,
-    count: teams.length,
-    teams,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      season,
+      count: teams.length,
+      teams,
+    },
+    { headers: { 'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=3600' } }
+  );
 }

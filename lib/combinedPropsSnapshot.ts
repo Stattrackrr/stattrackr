@@ -3,12 +3,19 @@ import { NextResponse } from 'next/server';
 import sharedCache from '@/lib/sharedCache';
 import type { CombinedAflGame, CombinedPlayerProp, CombinedPropsSnapshot } from '@/lib/combinedPropsSnapshotTypes';
 import { AFL_USER_NO_ODDS } from '@/lib/combinedPropsSnapshotTypes';
-import { AFL_PUBLIC_ENABLED, NBA_PUBLIC_ENABLED, TENNIS_PUBLIC_ENABLED } from '@/lib/nbaConstants';
+import {
+  AFL_PUBLIC_ENABLED,
+  NBA_PUBLIC_ENABLED,
+  NBL_PUBLIC_ENABLED,
+  SOCCER_PUBLIC_ENABLED,
+  TENNIS_PUBLIC_ENABLED,
+} from '@/lib/nbaConstants';
 import { toOfficialAflTeamDisplayName } from '@/lib/aflTeamMapping';
 import { GET as getAflPlayerPropsList } from '@/app/api/afl/player-props/list/route';
 import { getNbaPlayerPropsList } from '@/lib/nba/dash/playerPropsList';
 import { getTennisPlayerPropsList } from '@/lib/tennis/playerPropsList';
 import { getNblPlayerPropsList } from '@/lib/nbl/playerPropsList';
+import { getSoccerPlayerPropsList } from '@/lib/soccer/playerPropsList';
 import { attachTennisHeadshots } from '@/lib/tennis/headshots';
 import {
   COMBINED_PROPS_PAINT_SNAPSHOT_CACHE_KEY,
@@ -91,6 +98,36 @@ function nblListFromSnapshot(previous: CombinedPropsSnapshot | null) {
     noNblOdds: Boolean(nbl.noNblOdds),
     noAflOdds: true,
     ingestMessage: nbl.ingestMessage,
+  };
+}
+
+function soccerListFromSnapshot(previous: CombinedPropsSnapshot | null) {
+  const soccer = previous?.soccer;
+  if (!soccer?.props?.length) {
+    return {
+      success: true,
+      data: [] as CombinedPlayerProp[],
+      games: [] as CombinedAflGame[],
+      propsCount: 0,
+      gamesCount: 0,
+      lastUpdated: null as string | null,
+      nextUpdate: null as string | null,
+      noAflOdds: true,
+      noSoccerOdds: true,
+      ingestMessage: 'No odds available. Come back later.',
+    };
+  }
+  return {
+    success: soccer.ok !== false,
+    games: soccer.games || [],
+    data: soccer.props,
+    gamesCount: soccer.games?.length || 0,
+    propsCount: soccer.props.length,
+    lastUpdated: soccer.lastUpdated ?? null,
+    nextUpdate: soccer.nextUpdate ?? null,
+    noSoccerOdds: Boolean(soccer.noSoccerOdds),
+    noAflOdds: true,
+    ingestMessage: soccer.ingestMessage,
   };
 }
 
@@ -431,12 +468,13 @@ export async function buildCombinedPropsSnapshot(
     : Promise.resolve(null);
   const haveTennis = (previousSnapshot?.tennis?.props?.length || 0) > 0;
   const haveNbl = (previousSnapshot?.nbl?.props?.length || 0) > 0;
+  const haveSoccer = (previousSnapshot?.soccer?.props?.length || 0) > 0;
   const aflPromise = AFL_PUBLIC_ENABLED
     ? getAflPlayerPropsList(new Request(aflUrl, { headers }))
     : Promise.resolve(
         NextResponse.json({ success: true, data: [], games: [], cached: false })
       );
-  const [nbaList, aflResponse, tennisFresh, nblFresh] = await Promise.all([
+  const [nbaList, aflResponse, tennisFresh, nblFresh, soccerFresh] = await Promise.all([
     nbaPromise,
     aflPromise,
     haveTennis && !refresh
@@ -444,7 +482,14 @@ export async function buildCombinedPropsSnapshot(
       : withBudget(tennisWork, TENNIS_COMBINED_BUDGET_MS, null),
     haveNbl && !refresh
       ? Promise.resolve(null)
-      : getNblPlayerPropsList({ refresh }).catch(() => null),
+      : NBL_PUBLIC_ENABLED
+        ? getNblPlayerPropsList({ refresh }).catch(() => null)
+        : Promise.resolve(null),
+    haveSoccer && !refresh
+      ? Promise.resolve(null)
+      : SOCCER_PUBLIC_ENABLED
+        ? getSoccerPlayerPropsList({ refresh }).catch(() => null)
+        : Promise.resolve(null),
   ]);
   if (haveTennis && !refresh) void tennisWork;
   const tennisPayload =
@@ -455,6 +500,10 @@ export async function buildCombinedPropsSnapshot(
     nblFresh && Array.isArray(nblFresh.data) && nblFresh.data.length > 0
       ? nblFresh
       : nblListFromSnapshot(previousSnapshot);
+  const soccerPayload =
+    soccerFresh && Array.isArray(soccerFresh.data) && soccerFresh.data.length > 0
+      ? soccerFresh
+      : soccerListFromSnapshot(previousSnapshot);
 
   const aflPayload = await aflResponse.json().catch(() => null);
   const nbaProps = nbaList?.data ?? [];
@@ -466,7 +515,12 @@ export async function buildCombinedPropsSnapshot(
   // sport responded. A sport that's out of season (e.g. NBA odds cache empty →
   // 503) should not blank out the other sport's props.
   const snapshot: CombinedPropsSnapshot = {
-    success: nbaProps.length > 0 || aflResponse.ok || Boolean(tennisPayload?.success) || Boolean(nblPayload?.success),
+    success:
+      nbaProps.length > 0 ||
+      aflResponse.ok ||
+      Boolean(tennisPayload?.success) ||
+      Boolean(nblPayload?.success) ||
+      Boolean(soccerPayload?.success),
     snapshotVersion: 1,
     generatedAt: new Date(now).toISOString(),
     staleAt: new Date(now + COMBINED_PROPS_SNAPSHOT_STALE_MS).toISOString(),
@@ -513,6 +567,16 @@ export async function buildCombinedPropsSnapshot(
       games: Array.isArray(nblPayload?.games) ? nblPayload.games : [],
       props: Array.isArray(nblPayload?.data) ? nblPayload.data : [],
     },
+    soccer: {
+      ok: Boolean(soccerPayload?.success),
+      status: soccerPayload?.success === false ? 500 : 200,
+      lastUpdated: soccerPayload?.lastUpdated ?? null,
+      nextUpdate: soccerPayload?.nextUpdate ?? null,
+      ingestMessage: soccerPayload?.ingestMessage ?? null,
+      noSoccerOdds: Boolean(soccerPayload?.noSoccerOdds) || !soccerPayload?.data?.length,
+      games: Array.isArray(soccerPayload?.games) ? soccerPayload.games : [],
+      props: Array.isArray(soccerPayload?.data) ? soccerPayload.data : [],
+    },
   };
 
     if (snapshot.success && writeCache && !debugStats && snapshotReadyToCache(snapshot)) {
@@ -532,6 +596,9 @@ export async function buildCombinedPropsSnapshot(
     }
     if (!(toStore.nbl?.props?.length) && previousSnapshot?.nbl?.props?.length) {
       toStore = { ...toStore, nbl: previousSnapshot.nbl };
+    }
+    if (!(toStore.soccer?.props?.length) && previousSnapshot?.soccer?.props?.length) {
+      toStore = { ...toStore, soccer: previousSnapshot.soccer };
     }
     await writeCombinedPropsSnapshotCaches(withTennisHeadshots(toStore));
     if (TENNIS_PUBLIC_ENABLED && !tennisFresh) {

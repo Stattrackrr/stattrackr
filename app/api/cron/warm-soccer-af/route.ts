@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
-import { warmSoccerAfClubCache } from '@/lib/soccer/clubWarm';
+import {
+  reconcileSoccerTeamResultsFromWarmed,
+  warmSoccerAfClubCache,
+  warmSoccerBoardH2hHistory,
+} from '@/lib/soccer/clubWarm';
+import {
+  currentSoccerClubSeasonYear,
+  SOCCER_CHART_HISTORY_YEARS_COUNT,
+} from '@/lib/soccer/clubLeagues';
+import { warmSoccerSteStats } from '@/lib/soccer/steWarm';
+import { warmSoccerDvpStats } from '@/lib/soccer/dvpWarm';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -9,16 +19,23 @@ export const maxDuration = 300;
 /**
  * Incremental API-Football club warm → soccer:af:v1:* Redis.
  *
+ * Default: all 11 domestics × 3 chart-history seasons (chips away pending fixtures).
+ *
  * Query:
- *   scope=big5|all|domestics|<league-key>|<leagueId>  (default big5)
- *   season=2025
- *   maxFixtures=40
+ *   scope=all|domestics|big5|<league-key>|<leagueId>  (default all domestics)
+ *   season=2025                         (single season)
+ *   seasons=2025,2024,2023              (explicit list)
+ *   yearsBack=3                         (default: chart history depth)
+ *   maxFixtures=180
  *   maxRequests=700
  *   refreshRoster=1|0
  *   refreshNextGames=1|0
  *   refreshInjuries=1|0
- *   includeTeamStats=1|0
- */
+ *   refreshStandings=1|0
+   *   includeTeamStats=1|0
+   *   warmH2h=1|0 (default 1) — also warm prior-season board head-to-heads for props H2H
+   *   h2hMaxFixtures=80  h2hMaxRequests=400
+   */
 export async function GET(request: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     const auth = authorizeCronRequest(request);
@@ -32,22 +49,98 @@ export async function GET(request: NextRequest) {
     return raw === '1' || raw === 'true';
   };
 
+  const seasonsRaw = String(sp.get('seasons') || '')
+    .split(',')
+    .map((p) => Number.parseInt(p.trim(), 10))
+    .filter((n) => Number.isFinite(n) && n >= 2015);
+  const yearsBackRaw = sp.get('yearsBack');
+  const seasonRaw = sp.get('season');
+
   try {
+    const scope = sp.get('scope') || 'all';
+    const yearsBack =
+      !seasonsRaw.length && !seasonRaw
+        ? yearsBackRaw
+          ? Number.parseInt(String(yearsBackRaw), 10)
+          : SOCCER_CHART_HISTORY_YEARS_COUNT
+        : yearsBackRaw
+          ? Number.parseInt(String(yearsBackRaw), 10)
+          : null;
+    const seasons = seasonsRaw.length ? seasonsRaw : null;
+    const season = !seasonsRaw.length && seasonRaw ? Number.parseInt(String(seasonRaw), 10) : null;
+    const warmSte = parseBool('warmSte', true);
+
     const result = await warmSoccerAfClubCache({
-      // Cron default: Big 5 incremental. Phase 2 domestics: ?scope=all (or npm run warm:soccer:af:all).
-      scope: sp.get('scope') || 'big5',
-      season: sp.get('season') ? Number.parseInt(String(sp.get('season')), 10) : null,
-      maxFixtures: sp.get('maxFixtures') ? Number.parseInt(String(sp.get('maxFixtures')), 10) : 50,
+      // Cron default: every domestic in SOCCER_CLUB_LEAGUES (fair per-league × season budget).
+      scope,
+      seasons,
+      season,
+      yearsBack,
+      maxFixtures: sp.get('maxFixtures') ? Number.parseInt(String(sp.get('maxFixtures')), 10) : 180,
       maxRequests: sp.get('maxRequests') ? Number.parseInt(String(sp.get('maxRequests')), 10) : 700,
       refreshRoster: parseBool('refreshRoster', true),
       refreshNextGames: parseBool('refreshNextGames', true),
       refreshInjuries: parseBool('refreshInjuries', true),
+      refreshStandings: parseBool('refreshStandings', true),
       includeTeamStats: parseBool('includeTeamStats', true),
     });
 
+    const pendingSlots = result.leagues.filter(
+      (row) => row.skippedQuota || row.warmedThisRun > 0 || row.alreadyWarmed < row.finishedFixtures
+    ).length;
+
+    const h2h = parseBool('warmH2h', true)
+      ? await warmSoccerBoardH2hHistory({
+          maxFixtures: sp.get('h2hMaxFixtures')
+            ? Number.parseInt(String(sp.get('h2hMaxFixtures')), 10)
+            : 120,
+          maxRequests: sp.get('h2hMaxRequests')
+            ? Number.parseInt(String(sp.get('h2hMaxRequests')), 10)
+            : 500,
+          // Props H2H needs deeper history than the 3-year chart window.
+          yearsBack: sp.get('h2hYearsBack')
+            ? Number.parseInt(String(sp.get('h2hYearsBack')), 10)
+            : Math.max(5, yearsBack ?? SOCCER_CHART_HISTORY_YEARS_COUNT),
+        })
+      : null;
+
+    // Heal orphaned teamstats → team-results so STE isn't empty after parallel warms.
+    const reconcile = warmSte
+      ? await reconcileSoccerTeamResultsFromWarmed({
+          scope,
+          seasons: result.seasons,
+        })
+      : null;
+
+    // Opponent Breakdown + Team Matchup boards (Redis STE) for every league × season × window.
+    const ste = warmSte
+      ? await warmSoccerSteStats({
+          scope,
+          seasons: result.seasons,
+          force: parseBool('forceSte', false) || Boolean(reconcile && reconcile.repaired > 0),
+        })
+      : null;
+
+    // Defense VS Position (DVP) for every domestic — not Prem-only JSON files.
+    const warmDvp = parseBool('warmDvp', true);
+    const dvpSeason = currentSoccerClubSeasonYear();
+    const dvp = warmDvp
+      ? await warmSoccerDvpStats({
+          scope,
+          seasons: [dvpSeason, dvpSeason - 1],
+          force: parseBool('forceDvp', false),
+        })
+      : null;
+
     return NextResponse.json({
-      success: result.ok,
+      success: result.ok && (ste ? ste.ok : true) && (dvp ? dvp.ok : true),
       ...result,
+      chartHistoryYears: result.seasons,
+      pendingLeagueSeasonSlots: pendingSlots,
+      h2hWarm: h2h,
+      reconcile,
+      ste,
+      dvp,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

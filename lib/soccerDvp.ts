@@ -11,9 +11,9 @@ import {
 import { canonicalSoccerStatKey, readPlayerMatchStatNumber } from '@/lib/soccerStatKeyAliases';
 import type { PlayerMatchStats } from '@/lib/soccerPlayerStatsScrape';
 
-export type SoccerDvpTimeframe = 'season' | 'last5';
+export type SoccerDvpTimeframe = 'season' | 'last10' | 'last5';
 
-export type SoccerDvpRoleId = 'fullback' | 'cb' | 'midfield' | 'winger' | 'striker';
+export type SoccerDvpRoleId = 'fullback' | 'cb' | 'midfield' | 'winger' | 'striker' | 'goalkeeper';
 
 export type SoccerDvpMetricRow = {
   statKey: string;
@@ -100,8 +100,16 @@ const ROLE_DEFS: RoleDef[] = [
   {
     id: 'midfield',
     label: 'Midfield',
-    codes: ['CM', 'CDM', 'DM', 'CAM', 'AM', 'MID', 'M'],
-    rawTokens: ['central midfielder', 'midfielder', 'attacking midfielder', 'defensive midfielder'],
+    codes: ['CM', 'CDM', 'DM', 'CAM', 'AM', 'MID', 'M', 'LM', 'RM'],
+    rawTokens: [
+      'central midfielder',
+      'midfielder',
+      'attacking midfielder',
+      'defensive midfielder',
+      'left midfielder',
+      'right midfielder',
+      'wide midfielder',
+    ],
   },
   {
     id: 'winger',
@@ -112,21 +120,55 @@ const ROLE_DEFS: RoleDef[] = [
   {
     id: 'striker',
     label: 'Striker',
-    codes: ['ST', 'CF', 'FW', 'FWD'],
-    rawTokens: ['striker', 'forward', 'centre forward', 'center forward'],
+    codes: ['ST', 'CF', 'FW', 'FWD', 'F'],
+    rawTokens: ['striker', 'forward', 'centre forward', 'center forward', 'attacker'],
+  },
+  {
+    id: 'goalkeeper',
+    label: 'GK',
+    codes: ['G', 'GK'],
+    rawTokens: ['goalkeeper', 'goal keeper', 'keeper', 'goalie'],
   },
 ];
 
+/** Composite: goals + assists in a single match (before averaging). */
+const GOALS_ASSISTS_KEY = canonicalSoccerStatKey('goals_assists');
+
+/** Outfield Defence VS Position metrics. */
 const DVP_STAT_DEFS = [
-  { key: 'goals', label: 'Goals' },
-  { key: 'assists', label: 'Assists' },
   { key: 'total_shots', label: 'Shots' },
-  { key: 'shots_on_target', label: 'Shots on Target' },
-  { key: 'fouls_committed', label: 'Fouls Committed' },
-  { key: 'fouls_suffered', label: 'Fouls Suffered' },
-  { key: 'yellow_cards', label: 'Yellow Cards' },
-  { key: 'red_cards', label: 'Red Cards' },
+  { key: 'shots_on_target', label: 'Shots On Target' },
+  { key: 'goals', label: 'Goals' },
+  { key: 'goals_assists', label: 'Goals + Assists' },
+  { key: 'fouls_suffered', label: 'Fouls Drawn' },
+  { key: 'dribbles_attempted', label: 'Attempted Dribbles' },
+  { key: 'passes_total', label: 'Pass Attempts' },
+  { key: 'tackles_won', label: 'Tackles' },
 ].map((stat) => ({ ...stat, key: canonicalSoccerStatKey(stat.key) }));
+
+/**
+ * GK-only Defence VS Position — what opposing keepers post vs each club
+ * (saves / passes / goals conceded) so selected GK props have a matchup baseline.
+ */
+const GK_DVP_STAT_DEFS = [
+  { key: 'goalkeeper_saves', label: 'Saves' },
+  { key: 'passes_total', label: 'Pass Attempts' },
+  { key: 'goals_conceded', label: 'Goals Conceded' },
+].map((stat) => ({ ...stat, key: canonicalSoccerStatKey(stat.key) }));
+
+function dvpStatDefsForRole(role: SoccerDvpRoleId): Array<{ key: string; label: string }> {
+  return role === 'goalkeeper' ? GK_DVP_STAT_DEFS : DVP_STAT_DEFS;
+}
+
+function readDvpStatValue(match: PlayerMatchStats, statKey: string): number | null {
+  if (statKey === GOALS_ASSISTS_KEY) {
+    const goals = readPlayerMatchStatNumber(match.categories, 'goals');
+    const assists = readPlayerMatchStatNumber(match.categories, 'assists');
+    if (goals == null && assists == null) return null;
+    return (goals ?? 0) + (assists ?? 0);
+  }
+  return readPlayerMatchStatNumber(match.categories, statKey);
+}
 
 const ROLE_BY_ID = new Map(ROLE_DEFS.map((role) => [role.id, role] as const));
 const ROLE_ORDER = ROLE_DEFS.map((role) => role.id);
@@ -159,6 +201,11 @@ function normalizeOpponentName(value: string | null | undefined): string {
     [/\bsunderland\b/, 'sunderland'],
     [/\bliverpool\b/, 'liverpool'],
     [/\beverton\b/, 'everton'],
+    [/\bcelta de vigo\b|\bcelta vigo\b|\brc celta\b|\bcelta\b/, 'celta vigo'],
+    [/\batletico madrid\b|\batl[eé]tico de madrid\b|\batleti\b/, 'atletico madrid'],
+    [/\breal sociedad\b/, 'real sociedad'],
+    [/\bathletic club\b|\bathletic bilbao\b|\bbilbao\b/, 'athletic club'],
+    [/\brayoyo vallecano\b|\brayo vallecano\b/, 'rayo vallecano'],
   ];
   for (const [pattern, canonical] of aliases) {
     if (pattern.test(text)) {
@@ -197,7 +244,7 @@ function roleFromCodeOrRaw(codeRaw: string | null | undefined, rawRole: string |
   if (!raw) return null;
 
   // Specific midfield roles must win before generic "midfielder".
-  for (const roleId of ['fullback', 'cb', 'midfield', 'winger', 'striker'] as SoccerDvpRoleId[]) {
+  for (const roleId of ['goalkeeper', 'fullback', 'cb', 'midfield', 'winger', 'striker'] as SoccerDvpRoleId[]) {
     const role = ROLE_BY_ID.get(roleId);
     if (role?.rawTokens.some((token) => raw.includes(normalizeToken(token)))) return role.id;
   }
@@ -306,7 +353,7 @@ function buildRowsByRoleForOpponent(
   return Object.fromEntries(
     ROLE_ORDER.map((roleId) => [
       roleId,
-      DVP_STAT_DEFS.map((stat) => {
+      dvpStatDefsForRole(roleId).map((stat) => {
         const roleValues = allOpponents
           .map((candidate) => {
             const acc = candidate.roles.get(roleId)?.stats.get(stat.key);
@@ -318,7 +365,8 @@ function buildRowsByRoleForOpponent(
           })
           .filter((row): row is { key: string; value: number } => Boolean(row && Number.isFinite(row.value)));
 
-        const ranked = [...roleValues].sort((a, b) => b.value - a.value);
+        // Rank 1 = stingiest (hardest); higher rank # = more allowed (easier).
+        const ranked = [...roleValues].sort((a, b) => a.value - b.value);
         const rankByOpponent = new Map<string, number>();
         let rank = 1;
         for (let i = 0; i < ranked.length; i += 1) {
@@ -379,9 +427,12 @@ async function buildSoccerDvpOpponentAccumulators(options: {
     }
   }
 
+  const recentLimit =
+    options.timeframe === 'last5' ? 5 : options.timeframe === 'last10' ? 10 : null;
+
   const opponents = new Map<string, OpponentAccumulator>();
   for (const [opponentKey, rows] of rowsByOpponent.entries()) {
-    const includeMatchIds = options.timeframe === 'last5' ? uniqueRecentMatchIds(rows, 5) : null;
+    const includeMatchIds = recentLimit != null ? uniqueRecentMatchIds(rows, recentLimit) : null;
 
     for (const { row, match } of rows) {
       if (includeMatchIds && !includeMatchIds.has(matchIdKey(match))) continue;
@@ -397,8 +448,8 @@ async function buildSoccerDvpOpponentAccumulators(options: {
         };
       opponents.set(opponentKey, opponent);
 
-      for (const stat of DVP_STAT_DEFS) {
-        const value = readPlayerMatchStatNumber(match.categories, stat.key);
+      for (const stat of dvpStatDefsForRole(role)) {
+        const value = readDvpStatValue(match, stat.key);
         if (value == null) continue;
         const acc = getStatAccumulator(opponent, role, stat.key);
         acc.total += value;
@@ -427,7 +478,9 @@ export async function buildSoccerLeagueDvpMatrix(options: {
   const note =
     options.timeframe === 'last5'
       ? 'Using each opponent’s latest 5 current-season matches from cached player stats.'
-      : 'Using current-season cached player stats.';
+      : options.timeframe === 'last10'
+        ? 'Using each opponent’s latest 10 current-season matches from cached player stats.'
+        : 'Using current-season cached player stats.';
 
   return {
     mode: allOpponents.length ? 'league' : 'no-data',
@@ -493,6 +546,301 @@ export async function buildSoccerRoleDvp(options: {
     note:
       options.timeframe === 'last5'
         ? 'Using each opponent’s latest 5 current-season matches from cached player stats.'
-        : 'Using current-season cached player stats.',
+        : options.timeframe === 'last10'
+          ? 'Using each opponent’s latest 10 current-season matches from cached player stats.'
+          : 'Using current-season cached player stats.',
+  };
+}
+
+function readAfDvpStatValue(stats: Record<string, number> | null | undefined, statKey: string): number | null {
+  if (!stats) return null;
+  if (statKey === GOALS_ASSISTS_KEY) {
+    const goals = stats.goals;
+    const assists = stats.assists;
+    const hasGoals = typeof goals === 'number' && Number.isFinite(goals);
+    const hasAssists = typeof assists === 'number' && Number.isFinite(assists);
+    if (!hasGoals && !hasAssists) return null;
+    return (hasGoals ? goals : 0) + (hasAssists ? assists : 0);
+  }
+  const value = stats[statKey];
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function roleFromAfPosition(value: string | null | undefined): SoccerDvpRoleId | null {
+  const code = String(value || '').trim().toUpperCase();
+  if (!code) return null;
+  if (code === 'G' || code === 'GK' || code.includes('GOAL')) return 'goalkeeper';
+  return roleFromCodeOrRaw(code, value);
+}
+
+function pickOpponentFromAfRows(
+  opponentRows: Array<{
+    name: string;
+    href: string | null;
+    rowsByRole: Record<SoccerDvpRoleId, SoccerDvpMetricRow[]>;
+  }>,
+  opponentName: string,
+  opponentHref?: string | null
+): (typeof opponentRows)[number] | null {
+  const target = normalizeOpponentName(opponentName || opponentHref);
+  if (!target) return null;
+  return (
+    opponentRows.find((row) => normalizeOpponentName(row.name) === target) ??
+    opponentRows.find((row) => {
+      const name = normalizeOpponentName(row.name);
+      return Boolean(name && (name.includes(target) || target.includes(name)));
+    }) ??
+    null
+  );
+}
+
+/**
+ * Resolve Defense VS Position from Redis-cached AF matrices (or build on miss).
+ * Tries current season then prior season so early-season leagues still resolve.
+ */
+export async function buildSoccerRoleDvpFromAf(options: {
+  leagueId: number;
+  opponentName: string;
+  opponentHref?: string | null;
+  competitionName: string;
+  competitionCountry?: string | null;
+  timeframe: SoccerDvpTimeframe;
+  seasonYear?: number;
+  forceRebuild?: boolean;
+}): Promise<SoccerDvpResult> {
+  const {
+    readSoccerAfDvpMatrix,
+    writeSoccerAfDvpMatrix,
+  } = await import('@/lib/soccer/clubCache');
+  const { currentSoccerClubSeasonYear, soccerClubLeagueById } = await import('@/lib/soccer/clubLeagues');
+
+  const league = soccerClubLeagueById(options.leagueId);
+  const competitionName = league?.name || options.competitionName;
+  const competitionCountry = league?.country || options.competitionCountry || null;
+  const filter: OpponentBreakdownLeagueFilter = {
+    competitionName,
+    competitionCountry,
+  };
+  const primarySeason =
+    options.seasonYear != null && Number.isFinite(options.seasonYear)
+      ? Math.trunc(options.seasonYear)
+      : currentSoccerClubSeasonYear();
+  const seasonsToTry = [primarySeason, primarySeason - 1];
+
+  for (const seasonYear of seasonsToTry) {
+    let matrixCache = options.forceRebuild
+      ? null
+      : await readSoccerAfDvpMatrix(options.leagueId, seasonYear, options.timeframe);
+
+    if (!matrixCache?.opponentRows?.length) {
+      const built = await buildSoccerLeagueDvpMatrixFromAf({
+        leagueId: options.leagueId,
+        seasonYear,
+        timeframe: options.timeframe,
+        competitionName,
+        competitionCountry,
+      });
+      if (!built.opponentRows.length) continue;
+      matrixCache = {
+        fetchedAt: new Date().toISOString(),
+        leagueId: options.leagueId,
+        seasonYear,
+        timeframe: options.timeframe,
+        competitionName,
+        competitionCountry,
+        competitionLabel: built.competitionLabel,
+        opponentsSampled: built.opponentsSampled,
+        opponents: built.opponents,
+        roles: built.roles,
+        opponentRows: built.opponentRows,
+        note: built.note,
+      };
+      await writeSoccerAfDvpMatrix(matrixCache);
+    }
+
+    const opponent = pickOpponentFromAfRows(
+      matrixCache.opponentRows as Array<{
+        name: string;
+        href: string | null;
+        rowsByRole: Record<SoccerDvpRoleId, SoccerDvpMetricRow[]>;
+      }>,
+      options.opponentName,
+      options.opponentHref
+    );
+    if (!opponent) {
+      return {
+        mode: 'no-data',
+        competitionLabel: matrixCache.competitionLabel || competitionLabel(filter),
+        timeframe: options.timeframe,
+        opponentsSampled: matrixCache.opponentsSampled,
+        opponents: matrixCache.opponents,
+        roles: (matrixCache.roles || ROLE_DEFS.map((role) => ({ id: role.id, label: role.label }))) as Array<{
+          id: SoccerDvpRoleId;
+          label: string;
+        }>,
+        opponent: null,
+        note: 'No cached player DVP data is available for this opponent yet.',
+      };
+    }
+
+    return {
+      mode: 'league',
+      competitionLabel: matrixCache.competitionLabel || competitionLabel(filter),
+      timeframe: options.timeframe,
+      opponentsSampled: matrixCache.opponentsSampled,
+      opponents: matrixCache.opponents,
+      roles: (matrixCache.roles || ROLE_DEFS.map((role) => ({ id: role.id, label: role.label }))) as Array<{
+        id: SoccerDvpRoleId;
+        label: string;
+      }>,
+      opponent: {
+        name: opponent.name || options.opponentName,
+        href: normalizeSoccerTeamHref(options.opponentHref || '') || opponent.href || null,
+        rowsByRole: opponent.rowsByRole,
+      },
+      note: matrixCache.note,
+    };
+  }
+
+  return {
+    mode: 'no-data',
+    competitionLabel: competitionLabel(filter),
+    timeframe: options.timeframe,
+    opponentsSampled: 0,
+    opponents: [],
+    roles: ROLE_DEFS.map((role) => ({ id: role.id, label: role.label })),
+    opponent: null,
+    note: 'No cached player DVP data is available for this opponent yet.',
+  };
+}
+
+/**
+ * Build league DVP matrix from API-Football player game logs in Redis.
+ * Outfield roles use attack/create metrics (+ tackles); GK role uses saves / passes / conceded.
+ */
+export async function buildSoccerLeagueDvpMatrixFromAf(options: {
+  leagueId: number;
+  seasonYear: number;
+  timeframe: SoccerDvpTimeframe;
+  competitionName: string;
+  competitionCountry?: string | null;
+}): Promise<SoccerDvpLeagueMatrixResult> {
+  const { readSoccerAfRoster, readSoccerAfPlayerLogs } = await import('@/lib/soccer/clubCache');
+  const filter: OpponentBreakdownLeagueFilter = {
+    competitionName: options.competitionName,
+    competitionCountry: options.competitionCountry || null,
+  };
+  const roster = await readSoccerAfRoster(options.leagueId, options.seasonYear);
+  const players = roster?.players ?? [];
+  if (!players.length) {
+    return {
+      mode: 'no-data',
+      competitionLabel: competitionLabel(filter),
+      timeframe: options.timeframe,
+      opponentsSampled: 0,
+      opponents: [],
+      roles: ROLE_DEFS.map((role) => ({ id: role.id, label: role.label })),
+      opponentRows: [],
+      note: 'No API-Football roster cache for this league/season.',
+    };
+  }
+
+  type AfRow = {
+    match: { matchId: string; kickoffUnix: number; opponent: string };
+    role: SoccerDvpRoleId;
+    stats: Record<string, number>;
+  };
+
+  const rowsByOpponent = new Map<string, AfRow[]>();
+  const batchSize = 40;
+  for (let i = 0; i < players.length; i += batchSize) {
+    const batch = players.slice(i, i + batchSize);
+    const logs = await Promise.all(batch.map((p) => readSoccerAfPlayerLogs(p.playerId)));
+    for (let j = 0; j < batch.length; j += 1) {
+      const player = batch[j];
+      const cached = logs[j];
+      if (!cached?.games?.length) continue;
+      for (const game of cached.games) {
+        if (game.leagueId !== options.leagueId) continue;
+        if (game.season !== options.seasonYear) continue;
+        if ((game.minutes ?? 0) <= 0) continue;
+        const role = roleFromAfPosition(game.position) ?? roleFromAfPosition(player.position);
+        if (!role) continue;
+        const opponentKey = normalizeOpponentName(game.opponentName);
+        if (!opponentKey) continue;
+        const row: AfRow = {
+          match: {
+            matchId: String(game.fixtureId),
+            kickoffUnix: game.kickoffUnix || 0,
+            opponent: game.opponentName,
+          },
+          role,
+          stats: game.stats || {},
+        };
+        const list = rowsByOpponent.get(opponentKey);
+        if (list) list.push(row);
+        else rowsByOpponent.set(opponentKey, [row]);
+      }
+    }
+  }
+
+  const recentLimit =
+    options.timeframe === 'last5' ? 5 : options.timeframe === 'last10' ? 10 : null;
+
+  const opponents = new Map<string, OpponentAccumulator>();
+  for (const [opponentKey, rows] of rowsByOpponent.entries()) {
+    const includeMatchIds =
+      recentLimit != null
+        ? uniqueRecentMatchIds(
+            rows.map((r) => ({ match: r.match as unknown as PlayerMatchStats })),
+            recentLimit
+          )
+        : null;
+
+    for (const row of rows) {
+      if (includeMatchIds && !includeMatchIds.has(row.match.matchId)) continue;
+      const opponent =
+        opponents.get(opponentKey) ??
+        {
+          name: row.match.opponent,
+          href: null,
+          roles: new Map<SoccerDvpRoleId, RoleAccumulator>(),
+        };
+      opponents.set(opponentKey, opponent);
+
+      for (const stat of dvpStatDefsForRole(row.role)) {
+        const value = readAfDvpStatValue(row.stats, stat.key);
+        if (value == null) continue;
+        const acc = getStatAccumulator(opponent, row.role, stat.key);
+        acc.total += value;
+        acc.playerMatchCount += 1;
+        acc.matchIds.add(row.match.matchId);
+      }
+    }
+  }
+
+  const allOpponents = [...opponents.values()];
+  const note =
+    options.timeframe === 'last5'
+      ? 'Using each opponent’s latest 5 current-season API-Football player logs.'
+      : options.timeframe === 'last10'
+        ? 'Using each opponent’s latest 10 current-season API-Football player logs.'
+        : 'Using current-season API-Football player logs.';
+
+  return {
+    mode: allOpponents.length ? 'league' : 'no-data',
+    competitionLabel: competitionLabel(filter),
+    timeframe: options.timeframe,
+    opponentsSampled: allOpponents.length,
+    opponents: allOpponents.map((row) => row.name).sort((a, b) => a.localeCompare(b)),
+    roles: ROLE_DEFS.map((role) => ({ id: role.id, label: role.label })),
+    opponentRows: allOpponents
+      .map((opponent) => ({
+        name: opponent.name,
+        href: null,
+        rowsByRole: buildRowsByRoleForOpponent(opponent, allOpponents),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    note: allOpponents.length ? note : 'No API-Football player DVP data is available yet.',
   };
 }

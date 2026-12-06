@@ -44,7 +44,8 @@ export function combinedSnapshotPropCount(snapshot: CombinedPropsSnapshot | null
     (snapshot.nba?.props?.length || 0) +
     (snapshot.afl?.props?.length || 0) +
     (snapshot.tennis?.props?.length || 0) +
-    (snapshot.nbl?.props?.length || 0)
+    (snapshot.nbl?.props?.length || 0) +
+    (snapshot.soccer?.props?.length || 0)
   );
 }
 
@@ -93,6 +94,9 @@ export function slimCombinedPropsSnapshotForClient(
         })()
       : snapshot.tennis,
     nbl: snapshot.nbl ? { ...snapshot.nbl, props: mapProps(snapshot.nbl.props) } : snapshot.nbl,
+    soccer: snapshot.soccer
+      ? { ...snapshot.soccer, props: mapProps(snapshot.soccer.props) }
+      : snapshot.soccer,
   };
 }
 
@@ -342,6 +346,16 @@ function emptyCombinedSnapshot(now = Date.now()): CombinedPropsSnapshot {
       games: [],
       props: [],
     },
+    soccer: {
+      ok: false,
+      status: 204,
+      lastUpdated: null,
+      nextUpdate: null,
+      ingestMessage: null,
+      noSoccerOdds: true,
+      games: [],
+      props: [],
+    },
   };
 }
 
@@ -438,6 +452,45 @@ export async function upsertCombinedSnapshotNblFromList(payload: {
   };
   const stored = await persistCombinedPropsSnapshot(next);
   return stored.nbl?.props?.length || 0;
+}
+
+/** Cron-only: write the soccer slice onto combined Redis keys without a full rebuild. */
+export async function upsertCombinedSnapshotSoccerFromList(payload: {
+  data?: unknown[];
+  games?: CombinedAflGame[];
+  lastUpdated?: string | null;
+  nextUpdate?: string | null;
+  ingestMessage?: string | null;
+  noSoccerOdds?: boolean;
+}): Promise<number> {
+  const props = (Array.isArray(payload.data) ? payload.data : []) as CombinedPlayerProp[];
+  if (!props.length) {
+    const existing = (await getCombinedPropsSnapshot()) || (await getCombinedPropsPaintSnapshot());
+    return existing?.soccer?.props?.length || 0;
+  }
+  const now = Date.now();
+  const existing =
+    (await getCombinedPropsSnapshot()) ||
+    (await getCombinedPropsPaintSnapshot()) ||
+    emptyCombinedSnapshot(now);
+  const next: CombinedPropsSnapshot = {
+    ...existing,
+    success: true,
+    generatedAt: new Date(now).toISOString(),
+    staleAt: new Date(now + 15 * 60 * 1000).toISOString(),
+    soccer: {
+      ok: true,
+      status: 200,
+      lastUpdated: payload.lastUpdated ?? null,
+      nextUpdate: payload.nextUpdate ?? null,
+      ingestMessage: payload.ingestMessage ?? null,
+      noSoccerOdds: false,
+      games: payload.games || [],
+      props,
+    },
+  };
+  const stored = await persistCombinedPropsSnapshot(next);
+  return stored.soccer?.props?.length || 0;
 }
 
 /** Cron-only: write the NBA slice onto combined Redis keys without a full rebuild. */

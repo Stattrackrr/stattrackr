@@ -1,422 +1,507 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { isAfTeamHref } from '@/lib/soccer/clubIds';
+import { fetchJsonDeduped } from '@/lib/clientFetchDedupe';
 
-type SoccerInjuryRow = {
+type InjuryRow = {
+  team: string;
+  teamId?: number;
   player: string;
-  status: 'injury' | 'suspension' | 'absence';
-  reason: string;
-  estimatedReturn: string | null;
-  playerUrl: string | null;
+  playerId?: string;
+  injury: string;
+  returning: string;
 };
 
-type SoccerInjuriesResponse = {
-  teamHref: string;
-  teamName: string;
-  sourcePage: string;
-  supported: boolean;
-  source: 'soccerway' | 'api-football-cache';
-  generatedAt: string;
-  injuries: SoccerInjuryRow[];
-  error?: string;
+type InjuriesData = {
+  injuries: InjuryRow[];
+  generatedAt?: string;
 };
 
-type SoccerInjuriesCardProps = {
-  isDark: boolean;
-  teamName: string | null;
-  teamHref: string | null;
-  opponentName: string | null;
-  opponentHref: string | null;
-  emptyTextClass: string;
-  showSkeleton?: boolean;
+type ImpactInfo = {
+  gamesWithoutCount: number;
+  noGamesTogether?: boolean;
 };
 
-type ViewMode = 'selected' | 'opponent';
-const SOCCER_INJURIES_SESSION_PREFIX = 'soccer-injuries:v1:';
-
-function getSoccerInjuriesSessionKey(key: string): string {
-  return `${SOCCER_INJURIES_SESSION_PREFIX}${key}`;
+function normalizeKey(value: string | null | undefined): string {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '');
 }
 
-function readCachedInjuries(
-  key: string
-): { teamData: SoccerInjuriesResponse | null; opponentData: SoccerInjuriesResponse | null } | null {
-  if (typeof window === 'undefined' || !key) return null;
-  try {
-    const raw = window.sessionStorage.getItem(getSoccerInjuriesSessionKey(key));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as {
-      teamData?: SoccerInjuriesResponse | null;
-      opponentData?: SoccerInjuriesResponse | null;
-    } | null;
-    return {
-      teamData: parsed?.teamData ?? null,
-      opponentData: parsed?.opponentData ?? null,
-    };
-  } catch {
-    return null;
+function injuryTeamMatches(injuryTeam: string, filterTeam: string): boolean {
+  const a = normalizeKey(injuryTeam);
+  const b = normalizeKey(filterTeam);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  // AF often uses "Venezia" vs "SSC Venezia" / "Venezia FC".
+  return a.includes(b) || b.includes(a);
+}
+
+function gameBelongsToSeason(game: Record<string, unknown>, season: number): boolean {
+  const seasonRaw = Number(game.season);
+  if (Number.isFinite(seasonRaw)) return seasonRaw === season;
+  const dateRaw = String(game.date ?? game.game_date ?? '').trim();
+  if (dateRaw.length >= 4) {
+    const y = Number(dateRaw.slice(0, 4));
+    if (Number.isFinite(y)) return y === season || y === season + 1;
   }
+  return false;
 }
 
-function writeCachedInjuries(
-  key: string,
-  payload: { teamData: SoccerInjuriesResponse | null; opponentData: SoccerInjuriesResponse | null }
-): void {
-  if (typeof window === 'undefined' || !key) return;
-  try {
-    window.sessionStorage.setItem(
-      getSoccerInjuriesSessionKey(key),
-      JSON.stringify({ ...payload, cachedAt: Date.now() })
-    );
-  } catch {
-    /* ignore */
-  }
-}
-
-function formatDisplayPlayerName(value: string): string {
-  const parts = String(value || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length <= 1) return String(value || '').trim();
-  const last = parts.at(-1) ?? '';
-  const remaining = parts.slice(0, -1);
-  return [last, ...remaining].join(' ');
-}
-
-function formatEstimatedReturn(value: string | null | undefined): string | null {
-  const raw = String(value || '').trim();
-  if (!raw || raw === '?') return null;
-
-  const [day, month, year] = raw.split('.');
-  if (!day || !month || !year) return raw;
-
-  const date = new Date(`${year}-${month}-${day}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return raw;
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-}
-
-function getStatusLabel(status: SoccerInjuryRow['status']): string {
-  if (status === 'suspension') return 'Suspension';
-  if (status === 'absence') return 'Absent';
-  return 'Injury';
-}
-
-function formatInjuryReason(reason: string | null | undefined, status: SoccerInjuryRow['status']): string {
-  const raw = String(reason || '').trim();
-  if (!raw) return getStatusLabel(status);
-
-  const cleaned = raw
-    .replace(/\d{1,2}\.\d{1,2}\.\d{2,4}/g, ' ')
-    .replace(
-      /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:,\s*\d{4})?/gi,
-      ' '
-    )
-    .replace(
-      /\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?(?:\s+\d{4})?/gi,
-      ' '
-    )
-    .replace(/([A-Za-z])(\d{1,2}\.\d{1,2}\.\d{2,4})/g, '$1 ')
-    .replace(/\b(?:since|from|on)\b\s*$/i, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/\s*[-,:/|]+\s*$/g, '')
-    .trim();
-
-  return cleaned || getStatusLabel(status);
-}
-
-function getReasonClasses(status: SoccerInjuryRow['status'], isDark: boolean): string {
-  if (status === 'suspension') {
-    return isDark ? 'bg-red-950/50 text-red-300' : 'bg-red-50 text-red-700';
-  }
-  if (status === 'absence') {
-    return isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-700';
-  }
-  return isDark ? 'bg-emerald-950/50 text-emerald-300' : 'bg-emerald-50 text-emerald-700';
-}
-
-function renderEstimatedReturnPill(estimatedReturn: string | null, isDark: boolean) {
-  const label = formatEstimatedReturn(estimatedReturn);
-  if (!label) return null;
-  return (
-    <span
-      className={`inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
-        isDark ? 'bg-violet-950/50 text-violet-200' : 'bg-violet-50 text-violet-700'
-      }`}
-    >
-      Expected return {label}
-    </span>
-  );
-}
-
-function InjuriesHeader() {
-  return (
-    <div className="relative flex items-center justify-center mt-1 mb-2 flex-shrink-0">
-      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Injuries</h3>
-    </div>
-  );
+function gameKey(game: Record<string, unknown>): string {
+  const matchId = String(game.matchId ?? game.fixtureId ?? game.id ?? '').trim();
+  if (matchId) return `id:${matchId}`;
+  const date = String(game.date ?? game.game_date ?? '').trim().slice(0, 10);
+  const opp = normalizeKey(String(game.opponent ?? game.opponentName ?? ''));
+  return date && opp ? `d:${date}|${opp}` : '';
 }
 
 export function SoccerInjuriesCard({
-  isDark,
-  teamName,
-  teamHref,
-  opponentName,
-  opponentHref,
-  emptyTextClass,
-  showSkeleton = false,
-}: SoccerInjuriesCardProps) {
-  const [loading, setLoading] = useState(false);
+  isDark = false,
+  season = 2025,
+  leagueId = null,
+  teamId = null,
+  playerTeam = null,
+  playerName = null,
+  gameLogs = [],
+  rosterPlayers = [],
+  teammateFilterName,
+  setTeammateFilterName,
+  withWithoutMode,
+  setWithWithoutMode,
+  clearTeammateFilter,
+}: {
+  isDark?: boolean;
+  season?: number;
+  leagueId?: number | null;
+  teamId?: number | null;
+  playerTeam?: string | null;
+  playerName?: string | null;
+  gameLogs?: Array<Record<string, unknown>>;
+  rosterPlayers?: Array<{ name: string; playerId: string | null; team: string }>;
+  teammateFilterName?: string | null;
+  setTeammateFilterName?: (name: string | null) => void;
+  withWithoutMode?: 'with' | 'without';
+  setWithWithoutMode?: (mode: 'with' | 'without') => void;
+  clearTeammateFilter?: () => void;
+}) {
+  const [data, setData] = useState<InjuriesData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('selected');
-  const [teamData, setTeamData] = useState<SoccerInjuriesResponse | null>(null);
-  const [opponentData, setOpponentData] = useState<SoccerInjuriesResponse | null>(null);
-
-  const canFetch = Boolean(teamHref?.trim() && opponentHref?.trim() && teamName?.trim() && opponentName?.trim());
-  const cacheKey = [
-    String(teamName || '').trim(),
-    String(teamHref || '').trim(),
-    String(opponentName || '').trim(),
-    String(opponentHref || '').trim(),
-  ].join('|');
+  const [showAllLeague, setShowAllLeague] = useState(false);
+  const [impactData, setImpactData] = useState<Record<string, ImpactInfo>>({});
+  const [loadingImpacts, setLoadingImpacts] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!canFetch || !teamHref || !opponentHref) {
-      setTeamData(null);
-      setOpponentData(null);
-      setError(null);
-      return;
-    }
-
     let cancelled = false;
-    const controller = new AbortController();
-    const cachedPayload = readCachedInjuries(cacheKey);
-    if (cachedPayload?.teamData) setTeamData(cachedPayload.teamData);
-    if (cachedPayload?.opponentData) setOpponentData(cachedPayload.opponentData);
-    setLoading(!cachedPayload?.teamData && !cachedPayload?.opponentData);
+    setLoading(true);
     setError(null);
-
-    const fetchInjuries = async (href: string, name: string) => {
-      if (isAfTeamHref(href)) {
-        const response = await fetch(
-          `/api/soccer/af/injuries?href=${encodeURIComponent(href)}&cacheOnly=1`,
-          { cache: 'no-store', signal: controller.signal }
-        );
-        const payload = (await response.json().catch(() => null)) as {
-          success?: boolean;
-          error?: string;
-          supported?: boolean;
-          injuries?: Array<{
-            playerName?: string;
-            status?: string;
-            reason?: string;
-            estimatedReturn?: string | null;
-          }>;
-          cache?: { fetchedAt?: string | null };
-        } | null;
-        if (!response.ok || payload?.success === false) {
-          throw new Error(payload?.error || 'Failed to load injuries');
-        }
-        const mapped: SoccerInjuriesResponse = {
-          teamHref: href,
-          teamName: name,
-          sourcePage: '',
-          supported: payload?.supported !== false,
-          source: 'api-football-cache',
-          generatedAt: payload?.cache?.fetchedAt || new Date().toISOString(),
-          injuries: (payload?.injuries ?? []).map((row) => ({
-            player: String(row.playerName || '').trim(),
-            status: (row.status as SoccerInjuryRow['status']) || 'injury',
-            reason: String(row.reason || '').trim() || 'Unavailable',
-            estimatedReturn: row.estimatedReturn ?? null,
-            playerUrl: null,
-          })),
-        };
-        return mapped;
-      }
-
-      const response = await fetch(
-        `/api/soccer/injuries?href=${encodeURIComponent(href)}&teamName=${encodeURIComponent(name)}`,
-        {
-          cache: 'no-store',
-          signal: controller.signal,
-        }
-      );
-      const payload = (await response.json().catch(() => null)) as SoccerInjuriesResponse | null;
-      if (!response.ok) {
-        throw new Error(payload?.error || 'Failed to load injuries');
-      }
-      return payload;
-    };
-
-    void Promise.all([
-      fetchInjuries(teamHref, teamName ?? ''),
-      fetchInjuries(opponentHref, opponentName ?? ''),
-    ])
-      .then(([selectedPayload, opponentPayload]) => {
+    const params = new URLSearchParams();
+    if (leagueId != null) params.set('leagueId', String(leagueId));
+    if (teamId != null) params.set('teamId', String(teamId));
+    if (season) params.set('season', String(season));
+    const qs = params.toString();
+    fetchJsonDeduped<{ error?: string; injuries?: InjuryRow[]; generatedAt?: string }>(
+      `/api/soccer/af/injuries${qs ? `?${qs}` : ''}`
+    )
+      .then((json) => {
         if (cancelled) return;
-        setTeamData(selectedPayload);
-        setOpponentData(opponentPayload);
-        writeCachedInjuries(cacheKey, { teamData: selectedPayload, opponentData: opponentPayload });
+        if (json?.error && !json.injuries?.length) {
+          setError(json.error);
+          setData(null);
+          return;
+        }
+        setData({
+          injuries: json.injuries ?? [],
+          generatedAt: json.generatedAt,
+        });
       })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        if (err instanceof Error && err.name === 'AbortError') return;
-        if (!cachedPayload?.teamData && !cachedPayload?.opponentData) {
-          setTeamData(null);
-          setOpponentData(null);
-          setError(err instanceof Error ? err.message : 'Failed to load injuries');
+      .catch(() => {
+        if (!cancelled) {
+          setError('Failed to load injuries');
+          setData(null);
         }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-
     return () => {
       cancelled = true;
-      controller.abort();
     };
-  }, [cacheKey, canFetch, opponentHref, teamHref]);
+  }, [leagueId, teamId, season]);
 
-  const currentData = viewMode === 'opponent' ? opponentData : teamData;
-  const selectedLabel = teamData?.teamName || teamName || 'Selected team';
-  const opponentLabel = opponentData?.teamName || opponentName || 'Opponent';
-
-  const content = useMemo(() => {
-    if (!currentData) return null;
-    if (!currentData.supported) {
-      return { mode: 'unsupported' as const };
+  const injuryTeamName = playerTeam || null;
+  const useTeamFilter = !showAllLeague && !!(injuryTeamName || teamId != null);
+  const teamInjuries = useMemo(() => {
+    if (!data?.injuries?.length) return [];
+    const filtered = useTeamFilter
+      ? data.injuries.filter((i) => {
+          if (teamId != null && i.teamId != null && Number(i.teamId) === Number(teamId)) return true;
+          return injuryTeamMatches(i.team || '', injuryTeamName ?? '');
+        })
+      : data.injuries;
+    // AF often returns the same player/team injury more than once.
+    const seen = new Set<string>();
+    const unique: InjuryRow[] = [];
+    for (const row of filtered) {
+      const key = [
+        row.playerId || '',
+        normalizeKey(row.player),
+        normalizeKey(row.team),
+        normalizeKey(row.injury),
+        normalizeKey(row.returning),
+      ].join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push(row);
     }
-    if (!currentData.injuries.length) {
-      return { mode: 'empty' as const, message: `No current injuries listed for ${currentData.teamName}.` };
-    }
-    const priority = { injury: 0, suspension: 1, absence: 2 } as const;
-    const injuries = [...currentData.injuries].sort((a, b) => {
-      const statusDiff = priority[a.status] - priority[b.status];
-      if (statusDiff !== 0) return statusDiff;
-      return formatDisplayPlayerName(a.player).localeCompare(formatDisplayPlayerName(b.player));
-    });
-    return { mode: 'list' as const, injuries };
-  }, [currentData]);
+    return unique;
+  }, [data?.injuries, useTeamFilter, injuryTeamName, teamId]);
 
-  if (showSkeleton || loading) {
+  const teamInjuryKeys = useMemo(
+    () => teamInjuries.map((i) => i.player).sort().join(','),
+    [teamInjuries]
+  );
+  const seasonGameLogs = useMemo(
+    () => (gameLogs ?? []).filter((g) => gameBelongsToSeason(g as Record<string, unknown>, season)),
+    [gameLogs, season]
+  );
+
+  useEffect(() => {
+    if (!playerName || !seasonGameLogs.length || teamInjuries.length === 0) {
+      setImpactData({});
+      setLoadingImpacts(new Set());
+      return;
+    }
+    const selectedKeys = new Set(
+      seasonGameLogs.map((g) => gameKey(g as Record<string, unknown>)).filter(Boolean)
+    );
+    setLoadingImpacts(new Set(teamInjuries.map((i) => i.player)));
+    let cancelled = false;
+
+    const fetchImpacts = async () => {
+      const next: Record<string, ImpactInfo> = {};
+      for (const injury of teamInjuries) {
+        if (cancelled) return;
+        try {
+          const rosterHit =
+            rosterPlayers.find(
+              (p) =>
+                normalizeKey(p.name) === normalizeKey(injury.player) &&
+                (!injury.team || injuryTeamMatches(p.team, injury.team))
+            ) ||
+            rosterPlayers.find((p) => normalizeKey(p.name) === normalizeKey(injury.player));
+          const playerId = injury.playerId || rosterHit?.playerId;
+          if (!playerId) {
+            next[injury.player] = { gamesWithoutCount: seasonGameLogs.length };
+            continue;
+          }
+          const res = await fetch(
+            `/api/soccer/af/player-game-logs?playerId=${encodeURIComponent(playerId)}&season=${season}`
+          );
+          const json = await res.json();
+          const games = Array.isArray(json?.games)
+            ? json.games
+            : Array.isArray(json?.matches)
+              ? json.matches
+              : [];
+          const seasonGames = games.filter((g: Record<string, unknown>) =>
+            gameBelongsToSeason(g, season)
+          );
+          const injuredKeys = new Set(
+            seasonGames.map((g: Record<string, unknown>) => gameKey(g)).filter(Boolean)
+          );
+          const overlap = [...selectedKeys].filter((k) => injuredKeys.has(k));
+          if (overlap.length === 0) {
+            next[injury.player] = { gamesWithoutCount: seasonGameLogs.length };
+          } else {
+            const gamesWithout = seasonGameLogs.filter((g) => {
+              const k = gameKey(g as Record<string, unknown>);
+              return !k || !injuredKeys.has(k);
+            });
+            next[injury.player] = { gamesWithoutCount: gamesWithout.length };
+          }
+        } catch {
+          next[injury.player] = { gamesWithoutCount: 0 };
+        }
+      }
+      if (!cancelled) {
+        setImpactData(next);
+        setLoadingImpacts(new Set());
+      }
+    };
+    void fetchImpacts();
+    return () => {
+      cancelled = true;
+    };
+  }, [playerName, season, teamInjuryKeys, seasonGameLogs, rosterPlayers, teamInjuries]);
+
+  const getStatusDotColor = (returning: string): string => {
+    const r = (returning || '').toLowerCase();
+    if (r.includes('season') || r.includes('out for')) return 'bg-red-500';
+    if (r.includes('doubt') || r.includes('day') || r.includes('week')) return 'bg-orange-500';
+    return 'bg-gray-500';
+  };
+
+  if (loading) {
     return (
-      <div className="flex w-full min-w-0 flex-col">
-        <InjuriesHeader />
-        <div className="flex flex-col px-3 pb-10">
-          <div className={`mb-2 h-10 rounded-xl animate-pulse ${isDark ? 'bg-gray-800' : 'bg-gray-200'}`} />
-          <div className={`h-20 rounded-xl animate-pulse ${isDark ? 'bg-gray-800' : 'bg-gray-200'}`} />
-        </div>
+      <div className="w-full min-w-0 h-full flex items-center justify-center min-h-[320px] text-sm text-gray-500 dark:text-gray-400">
+        Loading injury list…
       </div>
     );
   }
 
-  if (!canFetch) {
+  if (error || !data) {
     return (
-      <div className="flex w-full min-w-0 flex-col">
-        <InjuriesHeader />
-        <div className="flex items-center px-3 pb-10 pt-1">
-          <div className={`text-sm ${emptyTextClass}`}>No data available come back later</div>
-        </div>
+      <div className="w-full min-w-0 h-full flex items-center justify-center min-h-[320px] text-sm text-amber-600 dark:text-amber-400">
+        {error ?? 'No data'}
       </div>
     );
   }
 
-  if (error) {
+  const byTeam = new Map<string, InjuryRow[]>();
+  for (const i of teamInjuries) {
+    const t = i.team || 'Unknown';
+    if (!byTeam.has(t)) byTeam.set(t, []);
+    byTeam.get(t)!.push(i);
+  }
+  const teams = [...byTeam.keys()].sort();
+  const hasTeamToggle = !!playerTeam;
+  const showWithWithout = !!playerName && seasonGameLogs.length > 0;
+
+  if (!teamInjuries.length) {
     return (
-      <div className="flex w-full min-w-0 flex-col">
-        <InjuriesHeader />
-        <div className="flex items-center justify-center px-3 py-6 pb-10">
-          <div className={`text-sm ${emptyTextClass}`}>N/A</div>
+      <div className="w-full min-w-0 h-full flex flex-col min-h-[320px]">
+        <div className="flex items-center justify-between mb-2 gap-2 flex-shrink-0 flex-wrap">
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Injury List</h3>
+          {hasTeamToggle && (
+            <button
+              type="button"
+              onClick={() => setShowAllLeague((v) => !v)}
+              className={`flex-shrink-0 px-2 py-1 text-[10px] font-medium rounded border transition-colors ${
+                showAllLeague
+                  ? isDark
+                    ? 'bg-purple-600/20 border-purple-500 text-purple-300'
+                    : 'bg-purple-100 border-purple-400 text-purple-700'
+                  : isDark
+                    ? 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600'
+                    : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              {showAllLeague ? 'Team only' : 'Season wide'}
+            </button>
+          )}
+        </div>
+        <div className="flex-1 flex items-center justify-center min-h-[120px] text-sm text-gray-500 dark:text-gray-400">
+          {useTeamFilter ? `No injuries listed for ${injuryTeamName}` : 'No injuries listed'}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col">
-      <InjuriesHeader />
-      <div className="flex flex-col px-3 pb-10">
-        <div className="mb-2">
-          <div className={`inline-flex w-full items-center rounded-xl border p-1 ${isDark ? 'border-gray-700 bg-[#0f172a]' : 'border-gray-200 bg-gray-100'}`}>
-            <button
-              type="button"
-              onClick={() => setViewMode('selected')}
-              className={`min-w-0 flex-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors ${
-                viewMode === 'selected'
-                  ? 'bg-green-600 text-white shadow-sm'
-                  : isDark
-                    ? 'text-gray-300 hover:bg-gray-800'
-                    : 'text-gray-600 hover:bg-white'
-              }`}
-            >
-              <span className="block truncate">{selectedLabel}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('opponent')}
-              className={`min-w-0 flex-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors ${
-                viewMode === 'opponent'
-                  ? 'bg-red-600 text-white shadow-sm'
-                  : isDark
-                    ? 'text-gray-300 hover:bg-gray-800'
-                    : 'text-gray-600 hover:bg-white'
-              }`}
-            >
-              <span className="block truncate">{opponentLabel}</span>
-            </button>
-          </div>
-        </div>
-
-        {!currentData || !content ? (
-          <div className={`text-sm py-4 ${emptyTextClass}`}>No data available come back later</div>
-        ) : content.mode === 'unsupported' ? (
-          <div className="flex justify-center py-6">
-            <div className={`text-sm ${emptyTextClass}`}>N/A</div>
-          </div>
-        ) : content.mode === 'empty' ? (
-          <div className={`rounded-xl border px-3 py-4 text-sm ${isDark ? 'border-gray-700 bg-[#0f172a] text-gray-300' : 'border-gray-200 bg-gray-50/80 text-gray-600'}`}>
-            {content.message}
-          </div>
-        ) : (
-          <div className="max-h-[min(420px,58vh)] overflow-y-auto overflow-x-hidden pr-1 pb-4 custom-scrollbar">
-            <div className="space-y-1">
-              {content.injuries.map((injury) => (
-                <div
-                  key={`${injury.player}-${injury.reason}-${injury.status}`}
-                  className={`flex min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors ${
-                    isDark ? 'border-gray-700 bg-[#0f172a] hover:bg-[#132033]' : 'border-gray-200 bg-gray-50/80 hover:bg-white'
-                  }`}
-                >
-                  <div className="min-w-0 flex-1">
-                    {injury.playerUrl ? (
-                      <a
-                        href={injury.playerUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={`block truncate text-xs font-semibold leading-tight ${isDark ? 'text-white hover:text-purple-300' : 'text-slate-900 hover:text-purple-700'}`}
+    <div className="w-full min-w-0 h-full flex flex-col min-h-0">
+      <div className="flex items-center justify-between mb-2 gap-2 flex-shrink-0 flex-wrap">
+        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Injury List</h3>
+        {hasTeamToggle && (
+          <button
+            type="button"
+            onClick={() => setShowAllLeague((v) => !v)}
+            className={`flex-shrink-0 px-2 py-1 text-[10px] font-medium rounded border transition-colors ${
+              showAllLeague
+                ? isDark
+                  ? 'bg-purple-600/20 border-purple-500 text-purple-300'
+                  : 'bg-purple-100 border-purple-400 text-purple-700'
+                : isDark
+                  ? 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600'
+                  : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            {showAllLeague ? 'Team only' : 'Season wide'}
+          </button>
+        )}
+      </div>
+      <div
+        className={`rounded-lg border overflow-y-auto overflow-x-hidden flex-1 min-h-0 custom-scrollbar ${
+          showAllLeague ? 'divide-y divide-gray-200 dark:divide-gray-700' : 'space-y-2 p-2'
+        } ${isDark ? 'border-gray-700 bg-[#0a1929]' : 'border-gray-200 bg-white'}`}
+      >
+        {showAllLeague ? (
+          teams.map((team) => (
+            <div key={team} className="p-2">
+              <div
+                className={`text-xs font-semibold mb-1.5 text-left ${
+                  isDark ? 'text-purple-300' : 'text-purple-700'
+                }`}
+              >
+                {team}
+              </div>
+              <table className="w-full text-xs border-collapse table-fixed">
+                <colgroup>
+                  <col className="w-[28%]" />
+                  <col className="w-[42%]" />
+                  <col className="w-[30%]" />
+                </colgroup>
+                <tbody>
+                  {byTeam.get(team)!.map((row, idx) => (
+                    <tr
+                      key={`${row.player}-${idx}`}
+                      className={isDark ? 'bg-[#0f172a]/50' : 'bg-gray-50'}
+                    >
+                      <td className="py-1.5 px-2 font-medium text-gray-900 dark:text-white text-left align-top">
+                        <span className="block truncate" title={row.player}>
+                          {row.player}
+                        </span>
+                      </td>
+                      <td className="py-1.5 px-2 text-gray-500 dark:text-gray-400 text-left align-top overflow-hidden">
+                        <span className="block truncate" title={row.injury || undefined}>
+                          {row.injury || '—'}
+                        </span>
+                      </td>
+                      <td
+                        className={`py-1.5 px-2 text-right align-top overflow-hidden ${
+                          row.returning?.toLowerCase().includes('season')
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-gray-500 dark:text-gray-400'
+                        }`}
                       >
-                        {formatDisplayPlayerName(injury.player)}
-                      </a>
-                    ) : (
-                      <div className={`truncate text-xs font-semibold leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                        {formatDisplayPlayerName(injury.player)}
-                      </div>
-                    )}
-                  </div>
-                  <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
-                    <span className={`inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${getReasonClasses(injury.status, isDark)}`}>
-                      {formatInjuryReason(injury.reason, injury.status)}
-                    </span>
-                    {renderEstimatedReturnPill(injury.estimatedReturn, isDark)}
-                  </div>
-                </div>
-              ))}
+                        <span className="block truncate" title={row.returning || undefined}>
+                          {row.returning || '—'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
+          ))
+        ) : (
+          teams.map((team) => (
+            <div key={team}>
+              <div
+                className={`text-xs font-semibold mb-1.5 text-left ${
+                  isDark ? 'text-purple-300' : 'text-purple-700'
+                }`}
+              >
+                {team}
+              </div>
+              <div className="space-y-2">
+                {byTeam.get(team)!.map((row, idx) => {
+                  const impact = impactData[row.player];
+                  const isLoadingImpact = loadingImpacts.has(row.player);
+                  const isActiveWith =
+                    teammateFilterName === row.player && withWithoutMode === 'with';
+                  const isActiveWithout =
+                    teammateFilterName === row.player && withWithoutMode === 'without';
+
+                  return (
+                    <div
+                      key={`${row.playerId || row.player}-${row.team}-${row.injury}-${row.returning}-${idx}`}
+                      className={`rounded-lg border p-3 ${
+                        isDark ? 'border-gray-700 bg-[#0f1e2e]' : 'border-gray-200 bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <div
+                          className={`w-2.5 h-2.5 rounded-full mt-0.5 flex-shrink-0 ${getStatusDotColor(row.returning)}`}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap mb-1">
+                            <span className="font-medium text-sm text-gray-900 dark:text-white">
+                              {row.player}
+                            </span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                              {row.injury || '—'}
+                            </span>
+                            <span
+                              className={`text-xs ${
+                                row.returning?.toLowerCase().includes('season')
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-gray-500 dark:text-gray-400'
+                              }`}
+                            >
+                              {row.returning || '—'}
+                            </span>
+                          </div>
+                          {showWithWithout && (
+                            <>
+                              {isLoadingImpact ? (
+                                <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                                  Calculating…
+                                </div>
+                              ) : impact ? (
+                                <div className="text-xs text-gray-600 dark:text-gray-300 mb-2">
+                                  {impact.noGamesTogether ? (
+                                    <span>No with/without sample this season</span>
+                                  ) : (
+                                    <span>
+                                      {playerName} has played {impact.gamesWithoutCount} game
+                                      {impact.gamesWithoutCount === 1 ? '' : 's'} without {row.player}{' '}
+                                      this season.
+                                    </span>
+                                  )}
+                                </div>
+                              ) : null}
+                              {showWithWithout && !impact?.noGamesTogether && (
+                                <div className="flex items-center gap-2 justify-end">
+                                  {isActiveWith ? (
+                                    <button
+                                      type="button"
+                                      onClick={clearTeammateFilter}
+                                      className="px-2.5 py-1 text-xs font-medium rounded bg-purple-600 dark:bg-purple-500 text-white hover:bg-purple-700"
+                                    >
+                                      ✕
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setTeammateFilterName?.(row.player);
+                                        setWithWithoutMode?.('with');
+                                      }}
+                                      className="px-2.5 py-1 text-xs font-medium rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                                    >
+                                      With
+                                    </button>
+                                  )}
+                                  {isActiveWithout ? (
+                                    <button
+                                      type="button"
+                                      onClick={clearTeammateFilter}
+                                      className="px-2.5 py-1 text-xs font-medium rounded bg-purple-600 dark:bg-purple-500 text-white hover:bg-purple-700"
+                                    >
+                                      ✕
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setTeammateFilterName?.(row.player);
+                                        setWithWithoutMode?.('without');
+                                      }}
+                                      className="px-2.5 py-1 text-xs font-medium rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                                    >
+                                      Without
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))
         )}
       </div>
     </div>
   );
 }
+
+export default SoccerInjuriesCard;

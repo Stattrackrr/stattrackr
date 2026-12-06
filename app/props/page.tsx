@@ -44,6 +44,7 @@ import { getAflPlayerHeadshotUrl } from '@/lib/aflPlayerHeadshots';
 import { formatAflFantasyDfsPositionLabel } from '@/lib/aflDfsRoleLabels';
 import { formatNblPropsPositionLabel } from '@/lib/nbl/playTypesShared';
 import { formatNbaPropsPositionLabel } from '@/lib/nba/dash/playTypesShared';
+import { formatSoccerMappedPositionLabel } from '@/lib/soccer/propsPositionLabel';
 import { AflPropsPlayerAvatar } from '@/components/AflPropsPlayerAvatar';
 import { getEspnLogoUrl } from '@/lib/nbaAbbr';
 import { PLAYER_ID_MAPPINGS, convertBdlToNbaId } from '@/lib/playerIdMapping';
@@ -56,12 +57,14 @@ import { cachedFetch } from '@/lib/requestCache';
 import { prefetchAflDashboardFromProps } from '@/lib/aflPropsNavigationPrefetch';
 import { prefetchNbaDashboardFromProps } from '@/lib/nbaPropsNavigationPrefetch';
 import { prefetchNblDashboardFromProps } from '@/lib/nblPropsNavigationPrefetch';
+import { prefetchSoccerDashboardFromProps } from '@/lib/soccerPropsNavigationPrefetch';
 import { LoadingBar } from '@/app/nba/research/dashboard/components/LoadingBar';
 import { StatTrackrLogo } from '@/components/StatTrackrLogo';
 import {
   defaultPropsSport,
   isSecondaryPropsSport,
   isNblPropsSport,
+  isSoccerPropsSport,
   isTennisPropsSport,
   isTennisSportParam,
   tennisTourFromPropsSport,
@@ -70,10 +73,12 @@ import {
   NBA_PUBLIC_ENABLED,
   AFL_PUBLIC_ENABLED,
   NBL_PUBLIC_ENABLED,
+  SOCCER_PUBLIC_ENABLED,
   TENNIS_PUBLIC_ENABLED,
   propsPathForSport,
   resolvePropsSportParam,
   NBL_LOGO_PATH,
+  SOCCER_LOGO_PATH,
   TENNIS_LOGO_PATH,
   WTA_LOGO_PATH,
   TENNIS_LOGO_TOGGLE_CLASS,
@@ -90,6 +95,7 @@ import {
   propsDashboardHref,
   tennisDashboardHref,
   nblDashboardHref,
+  soccerDashboardHref,
 } from '@/lib/propsDashboardLinks';
 import { saveFreePlayerPicks } from '@/lib/freePlayers';
 import { tennisFlagUrl } from '@/lib/tennis/flags';
@@ -175,6 +181,15 @@ interface PlayerProp {
   nblPlayType?: string | null;
   nbaPosition?: string | null;
   nbaPlayType?: string | null;
+  soccerPosition?: string | null;
+  soccerRole?: string | null;
+  soccerLeagueKey?: string | null;
+  soccerLeagueId?: number | null;
+  soccerLeagueLogo?: string | null;
+  soccerLeagueName?: string | null;
+  teamId?: string | null;
+  teamHref?: string | null;
+  sportSource?: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta';
   /** Player's actual club when home/away on the odds row may be swapped. */
   playerTeam?: string | null;
   playerIoc?: string | null;
@@ -194,17 +209,19 @@ interface PlayerProp {
 
 function secondarySportKickoffLabel(sport: PropsSportMode): string {
   if (sport === 'afl') return 'Bounce';
+  if (isSoccerPropsSport(sport)) return 'Kickoff';
   if (isTennisPropsSport(sport)) return 'Not before';
   return 'Start';
 }
 
-function rowSportKickoffLabel(rowSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta'): string {
+function rowSportKickoffLabel(rowSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta'): string {
   if (rowSport === 'afl') return 'Bounce';
+  if (rowSport === 'soccer') return 'Kickoff';
   if (isTennisPropsSport(rowSport)) return 'Not before';
   return 'Tipoff';
 }
 
-function kickoffMaxAheadMs(rowSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta'): number {
+function kickoffMaxAheadMs(rowSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta'): number {
   return isTennisPropsSport(rowSport) ? 21 * 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
 }
 
@@ -222,7 +239,7 @@ function sportSelectorClass(active: boolean, shellDark: boolean): string {
 }
 
 function sportSelectorLogoClass(
-  sport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta',
+  sport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta',
   extraClass = 'w-10 h-10 lg:w-12 lg:h-12 object-contain'
 ): string {
   if (sport === 'atp') return extraClass;
@@ -234,7 +251,7 @@ function sportSelectorLogoClass(
 }
 
 function sportSelectorGlow(
-  sport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta',
+  sport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta',
   active: boolean
 ): CSSProperties | undefined {
   if (!active) return undefined;
@@ -243,6 +260,8 @@ function sportSelectorGlow(
       ? { ring: '#fb923c', glow: 'rgba(249,115,22,0.95)', fill: '#431407' }
       : sport === 'nbl'
         ? { ring: '#fbbf24', glow: 'rgba(245,158,11,0.95)', fill: '#451a03' }
+      : sport === 'soccer'
+        ? { ring: '#86efac', glow: 'rgba(34,197,94,0.95)', fill: '#052e16' }
       : sport === 'wta'
         ? { ring: '#e9d5ff', glow: 'rgba(232,121,249,1)', fill: '#3b0764' }
         : sport === 'atp'
@@ -318,6 +337,59 @@ const TENNIS_PROPS_MARKET_TONE: Record<
   },
 };
 
+type SoccerPropsMarketKey =
+  | 'SHOTS'
+  | 'SOT'
+  | 'GOALS'
+  | 'AST'
+  | 'TACKLES'
+  | 'FOULS'
+  | 'FOULS DRAWN'
+  | 'SAVES'
+  | 'CARDS';
+
+const SOCCER_PROPS_MARKET_TONE: Record<
+  SoccerPropsMarketKey,
+  { dark: string; light: string }
+> = {
+  SHOTS: {
+    dark: 'text-sky-300',
+    light: 'text-sky-700',
+  },
+  SOT: {
+    dark: 'text-emerald-300',
+    light: 'text-emerald-800',
+  },
+  GOALS: {
+    dark: 'text-yellow-300',
+    light: 'text-yellow-700',
+  },
+  AST: {
+    dark: 'text-violet-300',
+    light: 'text-violet-700',
+  },
+  TACKLES: {
+    dark: 'text-orange-300',
+    light: 'text-orange-700',
+  },
+  FOULS: {
+    dark: 'text-red-400',
+    light: 'text-red-700',
+  },
+  'FOULS DRAWN': {
+    dark: 'text-pink-300',
+    light: 'text-pink-700',
+  },
+  SAVES: {
+    dark: 'text-cyan-300',
+    light: 'text-cyan-700',
+  },
+  CARDS: {
+    dark: 'text-amber-300',
+    light: 'text-amber-700',
+  },
+};
+
 function tennisPropsMarketKey(statType: string): TennisPropsMarketKey | null {
   const value = String(statType || '').trim();
   if (
@@ -342,9 +414,50 @@ function tennisPropsMarketKey(statType: string): TennisPropsMarketKey | null {
   return null;
 }
 
+function soccerPropsMarketKey(statType: string): SoccerPropsMarketKey | null {
+  const value = String(statType || '').trim().toUpperCase();
+  if (
+    value === 'SHOTS' ||
+    value === 'SOT' ||
+    value === 'GOALS' ||
+    value === 'AST' ||
+    value === 'TACKLES' ||
+    value === 'FOULS' ||
+    value === 'FOULS DRAWN' ||
+    value === 'SAVES' ||
+    value === 'CARDS'
+  ) {
+    return value;
+  }
+  const n = value.toLowerCase().replace(/[\s_]+/g, '');
+  if (n === 'shots' || n === 'totalshots') return 'SHOTS';
+  if (n === 'sot' || n === 'shotsontarget') return 'SOT';
+  if (n === 'goals') return 'GOALS';
+  if (n === 'ast' || n === 'assists') return 'AST';
+  if (n === 'tackles' || n === 'tackleswon') return 'TACKLES';
+  if (n === 'fouls' || n === 'foulscommitted') return 'FOULS';
+  if (n === 'foulsdrawn' || n === 'foulssuffered') return 'FOULS DRAWN';
+  if (n === 'saves' || n === 'goalkeepersaves') return 'SAVES';
+  if (n === 'cards' || n === 'yellowcards') return 'CARDS';
+  return null;
+}
+
+function soccerPropsHeadshotUrl(prop: Pick<PlayerProp, 'headshotUrl' | 'playerId'>): string | null {
+  const direct = String(prop.headshotUrl || '').trim();
+  if (direct) return direct;
+  const id = String(prop.playerId || '').trim();
+  if (/^\d+$/.test(id)) return `https://media.api-sports.io/football/players/${id}.png`;
+  return null;
+}
+
 function propsRowStatLineClassName(
   statType: string,
-  opts: { colorTennisMarkets: boolean; isDark: boolean; mobile?: boolean }
+  opts: {
+    colorTennisMarkets?: boolean;
+    colorSoccerMarkets?: boolean;
+    isDark: boolean;
+    mobile?: boolean;
+  }
 ): string {
   const base = opts.mobile
     ? 'text-sm font-semibold mt-1 truncate'
@@ -356,16 +469,26 @@ function propsRowStatLineClassName(
       return `${base} ${opts.isDark ? tone.dark : tone.light}`;
     }
   }
+  if (opts.colorSoccerMarkets) {
+    const key = soccerPropsMarketKey(statType);
+    if (key) {
+      const tone = SOCCER_PROPS_MARKET_TONE[key];
+      return `${base} ${opts.isDark ? tone.dark : tone.light}`;
+    }
+  }
   return `${base} ${opts.isDark ? 'text-purple-400' : 'text-purple-600'}`;
 }
 
 function dvpColorBands(
-  rowSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta',
+  rowSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta',
   fieldSize?: number | null
 ): { easyMin: number; hardMax: number } {
   if (rowSport === 'afl') return { easyMin: 13, hardMax: 6 };
-  if (rowSport === 'nbl' || isTennisPropsSport(rowSport)) {
-    const n = Math.max(Number(fieldSize) || (rowSport === 'nbl' ? 10 : 0), 1);
+  if (rowSport === 'nbl' || rowSport === 'soccer' || isTennisPropsSport(rowSport)) {
+    const n = Math.max(
+      Number(fieldSize) || (rowSport === 'nbl' ? 10 : rowSport === 'soccer' ? 20 : 0),
+      1
+    );
     return {
       easyMin: Math.max(2, Math.ceil((n * 2) / 3)),
       hardMax: Math.max(1, Math.floor(n / 3)),
@@ -375,7 +498,7 @@ function dvpColorBands(
 }
 
 function dvpRankText(
-  _rowSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta',
+  _rowSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta',
   rank: number,
   _fieldSize?: number | null
 ): string {
@@ -396,7 +519,7 @@ function EmptyStat({ dark }: { dark: boolean }) {
 
 function propsListRowKey(
   prop: PlayerProp,
-  rowSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta',
+  rowSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta',
   index?: number
 ): string {
   const base = `${rowSport}|${prop.playerName}|${prop.playerId ?? ''}|${prop.statType}|${prop.line}|${prop.gameId ?? ''}|${prop.opponent ?? ''}|${prop.bookmaker ?? ''}`;
@@ -478,8 +601,89 @@ const propsDashboardHoverPrefetch = {
   done: new Set<string>(),
 };
 
+function soccerPropTeamId(prop: Pick<PlayerProp, 'teamId'>): number | null {
+  const n = Number.parseInt(String(prop.teamId || ''), 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function soccerDashboardNavFromProp(
+  prop: Pick<
+    PlayerProp,
+    | 'playerName'
+    | 'playerId'
+    | 'team'
+    | 'teamId'
+    | 'teamHref'
+    | 'opponent'
+    | 'statType'
+    | 'line'
+    | 'bookmaker'
+    | 'headshotUrl'
+    | 'homeTeam'
+    | 'awayTeam'
+    | 'homeTeamLogo'
+    | 'awayTeamLogo'
+    | 'soccerPosition'
+  >,
+  overrides?: { line?: number | null; bookmaker?: string | null }
+) {
+  const teamId = soccerPropTeamId(prop);
+  const playerTeam = String(prop.team || '').trim().toLowerCase();
+  const home = String(prop.homeTeam || '').trim().toLowerCase();
+  const teamLogo =
+    playerTeam && home && playerTeam === home
+      ? prop.homeTeamLogo
+      : playerTeam
+        ? prop.awayTeamLogo || prop.homeTeamLogo
+        : prop.homeTeamLogo;
+  prefetchSoccerDashboardFromProps({
+    playerName: prop.playerName,
+    playerId: prop.playerId,
+    team: prop.team,
+    teamId,
+    opponent: prop.opponent,
+    headshotUrl: prop.headshotUrl,
+    teamLogo,
+    position: prop.soccerPosition,
+    homeTeam: prop.homeTeam,
+    awayTeam: prop.awayTeam,
+    homeTeamLogo: prop.homeTeamLogo,
+    awayTeamLogo: prop.awayTeamLogo,
+  });
+  return soccerDashboardHref({
+    playerName: prop.playerName,
+    playerId: prop.playerId,
+    team: prop.team,
+    teamId,
+    teamHref: prop.teamHref,
+    opponent: prop.opponent,
+    statType: prop.statType,
+    line:
+      overrides && 'line' in overrides
+        ? overrides.line
+        : Number.isFinite(prop.line)
+          ? prop.line
+          : null,
+    bookmaker: overrides?.bookmaker ?? prop.bookmaker,
+  });
+}
+
 function prefetchDashboardFromPropRow(
-  prop: Pick<PlayerProp, 'playerName' | 'playerId' | 'team' | 'opponent' | 'opponentId'>,
+  prop: Pick<
+    PlayerProp,
+    | 'playerName'
+    | 'playerId'
+    | 'team'
+    | 'teamId'
+    | 'teamHref'
+    | 'opponent'
+    | 'opponentId'
+    | 'headshotUrl'
+    | 'homeTeam'
+    | 'awayTeam'
+    | 'homeTeamLogo'
+    | 'awayTeamLogo'
+  >,
   rowSport: string,
   opts?: { immediate?: boolean }
 ): void {
@@ -506,6 +710,30 @@ function prefetchDashboardFromPropRow(
         playerId: prop.playerId,
         team: prop.team,
         opponent: prop.opponent,
+      });
+      return;
+    }
+    if (rowSport === 'soccer') {
+      const teamId = soccerPropTeamId(prop);
+      const playerTeam = String(prop.team || '').trim().toLowerCase();
+      const home = String(prop.homeTeam || '').trim().toLowerCase();
+      const teamLogo =
+        playerTeam && home && playerTeam === home
+          ? prop.homeTeamLogo
+          : prop.awayTeamLogo || prop.homeTeamLogo;
+      prefetchSoccerDashboardFromProps({
+        playerName: prop.playerName,
+        playerId: prop.playerId,
+        team: prop.team,
+        teamId,
+        opponent: prop.opponent,
+        headshotUrl: prop.headshotUrl,
+        teamLogo,
+        position: prop.soccerPosition,
+        homeTeam: prop.homeTeam,
+        awayTeam: prop.awayTeam,
+        homeTeamLogo: prop.homeTeamLogo,
+        awayTeamLogo: prop.awayTeamLogo,
       });
       return;
     }
@@ -753,8 +981,18 @@ interface AflGameForProps {
   surface?: string | null;
 }
 
-type CombinedSportSource = 'nba' | 'afl' | 'nbl' | 'atp' | 'wta';
-type CombinedPlayerPropRow = PlayerProp & { sportSource?: CombinedSportSource };
+type CombinedSportSource = 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta';
+type CombinedPlayerPropRow = PlayerProp & {
+  sportSource?: CombinedSportSource;
+  soccerPosition?: string | null;
+  soccerRole?: string | null;
+  soccerLeagueKey?: string | null;
+  soccerLeagueId?: number | null;
+  soccerLeagueLogo?: string | null;
+  soccerLeagueName?: string | null;
+  teamId?: string | null;
+  teamHref?: string | null;
+};
 
 type CombinedPropsSnapshotResponse = {
   success: boolean;
@@ -800,6 +1038,16 @@ type CombinedPropsSnapshotResponse = {
     nextUpdate?: string | null;
     ingestMessage?: string | null;
     noNblOdds?: boolean;
+    games?: AflGameForProps[];
+    props?: PlayerProp[];
+  };
+  soccer?: {
+    ok: boolean;
+    status: number;
+    lastUpdated?: string | null;
+    nextUpdate?: string | null;
+    ingestMessage?: string | null;
+    noSoccerOdds?: boolean;
     games?: AflGameForProps[];
     props?: PlayerProp[];
   };
@@ -1232,24 +1480,127 @@ function NbaMatchupLine({
   );
 }
 
+/** Soccer card matchup: AWAY @ HOME club logos (NBA 1:1 venue order). */
+function SoccerMatchupLine({
+  prop,
+  isDark,
+  compact = false,
+}: {
+  prop: PlayerProp;
+  isDark: boolean;
+  compact?: boolean;
+}) {
+  const homeName = String(prop.homeTeam || '').trim();
+  const awayName = String(prop.awayTeam || '').trim();
+  const hasVenue = Boolean(homeName && awayName);
+  const leftName = hasVenue ? awayName : String(prop.team || '').trim();
+  const rightName = hasVenue ? homeName : String(prop.opponent || '').trim();
+  const leftLogo = hasVenue
+    ? String(prop.awayTeamLogo || '').trim()
+    : soccerSideLogo(prop, leftName);
+  const rightLogo = hasVenue
+    ? String(prop.homeTeamLogo || '').trim()
+    : soccerSideLogo(prop, rightName);
+  const imgClass = compact ? 'w-5 h-5 object-contain' : 'w-6 h-6 object-contain';
+  const placeholder = `${compact ? 'w-5 h-5' : 'w-6 h-6'} rounded-full border flex-shrink-0 ${
+    isDark ? 'border-gray-700 bg-gray-800' : 'border-gray-300 bg-gray-100'
+  }`;
+  const team = (name: string, logo: string) =>
+    name || logo ? (
+      <span className="inline-flex items-center gap-1 flex-shrink-0">
+        {logo ? (
+          <img
+            src={logo}
+            alt={name || ''}
+            className={imgClass}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = 'none';
+            }}
+          />
+        ) : (
+          <div className={placeholder} />
+        )}
+      </span>
+    ) : null;
+  return (
+    <span className="inline-flex items-center gap-1.5 min-w-0">
+      {team(leftName, leftLogo)}
+      <span
+        className={`${compact ? 'text-[10px] leading-none' : 'text-xs'} flex-shrink-0 ${
+          isDark ? 'text-gray-500' : 'text-gray-400'
+        }`}
+      >
+        {hasVenue ? '@' : 'vs'}
+      </span>
+      {team(rightName, rightLogo)}
+    </span>
+  );
+}
+
+function soccerSideLogo(prop: PlayerProp, sideName: string): string {
+  const target = String(sideName || '')
+    .trim()
+    .toLowerCase();
+  if (!target) return '';
+  const home = String(prop.homeTeam || '')
+    .trim()
+    .toLowerCase();
+  const away = String(prop.awayTeam || '')
+    .trim()
+    .toLowerCase();
+  if (home && (home === target || home.includes(target) || target.includes(home))) {
+    return String(prop.homeTeamLogo || '').trim();
+  }
+  if (away && (away === target || away.includes(target) || target.includes(away))) {
+    return String(prop.awayTeamLogo || '').trim();
+  }
+  return '';
+}
+
+function soccerPropLeagueLogo(prop: {
+  soccerLeagueLogo?: string | null;
+  soccerLeagueId?: number | string | null;
+}): string | null {
+  const direct = String(prop.soccerLeagueLogo || '').trim();
+  if (direct) return direct;
+  const id = Number.parseInt(String(prop.soccerLeagueId ?? ''), 10);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  return `https://media.api-sports.io/football/leagues/${id}.png`;
+}
+
 function SportMark({
   sport,
   tour,
+  leagueLogo,
+  leagueName,
   isDark,
   compact = false,
   tiny = false,
 }: {
-  sport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta';
+  sport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta';
   tour?: string | null;
+  /** Soccer domestic league crest (API-Football). Falls back to generic ball. */
+  leagueLogo?: string | null;
+  leagueName?: string | null;
   isDark: boolean;
   compact?: boolean;
   tiny?: boolean;
 }) {
   const [imgError, setImgError] = useState(false);
+  const [useSoccerBallFallback, setUseSoccerBallFallback] = useState(false);
   const isAfl = sport === 'afl';
   const isNbl = sport === 'nbl';
+  const isSoccer = sport === 'soccer';
   const isTennis = isTennisPropsSport(sport);
   const tennisTour = sport === 'wta' ? 'WTA' : sport === 'atp' ? 'ATP' : String(tour || '').toUpperCase() === 'WTA' ? 'WTA' : 'ATP';
+  const soccerLeagueLogo = isSoccer && leagueLogo ? String(leagueLogo).trim() : '';
+
+  // Re-try league crest when the row's logo URL changes (don't stick on ball fallback).
+  useEffect(() => {
+    setImgError(false);
+    setUseSoccerBallFallback(false);
+  }, [soccerLeagueLogo, sport]);
   const imgClass = isTennis
       ? (tiny
           ? 'h-5 w-8 object-contain'
@@ -1290,10 +1641,20 @@ function SportMark({
     ? '/images/afl-logo.png'
     : isNbl
       ? NBL_LOGO_PATH
+    : isSoccer
+      ? (!useSoccerBallFallback && soccerLeagueLogo) || SOCCER_LOGO_PATH
     : isTennis
       ? tennisLogoForTour(tennisTour)
       : '/images/nba-logo.png'
-  const label = isAfl ? 'AFL' : isNbl ? 'NBL' : isTennis ? tennisTour : 'NBA';
+  const label = isAfl
+    ? 'AFL'
+    : isNbl
+      ? 'NBL'
+      : isSoccer
+        ? String(leagueName || '').trim() || 'Soccer'
+        : isTennis
+          ? tennisTour
+          : 'NBA';
 
   return (
     <span className="inline-flex items-center justify-center" aria-label={label} title={label}>
@@ -1305,7 +1666,13 @@ function SportMark({
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          onError={() => setImgError(true)}
+          onError={() => {
+            if (isSoccer && soccerLeagueLogo && !useSoccerBallFallback) {
+              setUseSoccerBallFallback(true);
+              return;
+            }
+            setImgError(true);
+          }}
         />
       ) : (
         <span className={fallbackClass}>{label}</span>
@@ -1403,6 +1770,41 @@ function SecondaryGameMatchupLogos({
           <img src={awayLogoUrl} alt={awayAlt} className={`${imgClass} object-contain flex-shrink-0`} />
         ) : (
           <div className={`${imgClass} rounded-full border flex-shrink-0 ${mounted && isDark ? 'border-gray-700 bg-gray-800' : 'border-gray-300 bg-gray-100'}`} />
+        )}
+      </div>
+    );
+  }
+
+  if (isSoccerPropsSport(sport)) {
+    const homeLogoUrl = String(homeTeamLogo || '').trim();
+    const awayLogoUrl = String(awayTeamLogo || '').trim();
+    const placeholder = `${imgClass} rounded-full border flex-shrink-0 ${
+      mounted && isDark ? 'border-gray-700 bg-gray-800' : 'border-gray-300 bg-gray-100'
+    }`;
+    return (
+      <div className="flex items-center gap-2 flex-1 min-w-0">
+        {awayLogoUrl ? (
+          <img
+            src={awayLogoUrl}
+            alt={awayTeam}
+            className={`${imgClass} object-contain flex-shrink-0`}
+            referrerPolicy="no-referrer"
+          />
+        ) : (
+          <div className={placeholder} />
+        )}
+        <span className={`${vsClass} ${vsWeight} flex-shrink-0 ${mounted && isDark ? 'text-white' : 'text-gray-700'}`}>
+          @
+        </span>
+        {homeLogoUrl ? (
+          <img
+            src={homeLogoUrl}
+            alt={homeTeam}
+            className={`${imgClass} object-contain flex-shrink-0`}
+            referrerPolicy="no-referrer"
+          />
+        ) : (
+          <div className={placeholder} />
         )}
       </div>
     );
@@ -1765,6 +2167,7 @@ function normalizeNbaTeam(team: string): string {
 
 const AFL_PROPS_CACHE_KEY = 'afl_props_list_cache_v6';
 const NBL_PROPS_CACHE_KEY = 'nbl_props_list_cache_v14';
+const SOCCER_PROPS_CACHE_KEY = 'soccer_props_list_cache_v7';
 
 const ATP_PROPS_CACHE_KEY = 'atp_props_list_cache_v21';
 const WTA_PROPS_CACHE_KEY = 'wta_props_list_cache_v26';
@@ -2004,7 +2407,14 @@ function resolvePropsRowSport(
   sport: PropsSportMode
 ): CombinedSportSource {
   if (sport !== 'combined') {
-    if (sport === 'nba' || sport === 'afl' || sport === 'nbl' || sport === 'atp' || sport === 'wta') {
+    if (
+      sport === 'nba' ||
+      sport === 'afl' ||
+      sport === 'nbl' ||
+      sport === 'soccer' ||
+      sport === 'atp' ||
+      sport === 'wta'
+    ) {
       return sport;
     }
     return 'nba';
@@ -2015,6 +2425,7 @@ function resolvePropsRowSport(
   if (tennis) return tennis;
   if (isTennisPropStatType(prop.statType)) return 'atp';
   if (isNblListPropStatType(prop.statType)) return 'nbl';
+  if (isSoccerListPropStatType(prop.statType)) return 'soccer';
   if (
     isAflExclusivePropStatType(prop.statType) ||
     prop.aflFantasyPosition ||
@@ -2023,6 +2434,29 @@ function resolvePropsRowSport(
     return 'afl';
   }
   return 'nba';
+}
+
+function isSoccerListPropStatType(statType: string): boolean {
+  const n = normalizeSecondaryPropStatType(statType);
+  return (
+    n === 'shots' ||
+    n === 'total_shots' ||
+    n === 'sot' ||
+    n === 'shots_on_target' ||
+    n === 'goals' ||
+    n === 'ast' ||
+    n === 'assists' ||
+    n === 'tackles' ||
+    n === 'tackles_won' ||
+    n === 'fouls' ||
+    n === 'fouls_committed' ||
+    n === 'fouls_drawn' ||
+    n === 'fouls_suffered' ||
+    n === 'saves' ||
+    n === 'goalkeeper_saves' ||
+    n === 'cards' ||
+    n === 'yellow_cards'
+  );
 }
 
 function isNblListPropStatType(statType: string): boolean {
@@ -2051,12 +2485,32 @@ function isNblPropsPlayerName(name: string | null | undefined): boolean {
 
 function isNblListProp(row: PlayerProp): boolean {
   if ((row as CombinedPlayerPropRow).sportSource === 'nba') return false;
+  if ((row as CombinedPlayerPropRow).sportSource === 'soccer') return false;
   return isNblListPropStatType(row.statType) && isNblPropsPlayerName(row.playerName);
+}
+
+function isSoccerListProp(row: PlayerProp): boolean {
+  if ((row as CombinedPlayerPropRow).sportSource === 'soccer') return true;
+  if ((row as CombinedPlayerPropRow).sportSource === 'nba') return false;
+  if ((row as CombinedPlayerPropRow).sportSource === 'nbl') return false;
+  return isSoccerListPropStatType(row.statType) && Boolean(String(row.playerName || '').trim());
+}
+
+function preferSoccerPropsForPaint(previous: PlayerProp[], incoming: PlayerProp[]): PlayerProp[] {
+  const prevRows = previous.filter(isSoccerListProp);
+  const nextRows = incoming.filter(isSoccerListProp);
+  if (!nextRows.length) return prevRows;
+  return nextRows;
 }
 
 /** NBA rows from /api/nba/player-props/list carry server-computed stats; never backfill them. */
 function isServerBuiltNbaProp(row: PlayerProp): boolean {
   return (row as CombinedPlayerPropRow).sportSource === 'nba';
+}
+
+/** Soccer list rows are server-baked (logs + Defense DVP); never client-backfill. */
+function isServerBuiltSoccerProp(row: PlayerProp): boolean {
+  return (row as CombinedPlayerPropRow).sportSource === 'soccer' || isSoccerListProp(row);
 }
 
 function nblLineHasUnibet(prop: PlayerProp): boolean {
@@ -2080,7 +2534,11 @@ function preferNblPropsForPaint(previous: PlayerProp[], incoming: PlayerProp[]):
 }
 
 function isAflCombinedListProp(row: PlayerProp): boolean {
-  return !isTennisPropStatType(row.statType) && !isNblListPropStatType(row.statType);
+  return (
+    !isTennisPropStatType(row.statType) &&
+    !isNblListPropStatType(row.statType) &&
+    !isSoccerListProp(row)
+  );
 }
 
 function aflPropHasPositionLabel(row: PlayerProp): boolean {
@@ -2117,7 +2575,7 @@ function australianLinesFirst<T extends { bookmaker?: string | null }>(lines: T[
 function propsPaintBookmakerLines(prop: PlayerProp, rowSport: string) {
   if (isTennisPropsSport(rowSport)) return tennisDisplayBookmakerLines(prop);
   const lines = [...(prop.bookmakerLines || [])];
-  if (rowSport === 'nbl') {
+  if (rowSport === 'nbl' || rowSport === 'soccer') {
     lines.sort((a, b) => {
       const aOu = a.underOdds && a.underOdds !== 'N/A' ? 1 : 0;
       const bOu = b.underOdds && b.underOdds !== 'N/A' ? 1 : 0;
@@ -2353,6 +2811,7 @@ type CombinedPaintOddsFlags = {
   noAflOdds?: boolean;
   noTennisOdds?: boolean;
   noNblOdds?: boolean;
+  noSoccerOdds?: boolean;
   nbaSettled?: boolean;
 };
 
@@ -2384,12 +2843,14 @@ function combinedModeHasVisibleRows(
   nbaProps: PlayerProp[],
   aflProps: PlayerProp[],
   tennisProps: PlayerProp[] = [],
-  nblProps: PlayerProp[] = []
+  nblProps: PlayerProp[] = [],
+  soccerProps: PlayerProp[] = []
 ): boolean {
   if (nbaProps.length > 0) return true;
   if (aflProps.some(isAflCombinedListProp)) return true;
   if (combinedModeHasTennisRows(tennisProps)) return true;
   if (nblProps.some(isNblListProp)) return true;
+  if (soccerProps.some(isSoccerListProp)) return true;
   return false;
 }
 
@@ -2399,7 +2860,8 @@ function combinedModeFirstPaintReady(
   aflProps: PlayerProp[],
   tennisProps: PlayerProp[] = [],
   nblProps: PlayerProp[] = [],
-  oddsFlags?: CombinedPaintOddsFlags
+  oddsFlags?: CombinedPaintOddsFlags,
+  soccerProps: PlayerProp[] = []
 ): boolean {
   const nbaReady =
     !NBA_PUBLIC_ENABLED || nbaProps.length > 0 || oddsFlags?.nbaSettled === true;
@@ -2410,7 +2872,11 @@ function combinedModeFirstPaintReady(
     combinedModeHasTennisRows(tennisProps);
   const nblReady =
     !NBL_PUBLIC_ENABLED || oddsFlags?.noNblOdds === true || nblProps.some(isNblListProp);
-  return nbaReady && aflReady && tennisReady && nblReady;
+  const soccerReady =
+    !SOCCER_PUBLIC_ENABLED ||
+    oddsFlags?.noSoccerOdds === true ||
+    soccerProps.some(isSoccerListProp);
+  return nbaReady && aflReady && tennisReady && nblReady && soccerReady;
 }
 
 function combinedModeNeedsDataRefresh(
@@ -2419,9 +2885,12 @@ function combinedModeNeedsDataRefresh(
   partialRefetchAttempted: { afl: boolean },
   oddsFlags?: CombinedPaintOddsFlags,
   tennisProps: PlayerProp[] = [],
-  nblProps: PlayerProp[] = []
+  nblProps: PlayerProp[] = [],
+  soccerProps: PlayerProp[] = []
 ): boolean {
-  if (!combinedModeHasVisibleRows(nbaProps, aflProps, tennisProps, nblProps)) return true;
+  if (!combinedModeHasVisibleRows(nbaProps, aflProps, tennisProps, nblProps, soccerProps)) {
+    return true;
+  }
   const { missingAfl } = combinedModeMissingSecondarySlice(aflProps, oddsFlags);
   if (missingAfl && !partialRefetchAttempted.afl) return true;
   if (aflProps.some(isAflCombinedListProp) && aflPropsMissingHistoricalStats(aflProps)) {
@@ -2490,22 +2959,25 @@ function selectedGameIdsForProps(
 }
 
 function propsRowShowsUnderOdds(
-  rowSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta',
+  rowSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta',
   underOdds?: string | null
 ): boolean {
-  if (rowSport === 'nbl' || rowSport === 'nba') {
+  if (rowSport === 'nbl' || rowSport === 'nba' || rowSport === 'soccer') {
     const u = String(underOdds || '').trim();
     return u !== '' && u !== 'N/A';
   }
   return true;
 }
 
-/** NBA/NBL over-only lines are milestones (e.g. 20+), not an over/under. */
+/** NBA/NBL/soccer over-only lines are milestones (e.g. 20+), not an over/under. */
 function propsRowIsMilestone(
-  rowSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta',
+  rowSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta',
   underOdds?: string | null
 ): boolean {
-  return (rowSport === 'nbl' || rowSport === 'nba') && !propsRowShowsUnderOdds(rowSport, underOdds);
+  return (
+    (rowSport === 'nbl' || rowSport === 'nba' || rowSport === 'soccer') &&
+    !propsRowShowsUnderOdds(rowSport, underOdds)
+  );
 }
 
 const NBL_OU_ONLY_STORAGE_KEY = 'nbl_props_ou_only_v1';
@@ -2620,6 +3092,7 @@ function getSecondaryPropsCacheKey(sport: SecondaryPropsSport): string {
   if (sport === 'atp') return ATP_PROPS_CACHE_KEY;
   if (sport === 'wta') return WTA_PROPS_CACHE_KEY;
   if (sport === 'nbl') return NBL_PROPS_CACHE_KEY;
+  if (sport === 'soccer') return SOCCER_PROPS_CACHE_KEY;
   return AFL_PROPS_CACHE_KEY;
 }
 
@@ -2670,6 +3143,9 @@ function getSecondaryPropsListUrl(sport: SecondaryPropsSport, debugStats: boolea
   }
   if (sport === 'nbl') {
     return '/api/nbl/player-props/list';
+  }
+  if (sport === 'soccer') {
+    return '/api/soccer/player-props/list';
   }
   const base = '/api/afl/player-props/list';
   const params = new URLSearchParams();
@@ -2845,6 +3321,26 @@ export default function NBALandingPage() {
   const PROPS_DESKTOP_SKELETON_ROW_HEIGHT_PX = 58;
   const PROPS_DESKTOP_SKELETON_TOP_OFFSET_PX = 210;
   const [desktopSkeletonRowCount, setDesktopSkeletonRowCount] = useState(20);
+  /** Prop-type filters are sport-scoped — NBA "AST" must not collapse soccer to 18 assists. */
+  const propTypesFilterStorageKey = (sport: PropsSportMode): string => {
+    switch (sport) {
+      case 'soccer':
+        return 'soccer_filters_propTypes';
+      case 'nbl':
+        return 'nbl_filters_propTypes';
+      case 'afl':
+        return 'afl_filters_propTypes';
+      case 'atp':
+        return 'atp_filters_propTypes';
+      case 'wta':
+        return 'wta_filters_propTypes';
+      case 'combined':
+        return 'combined_filters_propTypes';
+      default:
+        return 'nba_filters_propTypes';
+    }
+  };
+
   // Load filter selections from localStorage on mount
   const loadFiltersFromStorage = () => {
     if (typeof window === 'undefined') {
@@ -2856,8 +3352,9 @@ export default function NBALandingPage() {
     }
     
     try {
+      const initialSport = defaultPropsSport();
       const savedBookmakers = localStorage.getItem('nba_filters_bookmakers');
-      const savedPropTypes = localStorage.getItem('nba_filters_propTypes');
+      const savedPropTypes = localStorage.getItem(propTypesFilterStorageKey(initialSport));
       const savedGames = localStorage.getItem('nba_filters_games');
       
       return {
@@ -3051,6 +3548,9 @@ export default function NBALandingPage() {
   const [nblCombinedProps, setNblCombinedProps] = useState<PlayerProp[]>([]);
   const nblCombinedPropsRef = useRef<PlayerProp[]>([]);
   nblCombinedPropsRef.current = nblCombinedProps;
+  const [soccerCombinedProps, setSoccerCombinedProps] = useState<PlayerProp[]>([]);
+  const soccerCombinedPropsRef = useRef<PlayerProp[]>([]);
+  soccerCombinedPropsRef.current = soccerCombinedProps;
   /** AFL slice parked while ATP/WTA is using the secondary list bucket. */
   const combinedAflHoldRef = useRef<{ props: PlayerProp[]; games: AflGameForProps[] } | null>(null);
   const aflPropsRef = useRef<PlayerProp[]>([]);
@@ -3065,6 +3565,7 @@ export default function NBALandingPage() {
     noAflOdds: false,
     noTennisOdds: false,
     noNblOdds: false,
+    noSoccerOdds: !SOCCER_PUBLIC_ENABLED,
     nbaSettled: false,
   });
   const [aflPropsLoading, setAflPropsLoading] = useState(false);
@@ -3273,6 +3774,15 @@ export default function NBALandingPage() {
       nblPlayType?: string | null;
       nbaPosition?: string | null;
       nbaPlayType?: string | null;
+      soccerPosition?: string | null;
+      soccerRole?: string | null;
+      soccerLeagueKey?: string | null;
+      soccerLeagueId?: number | null;
+      soccerLeagueLogo?: string | null;
+      soccerLeagueName?: string | null;
+      teamId?: string | null;
+      teamHref?: string | null;
+      sportSource?: CombinedSportSource | null;
       playerIoc?: string | null;
       playerRank?: number | null;
       opponentId?: string | null;
@@ -3328,6 +3838,45 @@ export default function NBALandingPage() {
         if (!existing.nbaPlayType && r.nbaPlayType) {
           existing.nbaPlayType = r.nbaPlayType;
         }
+        if (!existing.soccerPosition && r.soccerPosition) {
+          existing.soccerPosition = r.soccerPosition;
+        }
+        if (!existing.soccerRole && r.soccerRole) {
+          existing.soccerRole = r.soccerRole;
+        }
+        if (!existing.soccerLeagueKey && r.soccerLeagueKey) {
+          existing.soccerLeagueKey = r.soccerLeagueKey;
+        }
+        if (!existing.soccerLeagueId && r.soccerLeagueId) {
+          existing.soccerLeagueId = r.soccerLeagueId;
+        }
+        if (!existing.soccerLeagueLogo && r.soccerLeagueLogo) {
+          existing.soccerLeagueLogo = r.soccerLeagueLogo;
+        }
+        if (!existing.soccerLeagueName && r.soccerLeagueName) {
+          existing.soccerLeagueName = r.soccerLeagueName;
+        }
+        if (!existing.teamId && r.teamId != null) {
+          existing.teamId = String(r.teamId);
+        }
+        if (!existing.teamHref && r.teamHref) {
+          existing.teamHref = r.teamHref;
+        }
+        if (!existing.sportSource && (r as CombinedPlayerPropRow).sportSource) {
+          existing.sportSource = (r as CombinedPlayerPropRow).sportSource;
+        }
+        if (!existing.headshotUrl && r.headshotUrl) {
+          existing.headshotUrl = r.headshotUrl;
+        }
+        if (!existing.playerId && r.playerId != null) {
+          existing.playerId = String(r.playerId);
+        }
+        if (!existing.homeTeamLogo && r.homeTeamLogo) {
+          existing.homeTeamLogo = r.homeTeamLogo;
+        }
+        if (!existing.awayTeamLogo && r.awayTeamLogo) {
+          existing.awayTeamLogo = r.awayTeamLogo;
+        }
         if (!existing.opponentId && r.opponentId != null) {
           existing.opponentId = String(r.opponentId);
         }
@@ -3373,6 +3922,17 @@ export default function NBALandingPage() {
           nblPlayType: r.nblPlayType ?? null,
           nbaPosition: r.nbaPosition ?? null,
           nbaPlayType: r.nbaPlayType ?? null,
+          soccerPosition: r.soccerPosition ?? null,
+          soccerRole: r.soccerRole ?? null,
+          soccerLeagueKey: r.soccerLeagueKey ?? null,
+          soccerLeagueId: typeof r.soccerLeagueId === 'number' ? r.soccerLeagueId : null,
+          soccerLeagueLogo: r.soccerLeagueLogo ?? null,
+          soccerLeagueName: r.soccerLeagueName ?? null,
+          teamId: r.teamId != null ? String(r.teamId) : null,
+          teamHref: r.teamHref ?? null,
+          sportSource:
+            (r as CombinedPlayerPropRow).sportSource ??
+            (sport === 'soccer' ? 'soccer' : sport === 'nbl' ? 'nbl' : null),
           playerIoc: r.playerIoc ?? null,
           playerRank: r.playerRank ?? null,
           opponentId: r.opponentId != null ? String(r.opponentId) : null,
@@ -3408,7 +3968,7 @@ export default function NBALandingPage() {
       return {
         playerName: a.playerName,
         playerId:
-          isTennisPropsSport(sport)
+          isTennisPropsSport(sport) || sport === 'soccer'
             ? String(a.playerId || '')
             : a.playerId && /^\d+$/.test(a.playerId)
               ? a.playerId
@@ -3455,6 +4015,17 @@ export default function NBALandingPage() {
         nblPlayType: a.nblPlayType ?? null,
         nbaPosition: a.nbaPosition ?? null,
         nbaPlayType: a.nbaPlayType ?? null,
+        soccerPosition: a.soccerPosition ?? null,
+        soccerRole: a.soccerRole ?? null,
+        soccerLeagueKey: a.soccerLeagueKey ?? null,
+        soccerLeagueId: a.soccerLeagueId ?? null,
+        soccerLeagueLogo: a.soccerLeagueLogo ?? null,
+        soccerLeagueName: a.soccerLeagueName ?? null,
+        teamId: a.teamId ?? null,
+        teamHref: a.teamHref ?? null,
+        sportSource:
+          a.sportSource ??
+          (sport === 'soccer' ? 'soccer' : sport === 'nbl' ? 'nbl' : undefined),
         playerTeam,
         playerIoc: a.playerIoc ?? null,
         playerRank: a.playerRank ?? null,
@@ -3475,7 +4046,8 @@ export default function NBALandingPage() {
     let noOdds =
       listData?.noAflOdds === true ||
       listData?.noTennisOdds === true ||
-      listData?.noNblOdds === true;
+      listData?.noNblOdds === true ||
+      listData?.noSoccerOdds === true;
     let ingestMessage =
       typeof listData?.ingestMessage === 'string' ? listData.ingestMessage : undefined;
 
@@ -3500,6 +4072,19 @@ export default function NBALandingPage() {
       if (live.noAflOdds || live.props.length === 0) {
         noOdds = true;
         ingestMessage = listData?.ingestMessage || AFL_USER_NO_ODDS;
+      }
+    }
+
+    if (sport === 'soccer') {
+      const live = applyLiveAflPropsCutoff(aggregated, games);
+      finalGames = live.games;
+      finalAggregated = live.props.map((row) => ({
+        ...row,
+        sportSource: 'soccer' as const,
+      }));
+      if (live.noAflOdds || live.props.length === 0) {
+        noOdds = true;
+        ingestMessage = listData?.ingestMessage || 'No odds available. Come back later.';
       }
     }
 
@@ -3671,6 +4256,43 @@ export default function NBALandingPage() {
             })
           );
         }
+
+        const soccerPropsForCache = Array.isArray(paintSnapshot?.soccer?.props)
+          ? paintSnapshot.soccer.props
+          : [];
+        const soccerGamesForCache = Array.isArray(paintSnapshot?.soccer?.games)
+          ? paintSnapshot.soccer.games
+          : [];
+        if (paintSnapshot?.soccer?.noSoccerOdds) {
+          sessionStorage.removeItem(SOCCER_PROPS_CACHE_KEY);
+        } else if (soccerPropsForCache.length > 0 || soccerGamesForCache.length > 0) {
+          const existingSoccer = readSecondaryPropsSessionCache('soccer');
+          const mergedSoccerGames = mergeSecondaryGames(existingSoccer.games, soccerGamesForCache);
+          const mergedSoccerProps = preferSoccerPropsForPaint(
+            existingSoccer.props,
+            soccerPropsForCache
+          );
+          const rememberedSoccer = secondaryGameSelectionRef.current.soccer;
+          const soccerSelectedIds =
+            rememberedSoccer?.userModified === true
+              ? rememberedSoccer.ids.filter((id) =>
+                  mergedSoccerGames.some((game) => game.gameId === id)
+                )
+              : mergedSoccerGames.map((game) => game.gameId);
+          sessionStorage.setItem(
+            SOCCER_PROPS_CACHE_KEY,
+            JSON.stringify({
+              props: mergedSoccerProps.length > 0 ? mergedSoccerProps : soccerPropsForCache,
+              games: mergedSoccerGames.length > 0 ? mergedSoccerGames : soccerGamesForCache,
+              selectedGameIds:
+                soccerSelectedIds.length > 0
+                  ? soccerSelectedIds
+                  : mergedSoccerGames.map((game) => game.gameId),
+              userModifiedGames: rememberedSoccer?.userModified === true,
+              timestamp: now,
+            })
+          );
+        }
       } catch {
         // Ignore session cache write failures.
       }
@@ -3730,10 +4352,20 @@ export default function NBALandingPage() {
         : combinedSnapshot?.nbl?.noNblOdds === true
           ? []
           : nblCombinedPropsRef.current.filter(isNblListProp);
+    const soccerFromSnapshot = Array.isArray(combinedSnapshot?.soccer?.props)
+      ? combinedSnapshot.soccer.props
+      : null;
+    const soccerPropsNext =
+      soccerFromSnapshot && soccerFromSnapshot.length > 0
+        ? soccerFromSnapshot
+        : combinedSnapshot?.soccer?.noSoccerOdds === true
+          ? []
+          : soccerCombinedPropsRef.current.filter(isSoccerListProp);
     combinedOddsFlagsRef.current = {
       noAflOdds: combinedSnapshot?.afl?.noAflOdds === true && aflPropsNext.length === 0,
       noTennisOdds: combinedSnapshot?.tennis?.noTennisOdds === true && tennisPropsNext.length === 0,
       noNblOdds: combinedSnapshot?.nbl?.noNblOdds === true && nblPropsNext.length === 0,
+      noSoccerOdds: combinedSnapshot?.soccer?.noSoccerOdds === true && soccerPropsNext.length === 0,
       nbaSettled: Array.isArray(combinedSnapshot?.nba?.props),
     };
     const oddsFlagsNext = combinedOddsFlagsRef.current;
@@ -3743,12 +4375,16 @@ export default function NBALandingPage() {
       aflPropsNext,
       tennisPropsNext,
       nblPropsNext,
-      oddsFlagsNext
+      oddsFlagsNext,
+      soccerPropsNext
     );
     const paintUnlocked = combinedComplete;
 
     const activeSport = propsSportRef.current;
-    const keepSecondaryList = isTennisPropsSport(activeSport) || isNblPropsSport(activeSport);
+    const keepSecondaryList =
+      isTennisPropsSport(activeSport) ||
+      isNblPropsSport(activeSport) ||
+      isSoccerPropsSport(activeSport);
 
     setPlayerProps(mergedNba.props);
     setPropsWithCalculatedStats(mergedNba.calculatedMap);
@@ -3789,6 +4425,30 @@ export default function NBALandingPage() {
         setAflProps([]);
         const nblGames = Array.isArray(combinedSnapshot?.nbl?.games) ? combinedSnapshot.nbl.games : [];
         setAflGames(nblGames);
+      }
+    }
+
+    if (soccerFromSnapshot && soccerFromSnapshot.length > 0) {
+      const mergedSoccer = preferSoccerPropsForPaint(
+        soccerCombinedPropsRef.current,
+        soccerFromSnapshot
+      );
+      setSoccerCombinedProps(mergedSoccer);
+      if (isSoccerPropsSport(activeSport)) {
+        setAflProps((prev) => preferSoccerPropsForPaint(prev.filter(isSoccerListProp), mergedSoccer));
+        const soccerGames = Array.isArray(combinedSnapshot?.soccer?.games)
+          ? combinedSnapshot.soccer.games
+          : [];
+        if (soccerGames.length > 0) setAflGames(soccerGames);
+      }
+    } else if (combinedSnapshot?.soccer?.noSoccerOdds === true) {
+      setSoccerCombinedProps([]);
+      if (isSoccerPropsSport(activeSport)) {
+        setAflProps([]);
+        const soccerGames = Array.isArray(combinedSnapshot?.soccer?.games)
+          ? combinedSnapshot.soccer.games
+          : [];
+        setAflGames(soccerGames);
       }
     }
 
@@ -3846,14 +4506,24 @@ export default function NBALandingPage() {
       aflPropsRef.current,
       tennisCombinedPropsRef.current,
       nblCombinedPropsRef.current,
-      combinedOddsFlagsRef.current
+      combinedOddsFlagsRef.current,
+      soccerCombinedPropsRef.current
     );
     if (ready) {
       setCombinedPaintUnlocked(true);
       setCombinedFetchComplete(true);
       setCombinedPropsLoading(false);
     }
-  }, [propsSport, aflProps, tennisCombinedProps, nblCombinedProps, playerProps, combinedPaintUnlocked, setCombinedFetchComplete]);
+  }, [
+    propsSport,
+    aflProps,
+    tennisCombinedProps,
+    nblCombinedProps,
+    soccerCombinedProps,
+    playerProps,
+    combinedPaintUnlocked,
+    setCombinedFetchComplete,
+  ]);
 
   const skipPropsRefetchOnceRef = useRef(false);
 
@@ -3866,6 +4536,7 @@ export default function NBALandingPage() {
       sessionStorage.removeItem('nba-player-props-cache-timestamp');
       sessionStorage.removeItem(AFL_PROPS_CACHE_KEY);
       sessionStorage.removeItem(NBL_PROPS_CACHE_KEY);
+      sessionStorage.removeItem(SOCCER_PROPS_CACHE_KEY);
       sessionStorage.removeItem(ATP_PROPS_CACHE_KEY);
       sessionStorage.removeItem(WTA_PROPS_CACHE_KEY);
     } catch {
@@ -3939,6 +4610,7 @@ export default function NBALandingPage() {
         aflProps: aflPropsRef.current,
         tennisCombinedProps: tennisCombinedPropsRef.current,
         nblCombinedProps: nblCombinedPropsRef.current,
+        soccerCombinedProps: soccerCombinedPropsRef.current,
         aflGames: aflGamesRef.current,
         todaysGames: todaysGamesRef.current,
         selectedAflGameIds: Array.from(selectedAflGamesRef.current),
@@ -3948,6 +4620,7 @@ export default function NBALandingPage() {
         noAflOdds: combinedOddsFlagsRef.current.noAflOdds === true,
         noTennisOdds: combinedOddsFlagsRef.current.noTennisOdds === true,
         noNblOdds: combinedOddsFlagsRef.current.noNblOdds === true,
+        noSoccerOdds: combinedOddsFlagsRef.current.noSoccerOdds === true,
         scrollY: window.scrollY,
         currentPage: currentPageRef.current,
       };
@@ -4158,6 +4831,31 @@ export default function NBALandingPage() {
               .filter((p: { name: string }) => p.name.toLowerCase().includes(qLower))
               .slice(0, 40)
           );
+        } else if (propsSport === 'soccer') {
+          const res = await fetch('/api/soccer/af/roster?scope=all&minMatches=1', { cache: 'default' });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error || 'Failed to load soccer players');
+          const list = Array.isArray(data?.players) ? data.players : [];
+          setFindPlayerResults(
+            list
+              .map((p: Record<string, unknown>) => ({
+                name: String(p?.name ?? p?.displayName ?? ''),
+                team:
+                  typeof p?.teamName === 'string'
+                    ? p.teamName
+                    : typeof p?.team === 'string'
+                      ? p.team
+                      : undefined,
+                playerId:
+                  typeof p?.playerId === 'string'
+                    ? p.playerId
+                    : p?.playerId != null
+                      ? String(p.playerId)
+                      : undefined,
+              }))
+              .filter((p: { name: string }) => p.name.toLowerCase().includes(qLower))
+              .slice(0, 40)
+          );
         } else if (isTennisPropsSport(propsSport)) {
           const tour = tennisTourFromPropsSport(propsSport);
           const params = new URLSearchParams({ q, currentOnly: '1' });
@@ -4289,6 +4987,20 @@ export default function NBALandingPage() {
         } catch {
           setAflPropsLoading(true);
         }
+      } else if (resolvedSport === 'soccer') {
+        setPropsSport('soccer');
+        try {
+          const raw = sessionStorage.getItem(getSecondaryPropsCacheKey('soccer'));
+          if (raw) {
+            const parsed = JSON.parse(raw) as { timestamp?: number };
+            const age = parsed?.timestamp != null ? Date.now() - Number(parsed.timestamp) : Infinity;
+            if (age >= AFL_PROPS_CACHE_TTL_MS) setAflPropsLoading(true);
+          } else {
+            setAflPropsLoading(true);
+          }
+        } catch {
+          setAflPropsLoading(true);
+        }
       } else if (isTennisPropsSport(resolvedSport)) {
         setPropsSport(resolvedSport);
         try {
@@ -4396,6 +5108,9 @@ export default function NBALandingPage() {
     } else if (resolvedSport === 'nbl') {
       setPropsSport('nbl');
       secondaryListSportRef.current = 'nbl';
+    } else if (resolvedSport === 'soccer') {
+      setPropsSport('soccer');
+      secondaryListSportRef.current = 'soccer';
     } else if (isTennisPropsSport(resolvedSport)) {
       setPropsSport(resolvedSport);
       secondaryListSportRef.current = resolvedSport;
@@ -4416,6 +5131,8 @@ export default function NBALandingPage() {
         noAflOdds: warmSnapshot.noAflOdds,
         noTennisOdds: warmSnapshot.noTennisOdds === true,
         noNblOdds: warmSnapshot.noNblOdds === true,
+        noSoccerOdds:
+          warmSnapshot.noSoccerOdds === true || !SOCCER_PUBLIC_ENABLED,
         nbaSettled: (warmSnapshot.playerProps as PlayerProp[]).length > 0 || !NBA_PUBLIC_ENABLED,
       };
       // Keep the URL sport (including All). Only reuse cached rows — don't switch tabs.
@@ -4430,6 +5147,11 @@ export default function NBALandingPage() {
       setNblCombinedProps(
         Array.isArray(warmSnapshot.nblCombinedProps)
           ? (warmSnapshot.nblCombinedProps as PlayerProp[]).filter(isNblListProp)
+          : []
+      );
+      setSoccerCombinedProps(
+        Array.isArray(warmSnapshot.soccerCombinedProps)
+          ? (warmSnapshot.soccerCombinedProps as PlayerProp[]).filter(isSoccerListProp)
           : []
       );
       setAflGames(warmSnapshot.aflGames as AflGameForProps[]);
@@ -4460,7 +5182,10 @@ export default function NBALandingPage() {
         Array.isArray(warmSnapshot.nblCombinedProps)
           ? (warmSnapshot.nblCombinedProps as PlayerProp[]).filter(isNblListProp)
           : [],
-        combinedOddsFlagsRef.current
+        combinedOddsFlagsRef.current,
+        Array.isArray(warmSnapshot.soccerCombinedProps)
+          ? (warmSnapshot.soccerCombinedProps as PlayerProp[]).filter(isSoccerListProp)
+          : []
       );
       setCombinedPaintUnlocked(warmPaintReady);
       // A restore that can't paint the All view must not also skip the fetch, or the skeleton never clears.
@@ -4497,12 +5222,14 @@ export default function NBALandingPage() {
           const aflGamesCached = Array.isArray(parsed?.afl?.games) ? parsed.afl.games : [];
           const nblPropsCached = Array.isArray(parsed?.nbl?.props) ? parsed.nbl.props : [];
           const tennisPropsCached = Array.isArray(parsed?.tennis?.props) ? parsed.tennis.props : [];
+          const soccerPropsCachedEarly = Array.isArray(parsed?.soccer?.props) ? parsed.soccer.props : [];
           const hasSnapshotData =
             nbaProps.length > 0 ||
             aflPropsCached.length > 0 ||
             aflGamesCached.length > 0 ||
             nblPropsCached.length > 0 ||
-            tennisPropsCached.length > 0;
+            tennisPropsCached.length > 0 ||
+            soccerPropsCachedEarly.length > 0;
           if (hasSnapshotData) {
             let snapshotForApply: CombinedPropsSnapshotResponse = parsed;
 
@@ -4533,14 +5260,22 @@ export default function NBALandingPage() {
               noAflOdds: parsed?.afl?.noAflOdds === true,
               noTennisOdds: parsed?.tennis?.noTennisOdds === true,
               noNblOdds: parsed?.nbl?.noNblOdds === true,
+              noSoccerOdds: parsed?.soccer?.noSoccerOdds === true || !SOCCER_PUBLIC_ENABLED,
               nbaSettled: Array.isArray(parsed?.nba?.props),
             };
+            const soccerPropsCached = Array.isArray(parsed?.soccer?.props)
+              ? parsed.soccer.props
+              : [];
+            if (soccerPropsCached.length > 0) {
+              setSoccerCombinedProps(soccerPropsCached.filter(isSoccerListProp));
+            }
             const restoreReady = combinedModeFirstPaintReady(
               nbaProps,
               aflPropsCached,
               tennisHydrate.length > 0 ? tennisHydrate : tennisFromSnapshot,
               nblPropsCached.filter(isNblListProp),
-              restoreFlags
+              restoreFlags,
+              soccerPropsCached.filter(isSoccerListProp)
             );
             if (!restoreReady) {
               setCombinedFetchComplete(false);
@@ -4634,7 +5369,8 @@ export default function NBALandingPage() {
       isTennisSportParam(sportParam) ||
       sportParam === 'combined' ||
       sportParam === 'all' ||
-      sportParam === 'nbl')
+      sportParam === 'nbl' ||
+      sportParam === 'soccer')
     ) {
       let secondaryRestoreCanSkipFetch = false;
       try {
@@ -4674,6 +5410,8 @@ export default function NBALandingPage() {
             ? getSecondaryPropsCacheKey(sportParam === 'wta' ? 'wta' : 'atp')
             : sportParam === 'nbl'
               ? getSecondaryPropsCacheKey('nbl')
+              : sportParam === 'soccer'
+                ? getSecondaryPropsCacheKey('soccer')
               : AFL_PROPS_CACHE_KEY;
           const raw = sessionStorage.getItem(secondaryCacheKey);
           if (raw) {
@@ -4696,7 +5434,14 @@ export default function NBALandingPage() {
                 )
               : sportParam === 'nbl'
                 ? cachedPropsRaw.filter(isNblListProp)
-                : cachedPropsRaw.filter((p) => !isTennisPropStatType(p.statType) && !isNblListProp(p));
+              : sportParam === 'soccer'
+                ? cachedPropsRaw.filter(isSoccerListProp)
+                : cachedPropsRaw.filter(
+                    (p) =>
+                      !isTennisPropStatType(p.statType) &&
+                      !isNblListProp(p) &&
+                      !isSoccerListProp(p)
+                  );
             const cachedGames = Array.isArray(parsed?.games) ? parsed.games : [];
             const hasPaintableSecondaryRows =
               isTennisSportParam(sportParam)
@@ -4732,7 +5477,13 @@ export default function NBALandingPage() {
                   cachedGames.length > matchedGames.length ? cachedGames : matchedGames;
                 setAflGames(gamesForUi);
                 const listSport: SecondaryPropsSport =
-                  sportParam === 'nbl' ? 'nbl' : sportParam === 'wta' ? 'wta' : 'atp';
+                  sportParam === 'nbl'
+                    ? 'nbl'
+                    : sportParam === 'soccer'
+                      ? 'soccer'
+                      : sportParam === 'wta'
+                        ? 'wta'
+                        : 'atp';
                 seedSecondaryGameSelection(listSport, {
                   selectedGameIds: Array.isArray(parsed?.selectedGameIds) ? parsed.selectedGameIds : [],
                   userModifiedGames: parsed?.userModifiedGames === true,
@@ -4745,19 +5496,28 @@ export default function NBALandingPage() {
                 );
                 restoredAflCache = true;
               }
-              if (sportParam === 'afl' || isTennisSportParam(sportParam) || sportParam === 'nbl') {
+              if (
+                sportParam === 'afl' ||
+                isTennisSportParam(sportParam) ||
+                sportParam === 'nbl' ||
+                sportParam === 'soccer'
+              ) {
                 const listSport: SecondaryPropsSport = isTennisSportParam(sportParam)
                   ? sportParam === 'wta'
                     ? 'wta'
                     : 'atp'
                   : sportParam === 'nbl'
                     ? 'nbl'
+                    : sportParam === 'soccer'
+                      ? 'soccer'
                     : 'afl';
                 secondaryListSportRef.current = listSport;
-                secondaryRestoreCanSkipFetch = true;
-                secondarySkipFetchSportRef.current = listSport;
-                secondaryWarmHydrateRef.current = true;
+                // Empty soccer session cache must still hit the API list.
+                secondaryRestoreCanSkipFetch = cachedProps.length > 0;
+                secondarySkipFetchSportRef.current = secondaryRestoreCanSkipFetch ? listSport : null;
+                secondaryWarmHydrateRef.current = secondaryRestoreCanSkipFetch;
                 if (sportParam === 'nbl') setNblCombinedProps(cachedProps);
+                if (sportParam === 'soccer') setSoccerCombinedProps(cachedProps);
               }
             }
           }
@@ -4765,7 +5525,12 @@ export default function NBALandingPage() {
       } catch {
         // ignore cache parse errors
       }
-      if (sportParam === 'afl' || isTennisSportParam(sportParam) || sportParam === 'nbl') {
+      if (
+        sportParam === 'afl' ||
+        isTennisSportParam(sportParam) ||
+        sportParam === 'nbl' ||
+        sportParam === 'soccer'
+      ) {
         if (restoredAflCache) {
           setSecondaryPropsFetchComplete(secondaryRestoreCanSkipFetch);
           setAflPropsLoading(!secondaryRestoreCanSkipFetch);
@@ -4794,11 +5559,18 @@ export default function NBALandingPage() {
         if (nblHydrate.length > 0) {
           setNblCombinedProps(nblHydrate);
         }
+        const soccerHydrate = soccerCombinedPropsRef.current.some(isSoccerListProp)
+          ? soccerCombinedPropsRef.current.filter(isSoccerListProp)
+          : readSecondaryPropsSessionCache('soccer').props.filter(isSoccerListProp);
+        if (soccerHydrate.length > 0) {
+          setSoccerCombinedProps(soccerHydrate);
+        }
         const hasCombinedPaint = combinedModeHasVisibleRows(
           paintedNbaProps,
           paintedAflProps,
           paintedTennisProps,
-          nblHydrate
+          nblHydrate,
+          soccerHydrate
         );
         const combinedComplete = combinedModeFirstPaintReady(
           paintedNbaProps,
@@ -4809,8 +5581,10 @@ export default function NBALandingPage() {
             noAflOdds: paintedNoAflOdds,
             noTennisOdds: combinedOddsFlagsRef.current.noTennisOdds,
             noNblOdds: combinedOddsFlagsRef.current.noNblOdds,
+            noSoccerOdds: combinedOddsFlagsRef.current.noSoccerOdds,
             nbaSettled: combinedOddsFlagsRef.current.nbaSettled || paintedNbaProps.length > 0,
-          }
+          },
+          soccerHydrate
         );
         setCombinedFetchComplete(combinedComplete);
         setCombinedPropsLoading(!combinedComplete);
@@ -5483,7 +6257,12 @@ export default function NBALandingPage() {
 
     // NBL / tennis / combined: search filters the list in place (onChange already
     // updates searchQuery). Do not navigate away to NBA/AFL dashboards.
-    if (propsSport === 'nbl' || propsSport === 'combined' || isTennisPropsSport(propsSport)) {
+    if (
+      propsSport === 'nbl' ||
+      propsSport === 'soccer' ||
+      propsSport === 'combined' ||
+      isTennisPropsSport(propsSport)
+    ) {
       return;
     }
 
@@ -5536,6 +6315,16 @@ export default function NBALandingPage() {
       'disposals_over': 'Disposals Over',
       'anytime_goal_scorer': 'Anytime Goal Scorer',
       'goals_over': 'Goals Over',
+      // Soccer
+      SHOTS: 'Shots',
+      SOT: 'Shots on Target',
+      GOALS: 'Goals',
+      AST: 'Assists',
+      TACKLES: 'Tackles',
+      FOULS: 'Fouls',
+      'FOULS DRAWN': 'Fouls Drawn',
+      SAVES: 'Saves',
+      CARDS: 'Cards',
       moneyline: 'Moneyline',
       spread: 'Spread',
       totalGames: 'Total Games',
@@ -5614,7 +6403,10 @@ export default function NBALandingPage() {
     try {
       try {
         localStorage.setItem('nba_filters_bookmakers', JSON.stringify(Array.from(bookmakers)));
-        localStorage.setItem('nba_filters_propTypes', JSON.stringify(Array.from(propTypes)));
+        localStorage.setItem(
+          propTypesFilterStorageKey(propsSport),
+          JSON.stringify(Array.from(propTypes))
+        );
         localStorage.setItem('nba_filters_games', JSON.stringify(Array.from(games)));
       } catch (e: any) {
         if (e.name === 'QuotaExceededError' || e.code === 22) {
@@ -5658,7 +6450,8 @@ export default function NBALandingPage() {
     if (selectedPropTypes.size > 0 && hasOverlap) return;
     let parsed: string[] = [];
     try {
-      const saved = typeof window !== 'undefined' ? localStorage.getItem('nba_filters_propTypes') : null;
+      const saved =
+        typeof window !== 'undefined' ? localStorage.getItem(propTypesFilterStorageKey('nba')) : null;
       parsed = saved ? JSON.parse(saved) : [];
     } catch {
       parsed = [];
@@ -5777,14 +6570,19 @@ export default function NBALandingPage() {
     return matchedGame || null;
   }, [nbaGames]);
 
-  const getTipoffGameForRow = useCallback((prop: PlayerProp, rowSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta'): Game | null => {
+  const getTipoffGameForRow = useCallback((prop: PlayerProp, rowSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta'): Game | null => {
     const tipoffAt =
       tennisTipoffValue(prop.gameDate) ||
       tennisTipoffValue((prop as PlayerProp & { commenceTime?: string | null }).commenceTime);
     if (tipoffAt) {
       const parsedGameDate = new Date(tipoffAt);
       if (!Number.isNaN(parsedGameDate.getTime())) {
-        if (rowSport === 'afl' || rowSport === 'nbl' || isTennisPropsSport(rowSport)) {
+        if (
+          rowSport === 'afl' ||
+          rowSport === 'nbl' ||
+          rowSport === 'soccer' ||
+          isTennisPropsSport(rowSport)
+        ) {
           return {
             id: 0,
             date: tipoffAt.slice(0, 10),
@@ -5837,8 +6635,14 @@ export default function NBALandingPage() {
       const fromTab = aflProps.filter(isNblListProp);
       return fromTab.length > 0 ? fromTab : nblCombinedProps.filter(isNblListProp);
     }
+    if (isSoccerPropsSport(propsSport)) {
+      const fromTab = aflProps.filter(isSoccerListProp);
+      return fromTab.length > 0 ? fromTab : soccerCombinedProps.filter(isSoccerListProp);
+    }
     if (!isTennisPropsSport(propsSport)) {
-      return aflProps.filter((p) => !isTennisPropStatType(p.statType) && !isNblListProp(p));
+      return aflProps.filter(
+        (p) => !isTennisPropStatType(p.statType) && !isNblListProp(p) && !isSoccerListProp(p)
+      );
     }
     const fromTab = aflProps.filter(
       (p) => isTennisListProp(p) && propsSportFromTennisTour(p.team || p.homeTeamCode) === propsSport
@@ -5849,7 +6653,7 @@ export default function NBALandingPage() {
           (p) => isTennisListProp(p) && propsSportFromTennisTour(p.team || p.homeTeamCode) === propsSport
         );
     return tennisPropsForPaint(source);
-  }, [propsSport, aflProps, tennisCombinedProps, nblCombinedProps]);
+  }, [propsSport, aflProps, tennisCombinedProps, nblCombinedProps, soccerCombinedProps]);
 
   // AFL: games that have at least one prop, and filtered AFL props
   const aflGamesWithProps = useMemo(() => {
@@ -5881,6 +6685,8 @@ export default function NBALandingPage() {
         ? ['moneyline', 'spread', 'totalGames', 'gamesWon', 'gamesLost', 'totalSets', 'setsWon']
         : isNblPropsSport(propsSport)
           ? ['points', 'rebounds', 'assists', 'threeMade']
+        : isSoccerPropsSport(propsSport)
+          ? ['SHOTS', 'SOT', 'GOALS', 'AST', 'TACKLES', 'FOULS', 'FOULS DRAWN', 'SAVES', 'CARDS']
         : ['disposals', 'disposals_over', 'anytime_goal_scorer', 'goals_over'];
     return Array.from(types).sort((a, b) => {
       const ai = order.indexOf(a);
@@ -5912,8 +6718,16 @@ export default function NBALandingPage() {
   /** Tennis uses Rank (player vs opp world rank); single sports keep DvP; All (combined) uses Defence. */
   const showPropsRankColumn = isTennisPropsSport(propsSport);
   const showPropsDvpColumn = !isTennisPropsSport(propsSport);
-  const propsDvpOrRankLabel = showPropsRankColumn ? 'Rank' : 'DvP';
-  const propsDesktopDvpOrRankLabel = showPropsRankColumn ? 'Rank' : isCombinedMode ? 'Defence' : 'DvP';
+  const propsDvpOrRankLabel = showPropsRankColumn
+    ? 'Rank'
+    : isSoccerPropsSport(propsSport)
+      ? 'Defence'
+      : 'DvP';
+  const propsDesktopDvpOrRankLabel = showPropsRankColumn
+    ? 'Rank'
+    : isCombinedMode || isSoccerPropsSport(propsSport)
+      ? 'Defence'
+      : 'DvP';
   useEffect(() => {
     if (showPropsRankColumn) {
       setColumnSort((prev) => (prev.dvp === 'none' ? prev : { ...prev, dvp: 'none' }));
@@ -5945,29 +6759,57 @@ export default function NBALandingPage() {
     });
   }, [propsSport, availableAflBookmakers]);
 
-  // Tennis/AFL: drop NBA-only saved prop types so they can't hide every row on first paint.
+  // Secondary sports: sport-scoped prop types. NBA "AST" must not collapse soccer to assists-only.
+  const secondaryPropTypesSportRef = useRef<PropsSportMode | null>(null);
   useEffect(() => {
-    if (!isSecondaryListMode) return;
-    if (selectedPropTypes.size === 0 || availableAflPropTypes.length === 0) return;
-    const overlap = Array.from(selectedPropTypes).some((t) => availableAflPropTypes.includes(t));
-    if (!overlap) setSelectedPropTypes(new Set());
-  }, [isSecondaryListMode, propsSport, availableAflPropTypes, selectedPropTypes]);
+    if (!isSecondaryListMode || availableAflPropTypes.length === 0) return;
 
-  // AFL: ensure prop types selected when none or invalid (e.g. after switching from NBA)
-  useEffect(() => {
-    if (!isSecondaryListMode || activeSecondaryProps.length === 0 || availableAflPropTypes.length === 0) return;
-    const propTypesOverlap = Array.from(selectedPropTypes).some((t) => availableAflPropTypes.includes(t));
-    if (selectedPropTypes.size > 0 && propTypesOverlap) return;
-    setSelectedPropTypes(new Set(availableAflPropTypes));
-  }, [propsSport, activeSecondaryProps.length, availableAflPropTypes, selectedPropTypes]);
+    const sportChanged = secondaryPropTypesSportRef.current !== propsSport;
+    if (sportChanged) {
+      secondaryPropTypesSportRef.current = propsSport;
+      let parsed: string[] = [];
+      try {
+        const saved =
+          typeof window !== 'undefined'
+            ? localStorage.getItem(propTypesFilterStorageKey(propsSport))
+            : null;
+        parsed = saved ? JSON.parse(saved) : [];
+      } catch {
+        parsed = [];
+      }
+      const fromStorage = parsed.filter((t) => availableAflPropTypes.includes(t));
+      // Broad soccer/NBL/AFL defaults only — a single shared label (AST) is not enough.
+      const coversMost =
+        fromStorage.length >= Math.max(1, Math.ceil(availableAflPropTypes.length * 0.5));
+      const next = new Set(coversMost ? fromStorage : availableAflPropTypes);
+      setSelectedPropTypes(next);
+      saveFiltersToStorage(selectedBookmakers, next, selectedGames);
+      return;
+    }
+
+    // Same sport: only heal empty / zero-overlap selection (don't wipe intentional narrowing).
+    const overlap = Array.from(selectedPropTypes).filter((t) => availableAflPropTypes.includes(t));
+    if (selectedPropTypes.size === 0 || overlap.length === 0) {
+      const next = new Set(availableAflPropTypes);
+      setSelectedPropTypes(next);
+      saveFiltersToStorage(selectedBookmakers, next, selectedGames);
+    } else if (overlap.length !== selectedPropTypes.size) {
+      setSelectedPropTypes(new Set(overlap));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSecondaryListMode, propsSport, availableAflPropTypes]);
 
   // AFL: ensure all games selected when none or invalid (e.g. after switching from NBA or cache miss)
   useEffect(() => {
     if (!isSecondaryListMode) return;
     const eligibleProps =
       propsSport === 'afl'
-        ? aflProps.filter((p) => !isTennisPropStatType(p.statType) && !isNblListProp(p))
-        : isTennisPropsSport(propsSport) || isNblPropsSport(propsSport)
+        ? aflProps.filter(
+            (p) => !isTennisPropStatType(p.statType) && !isNblListProp(p) && !isSoccerListProp(p)
+          )
+        : isTennisPropsSport(propsSport) ||
+            isNblPropsSport(propsSport) ||
+            isSoccerPropsSport(propsSport)
           ? activeSecondaryProps
           : aflProps;
     const propGameIds = propGameIdsFromRows(eligibleProps);
@@ -6001,7 +6843,7 @@ export default function NBALandingPage() {
       skipPropsRefetchOnceRef.current = false;
       const hasWarmRows = isTennisPropsSport(propsSport)
         ? false
-        : isNblPropsSport(propsSport)
+        : isNblPropsSport(propsSport) || isSoccerPropsSport(propsSport)
           ? false
         : aflProps.length > 0 || aflGames.length > 0;
       if (hasWarmRows) {
@@ -6020,7 +6862,11 @@ export default function NBALandingPage() {
         tennisPropsForTour(tennisCombinedPropsRef.current, listSport).length > 0
       : listSport === 'nbl'
         ? aflProps.some(isNblListProp) || nblCombinedPropsRef.current.some(isNblListProp)
-      : aflProps.some((p) => !isTennisPropStatType(p.statType) && !isNblListProp(p)) || aflGames.length > 0;
+      : listSport === 'soccer'
+        ? aflProps.some(isSoccerListProp)
+      : aflProps.some(
+          (p) => !isTennisPropStatType(p.statType) && !isNblListProp(p) && !isSoccerListProp(p)
+        ) || aflGames.length > 0;
     const canReplaceSecondaryProps = (aggregated: PlayerProp[]) =>
       aggregated.length > 0 || !hasVisibleSecondaryRows;
 
@@ -6028,14 +6874,18 @@ export default function NBALandingPage() {
       if (isTennisPropsSport(listSport)) {
         return false;
       }
-      if (listSport === 'nbl') {
+      if (listSport === 'nbl' || listSport === 'soccer') {
         return false;
       }
-      const hasListRows = aflProps.some((p) => !isTennisPropStatType(p.statType) && !isNblListProp(p));
+      const hasListRows = aflProps.some(
+        (p) => !isTennisPropStatType(p.statType) && !isNblListProp(p) && !isSoccerListProp(p)
+      );
       if (!hasListRows) return false;
       if (listSport === 'afl' && aflPropsMissingPositionLabels(aflProps)) return false;
       if (listSport === 'afl' && aflPropsMissingHistoricalStats(aflProps)) {
-        return aflProps.some((p) => !isTennisPropStatType(p.statType) && !isNblListProp(p));
+        return aflProps.some(
+          (p) => !isTennisPropStatType(p.statType) && !isNblListProp(p) && !isSoccerListProp(p)
+        );
       }
       return true;
     };
@@ -6068,6 +6918,11 @@ export default function NBALandingPage() {
       if (listSport === 'nbl') {
         setNblCombinedProps((prev) => preferNblPropsForPaint(prev, props));
         setAflProps((prev) => preferNblPropsForPaint(prev.filter(isNblListProp), props));
+        return;
+      }
+      if (listSport === 'soccer') {
+        setSoccerCombinedProps((prev) => preferSoccerPropsForPaint(prev, props));
+        setAflProps((prev) => preferSoccerPropsForPaint(prev.filter(isSoccerListProp), props));
         return;
       }
       setAflProps(props);
@@ -6118,7 +6973,7 @@ export default function NBALandingPage() {
           if (!cancelled && secondaryListSportRef.current === listSport) {
             setAflIngestMessage(result.ingestMessage ?? null);
             setAflLastUpdated(result.lastUpdated ?? null);
-            if (listSport === 'nbl' || !hasVisibleSecondaryRows) {
+            if (listSport === 'nbl' || listSport === 'soccer' || !hasVisibleSecondaryRows) {
               setAflGames(result.games);
               commitSecondaryProps(result.aggregated);
               try {
@@ -6373,6 +7228,18 @@ export default function NBALandingPage() {
         games: [],
         props: nblCombinedPropsRef.current.filter(isNblListProp),
       },
+      soccer: slice.soccer ?? {
+        ok: soccerCombinedPropsRef.current.some(isSoccerListProp),
+        status: 200,
+        lastUpdated: null,
+        nextUpdate: null,
+        ingestMessage: null,
+        noSoccerOdds:
+          combinedOddsFlagsRef.current.noSoccerOdds === true ||
+          (!SOCCER_PUBLIC_ENABLED && soccerCombinedPropsRef.current.length === 0),
+        games: [],
+        props: soccerCombinedPropsRef.current.filter(isSoccerListProp),
+      },
     });
 
     const launchNbaProgressiveFetch = () => {
@@ -6577,6 +7444,42 @@ export default function NBALandingPage() {
           // ignore NBL refill errors
         }
       }
+
+      const hasSoccerRows =
+        soccerCombinedPropsRef.current.some(isSoccerListProp) ||
+        (Array.isArray(payload?.soccer?.props) &&
+          payload.soccer.props.some((row) => isSoccerListProp(row as PlayerProp)));
+      if (
+        SOCCER_PUBLIC_ENABLED &&
+        isOnPropsPage() &&
+        (propsSportRef.current === 'combined' || propsSportRef.current === 'soccer') &&
+        !hasSoccerRows &&
+        payload?.soccer?.noSoccerOdds !== true
+      ) {
+        try {
+          const listRes = await fetchSecondaryPropsList('/api/soccer/player-props/list');
+          const listData = await listRes.json();
+          const { aggregated, games } = aggregateSecondaryListPayload(listData, 'soccer');
+          const incoming = aggregated.filter(isSoccerListProp);
+          applyCombinedSnapshot(
+            buildProgressiveSnapshot({
+              soccer: {
+                ok: incoming.length > 0,
+                status: listRes.status,
+                lastUpdated: null,
+                nextUpdate: null,
+                ingestMessage: listData?.ingestMessage ?? null,
+                noSoccerOdds: incoming.length === 0,
+                games,
+                props: incoming,
+              },
+            }),
+            { persistCaches: false }
+          );
+        } catch {
+          // ignore soccer refill errors
+        }
+      }
     };
 
     const fetchCombinedProps = async () => {
@@ -6599,7 +7502,8 @@ export default function NBALandingPage() {
         aflPropsRef.current,
         tennisCombinedPropsRef.current,
         nblCombinedPropsRef.current,
-        combinedOddsFlagsRef.current
+        combinedOddsFlagsRef.current,
+        soccerCombinedPropsRef.current
       );
 
       if (
@@ -6613,7 +7517,8 @@ export default function NBALandingPage() {
           partialRefetchFlags(),
           combinedOddsFlagsRef.current,
           tennisCombinedPropsRef.current,
-          nblCombinedPropsRef.current
+          nblCombinedPropsRef.current,
+          soccerCombinedPropsRef.current
         )
       ) {
         setCombinedPropsLoading(false);
@@ -6633,7 +7538,8 @@ export default function NBALandingPage() {
             partialRefetchFlags(),
             combinedOddsFlagsRef.current,
             tennisCombinedPropsRef.current,
-            nblCombinedPropsRef.current
+            nblCombinedPropsRef.current,
+            soccerCombinedPropsRef.current
           )
         ) {
           setCombinedPaintUnlocked(true);
@@ -6774,10 +7680,25 @@ export default function NBALandingPage() {
             cache: 'no-store',
           });
           payload = (await response.json().catch(() => null)) as CombinedPropsSnapshotResponse | null;
-          if (!response.ok || !payload?.success || (!payload?.nba?.ok && !payload?.afl?.ok && !payload?.tennis?.ok && !payload?.nbl?.ok)) {
+          if (
+            !response.ok ||
+            !payload?.success ||
+            (!payload?.nba?.ok &&
+              !payload?.afl?.ok &&
+              !payload?.tennis?.ok &&
+              !payload?.nbl?.ok &&
+              !payload?.soccer?.ok)
+          ) {
             throw new Error(payload?.error || 'Failed to load combined props');
           }
-        } else if (!payload?.success || (!payload?.nba?.ok && !payload?.afl?.ok && !payload?.tennis?.ok && !payload?.nbl?.ok)) {
+        } else if (
+          !payload?.success ||
+          (!payload?.nba?.ok &&
+            !payload?.afl?.ok &&
+            !payload?.tennis?.ok &&
+            !payload?.nbl?.ok &&
+            !payload?.soccer?.ok)
+        ) {
           throw new Error(payload?.error || 'Failed to load combined props');
         }
 
@@ -6790,7 +7711,8 @@ export default function NBALandingPage() {
           aflPropsRef.current,
           tennisCombinedPropsRef.current,
           nblCombinedPropsRef.current,
-          combinedOddsFlagsRef.current
+          combinedOddsFlagsRef.current,
+          soccerCombinedPropsRef.current
         );
         setCombinedFetchComplete(completeAfterSnapshot);
         setCombinedPropsLoading(!completeAfterSnapshot);
@@ -6798,13 +7720,21 @@ export default function NBALandingPage() {
         setPropsLoading(!completeAfterSnapshot && playerPropsRef.current.length === 0);
         if (propsSportRef.current === 'combined' || propsSportRef.current === 'afl') {
           setAflPropsLoading(
-            !completeAfterSnapshot && !combinedModeHasVisibleRows([], aflPropsRef.current)
+            !completeAfterSnapshot &&
+              !combinedModeHasVisibleRows(
+                [],
+                aflPropsRef.current,
+                tennisCombinedPropsRef.current,
+                nblCombinedPropsRef.current,
+                soccerCombinedPropsRef.current
+              )
           );
         }
       } catch (error) {
         console.warn('[Props] Combined payload fetch failed, falling back to direct parallel requests:', error);
         try {
-          const [nbaResponse, aflResponse, tennisResponse, nblResponse] = await Promise.all([
+          const [nbaResponse, aflResponse, tennisResponse, nblResponse, soccerResponse] =
+            await Promise.all([
             NBA_PUBLIC_ENABLED
               ? fetch('/api/nba/player-props/list', { cache: 'no-store' })
               : Promise.resolve(
@@ -6837,19 +7767,35 @@ export default function NBALandingPage() {
                     headers: { 'Content-Type': 'application/json' },
                   })
                 ),
+            SOCCER_PUBLIC_ENABLED
+              ? fetchSecondaryPropsList('/api/soccer/player-props/list')
+              : Promise.resolve(
+                  new Response(JSON.stringify({ success: true, data: [], noSoccerOdds: true }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  })
+                ),
           ]);
-          const [nbaPayload, aflPayload, tennisPayload, nblPayload] = await Promise.all([
+          const [nbaPayload, aflPayload, tennisPayload, nblPayload, soccerPayload] = await Promise.all([
             nbaResponse.json().catch(() => null),
             aflResponse.json().catch(() => null),
             tennisResponse.json().catch(() => null),
             nblResponse.json().catch(() => null),
+            soccerResponse.json().catch(() => null),
           ]);
-          if (!nbaResponse.ok && !aflResponse.ok && !tennisResponse.ok && !nblResponse.ok) {
+          if (
+            !nbaResponse.ok &&
+            !aflResponse.ok &&
+            !tennisResponse.ok &&
+            !nblResponse.ok &&
+            !soccerResponse.ok
+          ) {
             throw new Error('Fallback combined props requests failed');
           }
           const aflResult = aggregateAflListPayload(aflPayload);
           const tennisResult = aggregateSecondaryListPayload(tennisPayload, 'atp');
           const nblResult = aggregateSecondaryListPayload(nblPayload, 'nbl');
+          const soccerResult = aggregateSecondaryListPayload(soccerPayload, 'soccer');
           applyCombinedSnapshot({
             success: true,
             snapshotVersion: 1,
@@ -6894,13 +7840,29 @@ export default function NBALandingPage() {
               games: nblResult.games,
               props: nblResult.aggregated.filter(isNblListProp),
             },
+            soccer: {
+              ok: soccerResponse.ok,
+              status: soccerResponse.status,
+              lastUpdated: null,
+              nextUpdate: null,
+              ingestMessage: null,
+              noSoccerOdds: !soccerResult.aggregated.some(isSoccerListProp),
+              games: soccerResult.games,
+              props: soccerResult.aggregated.filter(isSoccerListProp),
+            },
           });
           combinedPartialAflRefetchAttemptedRef.current = true;
           setCombinedFetchComplete(true);
         } catch (fallbackError) {
           console.error('[Props] Failed to load combined props:', fallbackError);
           setCombinedFetchComplete(
-            combinedModeHasVisibleRows(playerPropsRef.current, aflPropsRef.current, tennisCombinedPropsRef.current, nblCombinedPropsRef.current)
+            combinedModeHasVisibleRows(
+              playerPropsRef.current,
+              aflPropsRef.current,
+              tennisCombinedPropsRef.current,
+              nblCombinedPropsRef.current,
+              soccerCombinedPropsRef.current
+            )
           );
           setCombinedPropsLoading(false);
           setPropsLoading(false);
@@ -7197,12 +8159,28 @@ export default function NBALandingPage() {
         'nbl',
         ignoreSearch
       ),
+      ...(SOCCER_PUBLIC_ENABLED
+        ? mapWithSport(
+            soccerCombinedProps.filter((prop) => isAflCommenceTimePropsEligible(prop.gameDate)),
+            'soccer',
+            ignoreSearch
+          )
+        : []),
     ];
     const ready = assemble(true);
     const visible = q ? assemble(false) : ready;
     // Every market row (PTS, REB, games won, …) — same as sport tabs; no one-per-player collapse.
     return { rows: visible };
-  }, [playerProps, aflProps, tennisCombinedProps, nblCombinedProps, debouncedSearchQuery, getStatLabel, propsSport]);
+  }, [
+    playerProps,
+    aflProps,
+    tennisCombinedProps,
+    nblCombinedProps,
+    soccerCombinedProps,
+    debouncedSearchQuery,
+    getStatLabel,
+    propsSport,
+  ]);
 
   const displaySortedCombinedProps = useMemo(() => {
     const out = [...filteredCombinedProps.rows];
@@ -8122,6 +9100,11 @@ export default function NBALandingPage() {
         if (opponentAbbr) warmImage(getEspnLogoUrl(opponentAbbr));
       } else if (rowSport === 'nbl') {
         if (prop.headshotUrl) warmImage(prop.headshotUrl);
+      } else if (rowSport === 'soccer') {
+        const soccerHeadshot = soccerPropsHeadshotUrl(prop);
+        if (soccerHeadshot) warmImage(soccerHeadshot);
+        if (prop.homeTeamLogo) warmImage(prop.homeTeamLogo);
+        if (prop.awayTeamLogo) warmImage(prop.awayTeamLogo);
       } else if (rowSport === 'afl') {
         const staticHeadshot = getAflPlayerHeadshotUrl(prop.playerName);
         const headshotUrl = staticHeadshot ?? aflPortraitExtras[prop.playerName] ?? null;
@@ -8157,11 +9140,19 @@ export default function NBALandingPage() {
     if (!NBL_PUBLIC_ENABLED && nextMode === 'nbl') {
       nextMode = 'combined';
     }
+    if (!SOCCER_PUBLIC_ENABLED && nextMode === 'soccer') {
+      nextMode = 'combined';
+    }
     if (isSecondaryPropsSport(propsSport) && propsSport !== nextMode) {
       rememberSecondaryGameSelection(propsSport);
     }
     let combinedWarm = false;
-    if ((isTennisPropsSport(nextMode) || nextMode === 'nbl') && !isTennisPropsSport(propsSport) && propsSport !== 'nbl') {
+    if (
+      (isTennisPropsSport(nextMode) || nextMode === 'nbl' || nextMode === 'soccer') &&
+      !isTennisPropsSport(propsSport) &&
+      propsSport !== 'nbl' &&
+      propsSport !== 'soccer'
+    ) {
       const aflSlice = aflProps.filter(isAflCombinedListProp);
       if (aflSlice.length > 0) {
         combinedAflHoldRef.current = { props: aflSlice, games: [...aflGames] };
@@ -8187,7 +9178,10 @@ export default function NBALandingPage() {
 
     if (nextMode === 'combined') {
       const leavingSecondaryForCombined =
-        propsSport === 'afl' || isTennisPropsSport(propsSport);
+        propsSport === 'afl' ||
+        propsSport === 'nbl' ||
+        propsSport === 'soccer' ||
+        isTennisPropsSport(propsSport);
       if (!leavingSecondaryForCombined) {
       try {
         const raw = sessionStorage.getItem(COMBINED_PROPS_CACHE_KEY);
@@ -8223,14 +9217,16 @@ export default function NBALandingPage() {
           },
           combinedOddsFlagsRef.current,
           tennisCombinedProps,
-          nblCombinedProps
+          nblCombinedProps,
+          soccerCombinedProps
         );
         const paintReady = combinedModeFirstPaintReady(
           playerProps,
           aflProps,
           tennisCombinedProps,
           nblCombinedProps,
-          combinedOddsFlagsRef.current
+          combinedOddsFlagsRef.current,
+          soccerCombinedProps
         );
         setCombinedFetchComplete(paintReady && !needsCombinedRefresh);
         setCombinedPropsLoading(!paintReady || needsCombinedRefresh);
@@ -8331,7 +9327,8 @@ export default function NBALandingPage() {
           restoredAflProps,
           tennisCombinedProps,
           aflProps.filter(isNblListProp),
-          combinedOddsFlagsRef.current
+          combinedOddsFlagsRef.current,
+          soccerCombinedProps
         );
         combinedWarm = nblLeavingPaintReady;
         combinedWarmToggleRef.current = nblLeavingPaintReady;
@@ -8420,14 +9417,16 @@ export default function NBALandingPage() {
           },
           combinedOddsFlagsRef.current,
           tennisMerged,
-          nblCombinedProps
+          nblCombinedProps,
+          soccerCombinedProps
         );
         const canPaint = combinedModeFirstPaintReady(
           playerProps,
           restoredAflProps,
           tennisMerged,
           nblCombinedProps,
-          combinedOddsFlagsRef.current
+          combinedOddsFlagsRef.current,
+          soccerCombinedProps
         );
         setCombinedPaintUnlocked(canPaint);
         setCombinedFetchComplete(!needsCombinedRefresh && canPaint);
@@ -8544,7 +9543,14 @@ export default function NBALandingPage() {
                 )
               : nextMode === 'nbl'
                 ? cachedPropsRaw.filter(isNblListProp)
-              : cachedPropsRaw.filter((p) => !isTennisPropStatType(p.statType) && !isNblListProp(p));
+              : nextMode === 'soccer'
+                ? cachedPropsRaw.filter(isSoccerListProp)
+              : cachedPropsRaw.filter(
+                  (p) =>
+                    !isTennisPropStatType(p.statType) &&
+                    !isNblListProp(p) &&
+                    !isSoccerListProp(p)
+                );
             const cachedGames = Array.isArray(parsed?.games) ? parsed.games : [];
             const hasPaintableSecondaryRows = isTennisPropsSport(nextMode)
               ? cachedProps.length > 0
@@ -8573,7 +9579,9 @@ export default function NBALandingPage() {
         propsSport === 'combined' &&
         aflProps.length > 0
       ) {
-        const aflRows = aflProps.filter((p) => !isTennisPropStatType(p.statType) && !isNblListProp(p));
+        const aflRows = aflProps.filter(
+          (p) => !isTennisPropStatType(p.statType) && !isNblListProp(p) && !isSoccerListProp(p)
+        );
         const matchedGames = gamesMatchingProps(aflRows, aflGames);
         setAflGames(matchedGames);
         applyRememberedGameSelection(
@@ -8598,6 +9606,26 @@ export default function NBALandingPage() {
         });
         if (nblRows.length > 0) {
           applySecondaryHydrate(nblRows, cachedNbl.games);
+        } else {
+          setAflProps([]);
+          setAflGames([]);
+        }
+      }
+
+      if (!secondaryRestoredFromCache && nextMode === 'soccer') {
+        const soccerRows = soccerCombinedProps.filter(isSoccerListProp);
+        const cachedSoccer = readSecondaryPropsSessionCache('soccer');
+        seedSecondaryGameSelection('soccer', {
+          selectedGameIds: cachedSoccer.selectedGameIds,
+          userModifiedGames: cachedSoccer.userModifiedGames,
+        });
+        if (soccerRows.length > 0) {
+          applySecondaryHydrate(soccerRows, cachedSoccer.games);
+        } else if (cachedSoccer.props.some(isSoccerListProp)) {
+          applySecondaryHydrate(
+            cachedSoccer.props.filter(isSoccerListProp),
+            cachedSoccer.games
+          );
         } else {
           setAflProps([]);
           setAflGames([]);
@@ -8650,7 +9678,8 @@ export default function NBALandingPage() {
           aflPropsRef.current,
           tennisCombinedPropsRef.current,
           nblCombinedPropsRef.current,
-          combinedOddsFlagsRef.current
+          combinedOddsFlagsRef.current,
+          soccerCombinedPropsRef.current
         );
         if (ready) {
           setCombinedPaintUnlocked(true);
@@ -8688,12 +9717,13 @@ export default function NBALandingPage() {
         : nextMode;
     const path = propsPathForSport(effectiveMode, testCode);
     router.replace(path, { scroll: false });
-  }, [router, mergeNbaPropsWithStoredCalculatedStats, setSecondaryPropsFetchComplete, propsSport, aflProps, aflGames, aflLastUpdated, aflIngestMessage, playerProps, nblCombinedProps, applyCombinedSnapshot, persistCombinedSnapshotCaches, rememberSecondaryGameSelection, seedSecondaryGameSelection, applyRememberedGameSelection]);
+  }, [router, mergeNbaPropsWithStoredCalculatedStats, setSecondaryPropsFetchComplete, propsSport, aflProps, aflGames, aflLastUpdated, aflIngestMessage, playerProps, nblCombinedProps, soccerCombinedProps, applyCombinedSnapshot, persistCombinedSnapshotCaches, rememberSecondaryGameSelection, seedSecondaryGameSelection, applyRememberedGameSelection]);
 
-  const toggleSportSelection = useCallback((sport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta') => {
+  const toggleSportSelection = useCallback((sport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta') => {
     
     if (isTennisPropsSport(sport) && !TENNIS_PUBLIC_ENABLED) return;
     if (sport === 'nbl' && !NBL_PUBLIC_ENABLED) return;
+    if (sport === 'soccer' && !SOCCER_PUBLIC_ENABLED) return;
     // Combined means "no explicit single-sport filter selected".
     // Clicking an active sport toggles it off back to combined.
     const nextMode: PropsSportMode = propsSport === sport ? 'combined' : sport;
@@ -9044,6 +10074,25 @@ export default function NBALandingPage() {
                   src={NBL_LOGO_PATH}
                   alt=""
                   className={sportSelectorLogoClass('nbl')}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </button>
+              )}
+              {SOCCER_PUBLIC_ENABLED && (
+              <button
+                type="button"
+                onClick={() => toggleSportSelection('soccer')}
+                className={sportSelectorClass(propsSport === 'soccer', shellDark)}
+                style={sportSelectorGlow('soccer', propsSport === 'soccer')}
+                aria-label="Soccer"
+                aria-pressed={propsSport === 'soccer'}
+              >
+                <img
+                  src={SOCCER_LOGO_PATH}
+                  alt=""
+                  className={sportSelectorLogoClass('soccer')}
                   loading="eager"
                   fetchPriority="high"
                   decoding="async"
@@ -10485,6 +11534,22 @@ export default function NBALandingPage() {
                                 return;
                               }
 
+                              if (rowSport === 'soccer' || isSoccerPropsSport(propsSport)) {
+                                const href = soccerDashboardNavFromProp(prop, {
+                                  line:
+                                    typeof lineValue === 'number' && Number.isFinite(lineValue)
+                                      ? lineValue
+                                      : Number.isFinite(prop.line)
+                                        ? prop.line
+                                        : null,
+                                  bookmaker: bookmakerName || prop.bookmaker,
+                                });
+                                snapshotPropsPageBeforeLeave();
+                                router.push(href);
+                                setTimeout(() => { navigatingRef.current = false; setNavigatingToPlayer(false); }, 1500);
+                                return;
+                              }
+
                               const team = prop.team || '';
                               const opponent = prop.opponent || '';
 
@@ -10595,7 +11660,12 @@ export default function NBALandingPage() {
                                   setNavigatingToPlayer(true);
                                   prefetchDashboardFromPropRow(prop, rowSport, { immediate: true });
 
-                                  if (rowSport === 'afl' || rowSport === 'nbl' || isTennisPropsSport(rowSport)) {
+                                  if (
+                                    rowSport === 'afl' ||
+                                    rowSport === 'nbl' ||
+                                    rowSport === 'soccer' ||
+                                    isTennisPropsSport(rowSport)
+                                  ) {
                                     navigateToSecondaryDashboard();
                                     return;
                                   }
@@ -10653,7 +11723,12 @@ export default function NBALandingPage() {
                                       if (navigatingRef.current) return;
                                       navigatingRef.current = true;
                                       setNavigatingToPlayer(true);
-                                      if (rowSport === 'afl' || rowSport === 'nbl' || isTennisPropsSport(rowSport)) {
+                                      if (
+                                        rowSport === 'afl' ||
+                                        rowSport === 'nbl' ||
+                                        rowSport === 'soccer' ||
+                                        isTennisPropsSport(rowSport)
+                                      ) {
                                         navigateToSecondaryDashboard();
                                         return;
                                       }
@@ -10724,6 +11799,15 @@ export default function NBALandingPage() {
                                         size="md"
                                       />
                                     )}
+                                    {rowSport === 'soccer' && (
+                                      <AflPropsPlayerAvatar
+                                        headshotUrl={soccerPropsHeadshotUrl(prop)}
+                                        jerseyNumber={null}
+                                        isDark={isDark}
+                                        mounted={mounted}
+                                        size="md"
+                                      />
+                                    )}
                                     <div className="min-w-0 flex-1 overflow-hidden">
                                       <div className="flex items-center gap-1.5 min-w-0">
                                         <div className={`font-semibold truncate min-w-0 ${mounted && isDark ? 'text-white' : 'text-gray-900'}`}>
@@ -10737,11 +11821,15 @@ export default function NBALandingPage() {
                                             mounted={mounted}
                                           />
                                         ) : null}
-                                        {isCombinedMode && (
+                                        {(isCombinedMode || rowSport === 'soccer') && (
                                           <span className="flex-shrink-0">
                                             <SportMark
                                               sport={rowSport}
                                               tour={isTennisPropsSport(rowSport) ? prop.team : undefined}
+                                              leagueLogo={
+                                                rowSport === 'soccer' ? soccerPropLeagueLogo(prop) : undefined
+                                              }
+                                              leagueName={rowSport === 'soccer' ? prop.soccerLeagueName : undefined}
                                               isDark={mounted && isDark}
                                               tiny
                                             />
@@ -10778,6 +11866,18 @@ export default function NBALandingPage() {
                                           </div>
                                         ) : null;
                                       })()}
+                                      {rowSport === 'soccer' && (() => {
+                                        const soccerPosLine = formatSoccerMappedPositionLabel(
+                                          prop.soccerPosition
+                                        );
+                                        return soccerPosLine ? (
+                                          <div
+                                            className={`text-xs font-semibold mt-0.5 ${mounted && isDark ? 'text-gray-400' : 'text-gray-600'}`}
+                                          >
+                                            {soccerPosLine}
+                                          </div>
+                                        ) : null;
+                                      })()}
                                       
                                       {isTennisPropsSport(rowSport) && (
                                         <div
@@ -10789,6 +11889,7 @@ export default function NBALandingPage() {
                                       <div
                                         className={propsRowStatLineClassName(prop.statType, {
                                           colorTennisMarkets: isTennisPropsSport(propsSport),
+                                          colorSoccerMarkets: isSoccerPropsSport(propsSport),
                                           isDark: !!(mounted && isDark),
                                         })}
                                       >
@@ -10870,7 +11971,9 @@ export default function NBALandingPage() {
                                               )}
                                             </div>
                                           );
-                                        })() : (
+                                        })() : rowSport === 'soccer' ? (
+                                          <SoccerMatchupLine prop={prop} isDark={!!(mounted && isDark)} />
+                                        ) : (
                                           <NbaMatchupLine prop={prop} isDark={!!(mounted && isDark)} />
                                         )}
                                       </div>
@@ -10880,7 +11983,15 @@ export default function NBALandingPage() {
 
                                 {isCombinedMode && showCombinedDesktopSportColumn && (
                                   <td className="py-3 px-3">
-                                    <SportMark sport={rowSport} tour={isTennisPropsSport(rowSport) ? prop.team : undefined} isDark={mounted && isDark} />
+                                    <SportMark
+                                      sport={rowSport}
+                                      tour={isTennisPropsSport(rowSport) ? prop.team : undefined}
+                                      leagueLogo={
+                                        rowSport === 'soccer' ? soccerPropLeagueLogo(prop) : undefined
+                                      }
+                                      leagueName={rowSport === 'soccer' ? prop.soccerLeagueName : undefined}
+                                      isDark={mounted && isDark}
+                                    />
                                   </td>
                                 )}
                                 
@@ -12061,7 +13172,12 @@ export default function NBALandingPage() {
                                 prefetchDashboardFromPropRow(prop, rowSport, { immediate: true });
                                 navigatingRef.current = true;
                                 setNavigatingToPlayer(true);
-                                if (rowSport === 'afl' || rowSport === 'nbl' || isTennisPropsSport(rowSport)) {
+                                if (
+                                  rowSport === 'afl' ||
+                                  rowSport === 'nbl' ||
+                                  rowSport === 'soccer' ||
+                                  isTennisPropsSport(rowSport)
+                                ) {
                                   if (isTennisPropsSport(rowSport)) {
                                     navigateToTennisDashboardFromProp(prop, router);
                                     setTimeout(() => { navigatingRef.current = false; setNavigatingToPlayer(false); }, 1500);
@@ -12086,6 +13202,12 @@ export default function NBALandingPage() {
                                         bookmaker: prop.bookmaker,
                                       })
                                     );
+                                    setTimeout(() => { navigatingRef.current = false; setNavigatingToPlayer(false); }, 1500);
+                                    return;
+                                  }
+                                  if (rowSport === 'soccer') {
+                                    snapshotPropsPageBeforeLeave();
+                                    router.push(soccerDashboardNavFromProp(prop));
                                     setTimeout(() => { navigatingRef.current = false; setNavigatingToPlayer(false); }, 1500);
                                     return;
                                   }
@@ -12198,6 +13320,14 @@ export default function NBALandingPage() {
                                       mounted={mounted}
                                       size="sm"
                                     />
+                                  ) : rowSport === 'soccer' ? (
+                                    <AflPropsPlayerAvatar
+                                      headshotUrl={soccerPropsHeadshotUrl(prop)}
+                                      jerseyNumber={null}
+                                      isDark={isDark}
+                                      mounted={mounted}
+                                      size="sm"
+                                    />
                                   ) : (
                                     <AflPropsPlayerAvatar
                                       headshotUrl={headshotUrl}
@@ -12230,6 +13360,9 @@ export default function NBALandingPage() {
                                               });
                                               snapshotPropsPageBeforeLeave();
                                               router.push(dashboardHref);
+                                            } else if (rowSport === 'soccer') {
+                                              snapshotPropsPageBeforeLeave();
+                                              router.push(soccerDashboardNavFromProp(prop));
                                             } else {
                                               if (rowSport === 'nba') {
                                                 prefetchNbaDashboardFromProps({
@@ -12263,11 +13396,15 @@ export default function NBALandingPage() {
                                             compact
                                           />
                                         ) : null}
-                                        {isCombinedMode && (
+                                        {(isCombinedMode || rowSport === 'soccer') && (
                                           <span className="flex-shrink-0">
                                             <SportMark
                                               sport={rowSport}
                                               tour={isTennisPropsSport(rowSport) ? prop.team : undefined}
+                                              leagueLogo={
+                                                rowSport === 'soccer' ? soccerPropLeagueLogo(prop) : undefined
+                                              }
+                                              leagueName={rowSport === 'soccer' ? prop.soccerLeagueName : undefined}
                                               isDark={mounted && isDark}
                                               tiny
                                             />
@@ -12340,7 +13477,9 @@ export default function NBALandingPage() {
                                               )}
                                             </>
                                           );
-                                        })() : (
+                                        })() : rowSport === 'soccer' ? (
+                                          <SoccerMatchupLine prop={prop} isDark={!!(mounted && isDark)} compact />
+                                        ) : (
                                           <NbaMatchupLine prop={prop} isDark={!!(mounted && isDark)} compact />
                                         )}
                                       </div>
@@ -12375,6 +13514,18 @@ export default function NBALandingPage() {
                                         </div>
                                       ) : null;
                                     })()}
+                                    {rowSport === 'soccer' && (() => {
+                                      const soccerPosLine = formatSoccerMappedPositionLabel(
+                                        prop.soccerPosition
+                                      );
+                                      return soccerPosLine ? (
+                                        <div
+                                          className={`text-xs font-semibold mt-0.5 ${mounted && isDark ? 'text-gray-400' : 'text-gray-600'}`}
+                                        >
+                                          {soccerPosLine}
+                                        </div>
+                                      ) : null;
+                                    })()}
                                     
                                     {isTennisPropsSport(rowSport) && (
                                       <>
@@ -12399,6 +13550,7 @@ export default function NBALandingPage() {
                                     <div
                                       className={propsRowStatLineClassName(prop.statType, {
                                         colorTennisMarkets: isTennisPropsSport(propsSport),
+                                        colorSoccerMarkets: isSoccerPropsSport(propsSport),
                                         isDark: !!(mounted && isDark),
                                         mobile: true,
                                       })}
@@ -12599,7 +13751,19 @@ export default function NBALandingPage() {
                                               if (navigatingRef.current) return;
                                               navigatingRef.current = true;
                                               setNavigatingToPlayer(true);
-                                              /* soccer navigation removed */
+                                              if (rowSport === 'soccer' || isSoccerPropsSport(propsSport)) {
+                                                snapshotPropsPageBeforeLeave();
+                                                router.push(
+                                                  soccerDashboardNavFromProp(prop, {
+                                                    line: Number.isFinite(bookmaker.line)
+                                                      ? bookmaker.line
+                                                      : Number.isFinite(prop.line)
+                                                        ? prop.line
+                                                        : null,
+                                                    bookmaker: bookmaker.bookmaker || prop.bookmaker,
+                                                  })
+                                                );
+                                              }
                                               setTimeout(() => {
                                                 navigatingRef.current = false;
                                                 setNavigatingToPlayer(false);
@@ -13138,12 +14302,14 @@ export default function NBALandingPage() {
                       ? 'Search AFL players...'
                       : propsSport === 'nbl'
                         ? 'Search NBL players...'
+                      : propsSport === 'soccer'
+                        ? 'Search soccer players...'
                       : isTennisPropsSport(propsSport)
                         ? `Search ${propsSport === 'wta' ? 'WTA' : 'ATP'} players...`
                       : propsSport === 'combined'
                         ? TENNIS_PUBLIC_ENABLED
-                          ? 'Search NBA, AFL, NBL, ATP or WTA players...'
-                          : 'Search NBA, AFL or NBL players...'
+                          ? 'Search NBA, AFL, NBL, Soccer, ATP or WTA players...'
+                          : 'Search NBA, AFL, NBL or Soccer players...'
                         : 'Search NBA players...'
                 }
                 className={`w-full px-4 py-2.5 rounded-lg border text-sm ${
@@ -13171,13 +14337,15 @@ export default function NBALandingPage() {
                 <ul className="space-y-1">
                   {findPlayerResults.map((player, idx) => {
                     const tennisTour = propsSportFromTennisTour(player.team);
-                    const findSport: 'nba' | 'afl' | 'nbl' | 'atp' | 'wta' =
+                    const findSport: 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta' =
                       isTennisPropsSport(propsSport) || tennisTour
                         ? tennisTour || (propsSport === 'wta' ? 'wta' : 'atp')
                         : propsSport === 'afl'
                           ? 'afl'
                           : propsSport === 'nbl'
                             ? 'nbl'
+                          : propsSport === 'soccer'
+                            ? 'soccer'
                           : 'nba';
                     const findHref = propsDashboardHref({
                       sport: findSport,
@@ -13203,6 +14371,14 @@ export default function NBALandingPage() {
                             router.push(findHref);
                           } else if (propsSport === 'nbl') {
                             prefetchNblDashboardFromProps({
+                              playerName: player.name,
+                              playerId: player.playerId,
+                              team: player.team,
+                            });
+                            snapshotPropsPageBeforeLeave();
+                            router.push(findHref);
+                          } else if (propsSport === 'soccer') {
+                            prefetchSoccerDashboardFromProps({
                               playerName: player.name,
                               playerId: player.playerId,
                               team: player.team,

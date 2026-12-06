@@ -152,8 +152,15 @@ export async function apiFootballFetch<T>(
       const errors = json.errors;
       if (errors && (Array.isArray(errors) ? errors.length : typeof errors === 'object' && Object.keys(errors as object).length)) {
         const msg = Array.isArray(errors) ? errors.join('; ') : JSON.stringify(errors);
-        // Empty-data / parameter quirks often still 200 with an errors object — treat soft.
-        if (String(msg).toLowerCase().includes('rate')) {
+        const lower = String(msg).toLowerCase();
+        // Daily quota / rate limit still returns HTTP 200 with an errors object.
+        if (
+          lower.includes('rate') ||
+          lower.includes('request limit') ||
+          lower.includes('reached the request') ||
+          lower.includes('upgrade your plan')
+        ) {
+          lastError = new Error(`API-Football rate/quota for ${path}: ${msg}`);
           await new Promise((r) => setTimeout(r, 1500 * attempt));
           continue;
         }
@@ -214,6 +221,92 @@ export async function afLoadInjuries(params: {
 
 export async function afLoadTeamNextFixtures(teamId: number, next = 5): Promise<AfFixture[]> {
   const rows = await apiFootballFetch<AfFixture[]>('/fixtures', { team: teamId, next });
+  return Array.isArray(rows) ? rows : [];
+}
+
+export async function afLoadTeamLastFixtures(teamId: number, last = 20): Promise<AfFixture[]> {
+  const rows = await apiFootballFetch<AfFixture[]>('/fixtures', { team: teamId, last });
+  return Array.isArray(rows) ? rows : [];
+}
+
+export type AfLineupPlayer = {
+  player: {
+    id: number;
+    name: string;
+    number: number | null;
+    pos: string | null;
+    grid: string | null;
+  };
+};
+
+export type AfFixtureLineupTeam = {
+  team: { id: number; name: string; logo: string; colors?: { player?: { primary?: string; number?: string; border?: string } } };
+  formation: string | null;
+  startXI: AfLineupPlayer[];
+  substitutes: AfLineupPlayer[];
+  coach?: { id: number | null; name: string | null; photo: string | null };
+};
+
+/** Finished / published XIs for a fixture (home + away). */
+export async function afLoadFixtureLineups(fixtureId: number): Promise<AfFixtureLineupTeam[]> {
+  const rows = await apiFootballFetch<AfFixtureLineupTeam[]>('/fixtures/lineups', { fixture: fixtureId });
+  return Array.isArray(rows) ? rows : [];
+}
+
+export type AfFixtureEvent = {
+  time: { elapsed: number | null; extra: number | null };
+  team: { id: number; name: string; logo?: string };
+  player: { id: number | null; name: string | null };
+  assist: { id: number | null; name: string | null };
+  type: string;
+  detail: string;
+};
+
+/** Goals, cards, substitutions, etc. for a fixture. */
+export async function afLoadFixtureEvents(fixtureId: number): Promise<AfFixtureEvent[]> {
+  const rows = await apiFootballFetch<AfFixtureEvent[]>('/fixtures/events', { fixture: fixtureId });
+  return Array.isArray(rows) ? rows : [];
+}
+
+export type AfStandingSideStats = {
+  played: number;
+  win: number;
+  draw: number;
+  lose: number;
+  goals: { for: number; against: number };
+};
+
+export type AfStandingRow = {
+  rank: number;
+  team: { id: number; name: string; logo: string };
+  points: number;
+  goalsDiff: number;
+  group?: string;
+  form?: string | null;
+  status?: string | null;
+  description?: string | null;
+  all: AfStandingSideStats;
+  home?: AfStandingSideStats;
+  away?: AfStandingSideStats;
+};
+
+export type AfStandingsLeagueBlock = {
+  league: {
+    id: number;
+    name: string;
+    country: string;
+    logo: string | null;
+    flag: string | null;
+    season: number;
+    standings: AfStandingRow[][] | AfStandingRow[];
+  };
+};
+
+export async function afLoadStandings(leagueId: number, season: number): Promise<AfStandingsLeagueBlock[]> {
+  const rows = await apiFootballFetch<AfStandingsLeagueBlock[]>('/standings', {
+    league: leagueId,
+    season,
+  });
   return Array.isArray(rows) ? rows : [];
 }
 

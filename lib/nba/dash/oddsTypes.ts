@@ -184,8 +184,23 @@ export function nbaBestLinePick(
     return best ? { bookIndex: best.bookIndex, line: best.line } : null;
   }
   if (!alt.length) return null;
-  alt.sort((a, b) => a.dist - b.dist || a.bookIndex - b.bookIndex || a.line - b.line);
-  const best = alt[0];
+  // Prefer lines near ~1.70, then the highest over among that line, then book order.
+  alt.sort((a, b) => {
+    if (a.dist !== b.dist) return a.dist - b.dist;
+    if (a.line !== b.line) return a.line - b.line;
+    const aOver = nbaAmericanToDecimal(nbaExactLineOnBook(books[a.bookIndex], a.line)?.over) ?? 0;
+    const bOver = nbaAmericanToDecimal(nbaExactLineOnBook(books[b.bookIndex], b.line)?.over) ?? 0;
+    if (aOver !== bOver) return bOver - aOver;
+    return a.bookIndex - b.bookIndex;
+  });
+  const bestLine = alt[0]!.line;
+  const sameLine = alt.filter((row) => Math.abs(row.line - bestLine) < 0.01);
+  sameLine.sort((a, b) => {
+    const aOver = nbaAmericanToDecimal(nbaExactLineOnBook(books[a.bookIndex], a.line)?.over) ?? 0;
+    const bOver = nbaAmericanToDecimal(nbaExactLineOnBook(books[b.bookIndex], b.line)?.over) ?? 0;
+    return bOver - aOver || a.bookIndex - b.bookIndex;
+  });
+  const best = sameLine[0] ?? alt[0];
   return best ? { bookIndex: best.bookIndex, line: best.line } : null;
 }
 
@@ -223,6 +238,30 @@ export function nbaExactLineOnBook(
     const n = parseNbaOddsLine(l.line);
     return n != null && Math.abs(n - value) < 0.01;
   });
+}
+
+/**
+ * Among books that post `lineValue`, pick the one with the highest over price
+ * (e.g. 2+ / 1.5 milestones at 1.60 beats 1.50).
+ */
+export function nbaHighestOddsBookIndexForLine(
+  books: NbaBookRow[] | undefined,
+  lineValue: number | null | undefined
+): number | null {
+  if (!books?.length || lineValue == null || !Number.isFinite(lineValue)) return null;
+  let bestIdx: number | null = null;
+  let bestOver = Number.NEGATIVE_INFINITY;
+  books.forEach((book, bookIndex) => {
+    const row = nbaExactLineOnBook(book, lineValue);
+    if (!row || row.over === 'N/A') return;
+    const over = nbaAmericanToDecimal(row.over);
+    if (over == null) return;
+    if (over > bestOver) {
+      bestOver = over;
+      bestIdx = bookIndex;
+    }
+  });
+  return bestIdx;
 }
 
 export function nbaLineMatchingValue(

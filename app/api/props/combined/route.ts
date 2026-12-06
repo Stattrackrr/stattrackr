@@ -11,6 +11,8 @@ import type { CombinedPropsSnapshot } from '@/lib/combinedPropsSnapshotTypes';
 import { getNbaPlayerPropsList } from '@/lib/nba/dash/playerPropsList';
 import { NBA_PUBLIC_ENABLED } from '@/lib/nbaConstants';
 import { getNblPlayerPropsList } from '@/lib/nbl/playerPropsList';
+import { getSoccerPlayerPropsList } from '@/lib/soccer/playerPropsList';
+import { SOCCER_PUBLIC_ENABLED } from '@/lib/nbaConstants';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -58,6 +60,16 @@ function emptyCombinedShell(): CombinedPropsSnapshot {
       games: [],
       props: [],
     },
+    soccer: {
+      ok: false,
+      status: 204,
+      lastUpdated: null,
+      nextUpdate: null,
+      ingestMessage: 'No odds available. Come back later.',
+      noSoccerOdds: true,
+      games: [],
+      props: [],
+    },
   };
 }
 
@@ -83,6 +95,43 @@ async function attachCachedNblList(
       nextUpdate: payload.nextUpdate ?? null,
       ingestMessage: payload.ingestMessage ?? null,
       noNblOdds: Boolean(payload.noNblOdds) && payload.data.length === 0,
+      games: payload.games || [],
+      props: payload.data,
+    },
+  };
+}
+
+/** Cache-only fill when the paint snapshot is missing soccer. */
+async function attachCachedSoccerList(
+  snapshot: CombinedPropsSnapshot
+): Promise<CombinedPropsSnapshot> {
+  if (!SOCCER_PUBLIC_ENABLED) return snapshot;
+  if (sportSliceHasProps(snapshot.soccer)) return snapshot;
+  const payload = await getSoccerPlayerPropsList();
+  if (!payload.data.length) {
+    return {
+      ...snapshot,
+      soccer: {
+        ok: Boolean(payload.success),
+        status: payload.noSoccerOdds ? 204 : 200,
+        lastUpdated: payload.lastUpdated ?? null,
+        nextUpdate: payload.nextUpdate ?? null,
+        ingestMessage: payload.ingestMessage ?? null,
+        noSoccerOdds: true,
+        games: payload.games || [],
+        props: [],
+      },
+    };
+  }
+  return {
+    ...snapshot,
+    soccer: {
+      ok: true,
+      status: 200,
+      lastUpdated: payload.lastUpdated ?? null,
+      nextUpdate: payload.nextUpdate ?? null,
+      ingestMessage: payload.ingestMessage ?? null,
+      noSoccerOdds: Boolean(payload.noSoccerOdds) && payload.data.length === 0,
       games: payload.games || [],
       props: payload.data,
     },
@@ -148,10 +197,12 @@ export async function GET(request: NextRequest) {
     // Only hit sport list caches when the paint snapshot is missing that slice.
     const needTennis = !sportSliceHasProps(painted.tennis);
     const needNbl = !sportSliceHasProps(painted.nbl);
+    const needSoccer = SOCCER_PUBLIC_ENABLED && !sportSliceHasProps(painted.soccer);
     const needNba = NBA_PUBLIC_ENABLED && !sportSliceHasProps(painted.nba);
-    const [withTennis, withNbl, withNba] = await Promise.all([
+    const [withTennis, withNbl, withSoccer, withNba] = await Promise.all([
       needTennis ? attachCachedTennisSlice(painted) : Promise.resolve(painted),
       needNbl ? attachCachedNblList(painted) : Promise.resolve(painted),
+      needSoccer ? attachCachedSoccerList(painted) : Promise.resolve(painted),
       needNba ? attachCachedNbaList(painted) : Promise.resolve(painted),
     ]);
     const merged: CombinedPropsSnapshot = {
@@ -159,6 +210,7 @@ export async function GET(request: NextRequest) {
       nba: withNba.nba,
       tennis: withTennis.tennis,
       nbl: withNbl.nbl,
+      soccer: withSoccer.soccer,
     };
     const hasProps = combinedSnapshotPropCount(merged) > 0;
     return NextResponse.json(

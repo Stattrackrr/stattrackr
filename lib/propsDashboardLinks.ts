@@ -1,6 +1,6 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 
-export type PropsDashboardSport = 'nba' | 'afl' | 'nbl' | 'atp' | 'wta';
+export type PropsDashboardSport = 'nba' | 'afl' | 'nbl' | 'atp' | 'wta' | 'soccer';
 
 function normalizeTennisStat(stat: string): string {
   const value = String(stat || '').trim();
@@ -182,14 +182,73 @@ export function nblDashboardHref(opts: {
   return `/nbl?${q.toString()}`;
 }
 
+/** Map props-page labels (FOULS, SOT, …) to dashboard canonical keys. */
+export function normalizeSoccerPropsStat(stat: string): string {
+  const raw = String(stat || '').trim();
+  if (!raw) return 'goals';
+  const upper = raw.toUpperCase();
+  if (upper === 'SHOTS' || upper === 'TOTAL SHOTS' || upper === 'SH') return 'total_shots';
+  if (upper === 'SOT' || upper === 'SHOTS ON TARGET') return 'shots_on_target';
+  if (upper === 'GOALS' || upper === 'G' || upper === 'GOAL') return 'goals';
+  if (upper === 'AST' || upper === 'ASSISTS' || upper === 'A') return 'assists';
+  if (upper === 'TACKLES' || upper === 'TACKLES WON') return 'tackles_won';
+  if (upper === 'FOULS' || upper === 'FOULS COMMITTED') return 'fouls_committed';
+  if (upper === 'FOULS DRAWN' || upper === 'FOULS SUFFERED' || upper === 'FOULED') {
+    return 'fouls_suffered';
+  }
+  if (upper === 'SAVES' || upper === 'GK SAVES' || upper === 'GOALKEEPER SAVES') {
+    return 'goalkeeper_saves';
+  }
+  if (upper === 'CARDS' || upper === 'YELLOW' || upper === 'YELLOW CARDS') return 'yellow_cards';
+  const lower = raw.toLowerCase().replace(/\s+/g, '_');
+  if (lower === 'shots') return 'total_shots';
+  if (lower === 'fouls') return 'fouls_committed';
+  if (lower === 'saves') return 'goalkeeper_saves';
+  if (lower === 'tackles') return 'tackles_won';
+  return lower;
+}
+
+export function soccerDashboardHref(opts: {
+  playerName: string;
+  playerId?: string | null;
+  team?: string | null;
+  teamId?: string | number | null;
+  teamHref?: string | null;
+  opponent?: string | null;
+  statType?: string | null;
+  line?: number | null;
+  bookmaker?: string | null;
+}): string {
+  const q = new URLSearchParams();
+  q.set('mode', 'player');
+  q.set('name', opts.playerName);
+  if (opts.team) q.set('team', opts.team);
+  if (opts.opponent) q.set('opponent', opts.opponent);
+  const pid = String(opts.playerId || '').trim();
+  if (pid) q.set('pid', pid);
+  const teamId = String(opts.teamId || '').trim();
+  if (/^\d+$/.test(teamId)) q.set('teamId', teamId);
+  const teamHref = String(opts.teamHref || '').trim();
+  if (teamHref) q.set('teamHref', teamHref);
+  else if (/^\d+$/.test(teamId)) q.set('teamHref', `/af/team/${teamId}`);
+  q.set('stat', normalizeSoccerPropsStat(String(opts.statType || 'goals')));
+  if (opts.line != null && Number.isFinite(opts.line)) q.set('line', String(opts.line));
+  const book = String(opts.bookmaker || '').trim();
+  if (book) q.set('bookmaker', book);
+  return `/soccer?${q.toString()}`;
+}
+
 export function propsDashboardHref(opts: {
   sport: PropsDashboardSport;
   playerName: string;
   playerId?: string | null;
   team?: string | null;
+  teamId?: string | number | null;
+  teamHref?: string | null;
   opponent?: string | null;
   opponentIoc?: string | null;
   opponentId?: string | null;
+  opponentRank?: number | null;
   statType?: string | null;
   line?: number | null;
   bookmaker?: string | null;
@@ -197,6 +256,7 @@ export function propsDashboardHref(opts: {
   if (opts.sport === 'atp' || opts.sport === 'wta') return tennisDashboardHref(opts);
   if (opts.sport === 'afl') return aflDashboardHref(opts);
   if (opts.sport === 'nbl') return nblDashboardHref(opts);
+  if (opts.sport === 'soccer') return soccerDashboardHref(opts);
   return nbaDashboardHref(opts);
 }
 

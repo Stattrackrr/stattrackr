@@ -2,29 +2,89 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SoccerDvpApiResponse } from '@/app/api/soccer/dvp/route';
-import type { SoccerDvpRoleId } from '@/lib/soccerDvp';
+import type { SoccerDvpMetricRow, SoccerDvpRoleId, SoccerDvpTimeframe } from '@/lib/soccerDvp';
 
 type SoccerDvpPanelProps = {
   isDark: boolean;
   nextCompetitionName: string | null;
   nextCompetitionCountry: string | null;
+  leagueId?: number | null;
   opponentName: string | null;
   opponentHref: string | null;
-  statKey?: string | null;
+  opponentLogoUrl?: string | null;
   playerPosition?: string | null;
+  /** Soft-paint last DVP for this player across refresh (before opponent/league resolve). */
+  playerId?: string | null;
   emptyTextClass: string;
   showSkeleton?: boolean;
   hideTitle?: boolean;
 };
 
-const SOCCER_DVP_SESSION_PREFIX = 'soccer-dvp:v2:';
+type DvpBundle = {
+  at: number;
+  playerId: string | null;
+  leagueId: number | null;
+  opponentName: string;
+  cacheKeyBase: string;
+  season: SoccerDvpApiResponse;
+  last10: SoccerDvpApiResponse;
+  last5: SoccerDvpApiResponse;
+};
+
+type StrengthLabel = 'SOFT' | 'NEUTRAL' | 'SOLID';
+
+type MergedStatRow = {
+  statKey: string;
+  statLabel: string;
+  perGame: number | null;
+  leagueAverage: number | null;
+  seasonRank: number | null;
+  last10Rank: number | null;
+  last5Rank: number | null;
+  rankedSize: number;
+  strength: StrengthLabel | null;
+};
+
+const SOCCER_DVP_SESSION_PREFIX = 'soccer-dvp:v6:';
+const SOCCER_DVP_PLAYER_PREFIX = 'soccer-dvp-player:v6:';
+const DVP_BUNDLE_TTL_MS = 6 * 60 * 60 * 1000;
+const dvpInflight = new Map<string, Promise<SoccerDvpApiResponse>>();
 const FALLBACK_ROLES: Array<{ id: SoccerDvpRoleId; label: string }> = [
-  { id: 'fullback', label: 'Fullback' },
-  { id: 'cb', label: 'CB' },
-  { id: 'midfield', label: 'Midfield' },
-  { id: 'winger', label: 'Winger' },
-  { id: 'striker', label: 'Striker' },
+  { id: 'fullback', label: 'Fullbacks' },
+  { id: 'cb', label: 'Centre Backs' },
+  { id: 'midfield', label: 'Midfielders' },
+  { id: 'winger', label: 'Wingers' },
+  { id: 'striker', label: 'Strikers' },
+  { id: 'goalkeeper', label: 'Goalkeepers' },
 ];
+
+const ROLE_PLURAL: Record<SoccerDvpRoleId, string> = {
+  fullback: 'fullbacks',
+  cb: 'centre backs',
+  midfield: 'midfielders',
+  winger: 'wingers',
+  striker: 'strikers',
+  goalkeeper: 'goalkeepers',
+};
+
+/** Outfield Defence VS Position metrics (+ tackles). */
+const OUTFIELD_STAT_ORDER = [
+  'total_shots',
+  'shots_on_target',
+  'goals',
+  'goals_assists',
+  'fouls_suffered',
+  'dribbles_attempted',
+  'passes_total',
+  'tackles_won',
+] as const;
+
+/** GK-only board: what opposing keepers post vs each club. */
+const GK_STAT_ORDER = ['goalkeeper_saves', 'passes_total', 'goals_conceded'] as const;
+
+function statOrderForRole(role: SoccerDvpRoleId): readonly string[] {
+  return role === 'goalkeeper' ? GK_STAT_ORDER : OUTFIELD_STAT_ORDER;
+}
 
 function getDvpSessionKey(key: string): string {
   return `${SOCCER_DVP_SESSION_PREFIX}${key}`;
@@ -35,8 +95,10 @@ function readCachedDvp(key: string): SoccerDvpApiResponse | null {
   try {
     const raw = window.sessionStorage.getItem(getDvpSessionKey(key));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { data?: SoccerDvpApiResponse } | null;
-    return parsed?.data ?? null;
+    const parsed = JSON.parse(raw) as { data?: SoccerDvpApiResponse; cachedAt?: number } | null;
+    if (!parsed?.data) return null;
+    if (parsed.cachedAt != null && Date.now() - Number(parsed.cachedAt) > DVP_BUNDLE_TTL_MS) return null;
+    return parsed.data;
   } catch {
     return null;
   }
@@ -45,250 +107,466 @@ function readCachedDvp(key: string): SoccerDvpApiResponse | null {
 function writeCachedDvp(key: string, data: SoccerDvpApiResponse): void {
   if (typeof window === 'undefined' || !key) return;
   try {
-    window.sessionStorage.setItem(getDvpSessionKey(key), JSON.stringify({ data, cachedAt: Date.now() }));
+    window.sessionStorage.setItem(
+      getDvpSessionKey(key),
+      JSON.stringify({ data, cachedAt: Date.now() })
+    );
   } catch {
     /* ignore */
   }
 }
 
+function playerBundleKey(playerId: string | null | undefined): string | null {
+  const id = String(playerId || '').trim();
+  return id ? `${SOCCER_DVP_PLAYER_PREFIX}${id}` : null;
+}
+
+function readPlayerDvpBundle(playerId: string | null | undefined): DvpBundle | null {
+  if (typeof window === 'undefined') return null;
+  const key = playerBundleKey(playerId);
+  if (!key) return null;
+  try {
+    const raw = window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as DvpBundle;
+    if (!parsed?.season || parsed.at == null) return null;
+    if (Date.now() - Number(parsed.at) > DVP_BUNDLE_TTL_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writePlayerDvpBundle(playerId: string | null | undefined, bundle: DvpBundle): void {
+  if (typeof window === 'undefined') return;
+  const key = playerBundleKey(playerId);
+  if (!key) return;
+  try {
+    const payload = JSON.stringify(bundle);
+    window.localStorage.setItem(key, payload);
+    window.sessionStorage.setItem(key, payload);
+  } catch {
+    try {
+      window.sessionStorage.setItem(key, JSON.stringify(bundle));
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 function formatNumber(value: number | null): string {
-  if (value == null || !Number.isFinite(value)) return '';
-  if (Number.isInteger(value)) return value.toFixed(0);
+  if (value == null || !Number.isFinite(value)) return '—';
+  if (Number.isInteger(value)) return String(value);
   return value >= 10 ? value.toFixed(1) : value.toFixed(2);
+}
+
+function teamAbbrev(name: string | null | undefined): string {
+  const text = String(name || '').trim();
+  if (!text) return '—';
+  const parts = text.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    const initials = parts
+      .filter((p) => !/^(fc|cf|sc|afc|united|city|town)$/i.test(p))
+      .slice(0, 3)
+      .map((p) => p[0])
+      .join('')
+      .toUpperCase();
+    if (initials.length >= 2) return initials.slice(0, 3);
+  }
+  return text.slice(0, 3).toUpperCase();
 }
 
 function roleFromPosition(value: string | null | undefined): SoccerDvpRoleId | null {
   const code = String(value || '').trim().toUpperCase();
   if (!code) return null;
-  if (code === 'LW' || code === 'RW' || code === 'W') return 'winger';
-  if (code === 'ST' || code === 'FWD' || code === 'FW') return 'striker';
-  if (code === 'CAM' || code === 'AM' || code === 'CDM' || code === 'DM' || code === 'CM' || code === 'MID' || code === 'M') return 'midfield';
-  if (code === 'LB' || code === 'LWB' || code === 'RB' || code === 'RWB' || code === 'FB' || code === 'WB') return 'fullback';
-  if (code === 'CB' || code === 'DEF' || code === 'D') return 'cb';
+  if (code === 'G' || code === 'GK' || code.includes('GOAL')) return 'goalkeeper';
+  if (code === 'LW' || code === 'RW' || code === 'W' || code.includes('WING')) return 'winger';
+  if (code === 'ST' || code === 'FWD' || code === 'FW' || code === 'CF' || code.includes('ATTACK') || code.includes('FORWARD') || code.includes('STRIKER'))
+    return 'striker';
+  if (
+    code === 'CAM' ||
+    code === 'AM' ||
+    code === 'CDM' ||
+    code === 'DM' ||
+    code === 'CM' ||
+    code === 'LM' ||
+    code === 'RM' ||
+    code === 'MID' ||
+    code === 'M' ||
+    code.includes('MID')
+  )
+    return 'midfield';
+  if (code === 'LB' || code === 'LWB' || code === 'RB' || code === 'RWB' || code === 'FB' || code === 'WB' || code.includes('BACK'))
+    return 'fullback';
+  if (code === 'CB' || code === 'DEF' || code === 'D' || code.includes('DEFEN')) return 'cb';
   return null;
 }
 
-function getRankColor(rank: number | null, isDark: boolean): string {
-  if (!rank || rank <= 0) return isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600';
-  if (rank <= 3) return 'bg-red-800 text-red-50 dark:bg-red-900 dark:text-red-100';
-  if (rank <= 8) return 'bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100';
-  if (rank <= 12) return 'bg-orange-200 text-orange-900 dark:bg-orange-900 dark:text-orange-200';
-  if (rank <= 17) return 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100';
-  return 'bg-green-800 text-green-50 dark:bg-green-900 dark:text-green-100';
+function strengthFromRank(rank: number | null, rankedSize: number): StrengthLabel | null {
+  if (rank == null || rank <= 0 || rankedSize <= 0) return null;
+  const pct = rank / rankedSize;
+  // Higher rank # = more allowed = easier (SOFT); low rank # = stingy (SOLID)
+  if (pct >= 0.65) return 'SOFT';
+  if (pct >= 0.35) return 'NEUTRAL';
+  return 'SOLID';
 }
 
-function getRankBorderColor(rank: number | null, isDark: boolean): string {
-  if (!rank || rank <= 0) return isDark ? 'border-slate-700' : 'border-slate-300';
-  if (rank <= 3) return isDark ? 'border-red-900' : 'border-red-800';
-  if (rank <= 8) return isDark ? 'border-red-800' : 'border-red-600';
-  if (rank <= 12) return isDark ? 'border-orange-900' : 'border-orange-700';
-  if (rank <= 17) return isDark ? 'border-green-800' : 'border-green-600';
-  return isDark ? 'border-green-900' : 'border-green-800';
+function formatOrdinal(rank: number | null): string {
+  if (rank == null || rank <= 0) return '—';
+  const mod100 = rank % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${rank}th`;
+  switch (rank % 10) {
+    case 1:
+      return `${rank}st`;
+    case 2:
+      return `${rank}nd`;
+    case 3:
+      return `${rank}rd`;
+    default:
+      return `${rank}th`;
+  }
 }
 
-function SoccerDvpTimeframeToggle({
-  isDark,
-  timeframe,
-  onChange,
-}: {
-  isDark: boolean;
-  timeframe: 'season' | 'last5';
-  onChange: (value: 'season' | 'last5') => void;
-}) {
-  return (
-    <div className="flex rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
-      {(['season', 'last5'] as const).map((value) => (
-        <button
-          key={value}
-          type="button"
-          onClick={() => onChange(value)}
-          className={`px-2.5 py-1 text-xs font-medium transition-colors ${
-            timeframe === value
-              ? 'bg-purple-600 text-white'
-              : isDark
-                ? 'bg-[#0a1929] text-gray-400 hover:text-gray-200'
-                : 'bg-gray-100 text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          {value === 'season' ? 'Season' : 'Last 5'}
-        </button>
-      ))}
-    </div>
-  );
+function rankTone(rank: number | null, rankedSize: number, isDark: boolean): string {
+  if (rank == null || rank <= 0 || rankedSize <= 0) return isDark ? 'text-slate-500' : 'text-slate-400';
+  const pct = rank / rankedSize;
+  if (pct >= 0.65) return isDark ? 'text-emerald-300' : 'text-emerald-700';
+  if (pct >= 0.35) return isDark ? 'text-amber-300' : 'text-amber-700';
+  return isDark ? 'text-red-300' : 'text-red-700';
+}
+
+function strengthTone(strength: StrengthLabel | null, isDark: boolean): string {
+  if (strength === 'SOFT') return isDark ? 'text-emerald-300' : 'text-emerald-700';
+  if (strength === 'SOLID') return isDark ? 'text-red-300' : 'text-red-700';
+  if (strength === 'NEUTRAL') return isDark ? 'text-amber-300' : 'text-amber-700';
+  return isDark ? 'text-slate-500' : 'text-slate-400';
+}
+
+function barFill(perGame: number | null, leagueAverage: number | null, rankedSize: number, rank: number | null): number {
+  if (perGame == null || !Number.isFinite(perGame)) return 0.08;
+  if (leagueAverage != null && Number.isFinite(leagueAverage) && leagueAverage > 0) {
+    return Math.max(0.08, Math.min(1, perGame / (leagueAverage * 1.6)));
+  }
+  if (rank != null && rankedSize > 0) {
+    // Higher rank # (easier) → longer bar
+    return Math.max(0.08, Math.min(1, rank / Math.max(1, rankedSize)));
+  }
+  return 0.35;
+}
+
+function rowsByStat(rows: SoccerDvpMetricRow[] | undefined): Map<string, SoccerDvpMetricRow> {
+  const map = new Map<string, SoccerDvpMetricRow>();
+  for (const row of rows || []) map.set(row.statKey, row);
+  return map;
+}
+
+function mergeTimeframeRows(
+  seasonRows: SoccerDvpMetricRow[] | undefined,
+  last10Rows: SoccerDvpMetricRow[] | undefined,
+  last5Rows: SoccerDvpMetricRow[] | undefined,
+  role: SoccerDvpRoleId
+): MergedStatRow[] {
+  const season = rowsByStat(seasonRows);
+  const last10 = rowsByStat(last10Rows);
+  const last5 = rowsByStat(last5Rows);
+
+  return statOrderForRole(role).map((statKey) => {
+    const s = season.get(statKey);
+    const l10 = last10.get(statKey);
+    const l5 = last5.get(statKey);
+    const rankedSize = s?.rankedSize || l10?.rankedSize || l5?.rankedSize || 0;
+    const seasonRank = s?.rank ?? null;
+    return {
+      statKey,
+      statLabel: s?.statLabel || l10?.statLabel || l5?.statLabel || statKey,
+      perGame: s?.perGame ?? null,
+      leagueAverage: s?.leagueAverage ?? null,
+      seasonRank,
+      last10Rank: l10?.rank ?? null,
+      last5Rank: l5?.rank ?? null,
+      rankedSize,
+      strength: strengthFromRank(seasonRank, rankedSize),
+    };
+  });
+}
+
+/** Shared in-flight dedupe — rapid refresh must not abort/restart cold DVP builds. */
+async function fetchDvp(params: URLSearchParams): Promise<SoccerDvpApiResponse> {
+  const url = `/api/soccer/dvp?${params.toString()}`;
+  const existing = dvpInflight.get(url);
+  if (existing) return existing;
+
+  const pending = fetch(url, { cache: 'default' })
+    .then(async (res) => {
+      const json = (await res.json().catch(() => null)) as
+        | SoccerDvpApiResponse
+        | { error?: string }
+        | null;
+      if (!res.ok) {
+        const msg = json && 'error' in json ? String(json.error) : 'Request failed';
+        throw new Error(msg);
+      }
+      return json as SoccerDvpApiResponse;
+    })
+    .finally(() => {
+      dvpInflight.delete(url);
+    });
+
+  dvpInflight.set(url, pending);
+  return pending;
 }
 
 export function SoccerDvpPanel({
   isDark,
   nextCompetitionName,
   nextCompetitionCountry,
+  leagueId = null,
   opponentName,
   opponentHref,
-  playerPosition,
+  opponentLogoUrl = null,
+  playerPosition = null,
+  playerId = null,
   emptyTextClass,
   showSkeleton = false,
   hideTitle = false,
 }: SoccerDvpPanelProps) {
-  const [data, setData] = useState<SoccerDvpApiResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [timeframe, setTimeframe] = useState<'season' | 'last5'>('season');
-  const [selectedRole, setSelectedRole] = useState<SoccerDvpRoleId>('fullback');
-  const [selectedOpponent, setSelectedOpponent] = useState<string>('');
+  const bootBundle = useMemo(() => readPlayerDvpBundle(playerId), [playerId]);
+  const [selectedRole, setSelectedRole] = useState<SoccerDvpRoleId>('striker');
+  const [selectedOpponent, setSelectedOpponent] = useState(
+    () => opponentName || bootBundle?.opponentName || ''
+  );
   const [posOpen, setPosOpen] = useState(false);
   const [oppOpen, setOppOpen] = useState(false);
-  const latestDataRef = useRef<SoccerDvpApiResponse | null>(null);
+  const [loading, setLoading] = useState(() => !bootBundle?.season);
+  const [error, setError] = useState<string | null>(null);
+  const [seasonData, setSeasonData] = useState<SoccerDvpApiResponse | null>(
+    () => bootBundle?.season ?? null
+  );
+  const [last10Data, setLast10Data] = useState<SoccerDvpApiResponse | null>(
+    () => bootBundle?.last10 ?? null
+  );
+  const [last5Data, setLast5Data] = useState<SoccerDvpApiResponse | null>(
+    () => bootBundle?.last5 ?? null
+  );
   const userChangedRoleRef = useRef(false);
   const userChangedOpponentRef = useRef(false);
+  const softPaintedRef = useRef(Boolean(bootBundle?.season));
+
+  // When playerId changes, re-soft-paint that player's last DVP bundle.
+  useEffect(() => {
+    const bundle = readPlayerDvpBundle(playerId);
+    if (!bundle?.season) return;
+    softPaintedRef.current = true;
+    setSeasonData(bundle.season);
+    setLast10Data(bundle.last10);
+    setLast5Data(bundle.last5);
+    setLoading(false);
+    setError(null);
+    if (!userChangedOpponentRef.current && bundle.opponentName) {
+      setSelectedOpponent(bundle.opponentName);
+    }
+  }, [playerId]);
 
   useEffect(() => {
-    latestDataRef.current = data;
-  }, [data]);
+    if (userChangedOpponentRef.current) return;
+    if (opponentName) setSelectedOpponent(opponentName);
+  }, [opponentName]);
 
   useEffect(() => {
     if (userChangedRoleRef.current) return;
-    const role = roleFromPosition(playerPosition);
-    if (role) setSelectedRole(role);
+    const mapped = roleFromPosition(playerPosition);
+    if (mapped) setSelectedRole(mapped);
   }, [playerPosition]);
 
-  useEffect(() => {
-    userChangedOpponentRef.current = false;
-    setSelectedOpponent('');
-  }, [opponentName, opponentHref]);
-
-  const canFetch = Boolean(nextCompetitionName && ((selectedOpponent || opponentName)?.trim() || opponentHref));
+  const canFetch = Boolean(
+    (nextCompetitionName || (leagueId != null && leagueId > 0)) &&
+      ((selectedOpponent || opponentName)?.trim() || opponentHref)
+  );
   const requestedOpponentName = selectedOpponent || opponentName || '';
-  const cacheKey = [
-    String(nextCompetitionName || '').trim(),
-    String(nextCompetitionCountry || '').trim(),
-    String(requestedOpponentName || '').trim(),
-    String(opponentHref || '').trim(),
-    timeframe,
-  ].join('|');
+
+  const cacheKeyBase = useMemo(
+    () =>
+      [
+        String(leagueId ?? ''),
+        String(nextCompetitionName || '').trim().toLowerCase(),
+        String(nextCompetitionCountry || '').trim().toLowerCase(),
+        String(requestedOpponentName || '').trim().toLowerCase(),
+        String(opponentHref || '').trim().toLowerCase(),
+      ].join('|'),
+    [leagueId, nextCompetitionCountry, nextCompetitionName, opponentHref, requestedOpponentName]
+  );
 
   useEffect(() => {
-    if (!canFetch || !nextCompetitionName) {
+    if (!canFetch || !(nextCompetitionName || (leagueId != null && leagueId > 0))) {
       setError(null);
-      setLoading(false);
+      // Keep soft-painted rows while opponent/league catch up after refresh.
+      if (!softPaintedRef.current) setLoading(false);
       return;
     }
 
-    const params = new URLSearchParams();
-    params.set('competitionName', nextCompetitionName);
-    params.set('timeframe', timeframe);
-    if (nextCompetitionCountry?.trim()) params.set('competitionCountry', nextCompetitionCountry.trim());
-    if (requestedOpponentName.trim()) params.set('opponentName', requestedOpponentName.trim());
-    if (opponentHref?.trim()) params.set('opponentHref', opponentHref.trim().startsWith('/') ? opponentHref.trim() : `/${opponentHref.trim()}`);
-
     let cancelled = false;
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
-    const cachedData = readCachedDvp(cacheKey);
-    setData(cachedData ?? null);
-    setLoading(!cachedData);
+
+    const buildParams = (timeframe: SoccerDvpTimeframe) => {
+      const params = new URLSearchParams();
+      if (nextCompetitionName?.trim()) params.set('competitionName', nextCompetitionName.trim());
+      params.set('timeframe', timeframe);
+      if (leagueId != null && leagueId > 0) params.set('leagueId', String(leagueId));
+      if (nextCompetitionCountry?.trim()) params.set('competitionCountry', nextCompetitionCountry.trim());
+      if (requestedOpponentName.trim()) params.set('opponentName', requestedOpponentName.trim());
+      if (opponentHref?.trim()) {
+        params.set(
+          'opponentHref',
+          opponentHref.trim().startsWith('/') ? opponentHref.trim() : `/${opponentHref.trim()}`
+        );
+      }
+      return params;
+    };
+
+    const seasonCached = readCachedDvp(`${cacheKeyBase}|season`);
+    const last10Cached = readCachedDvp(`${cacheKeyBase}|last10`);
+    const last5Cached = readCachedDvp(`${cacheKeyBase}|last5`);
+    const hasExactCache = Boolean(seasonCached && last10Cached && last5Cached);
+    if (seasonCached) setSeasonData(seasonCached);
+    if (last10Cached) setLast10Data(last10Cached);
+    if (last5Cached) setLast5Data(last5Cached);
+    const hasSoft = hasExactCache || softPaintedRef.current;
+    setLoading(!hasSoft);
     setError(null);
 
-    void fetch(`/api/soccer/dvp?${params.toString()}`, { cache: 'no-store', signal: controller.signal })
-      .then(async (res) => {
-        const json = (await res.json().catch(() => null)) as SoccerDvpApiResponse | { error?: string } | null;
-        if (!res.ok) {
-          const msg = json && 'error' in json ? String(json.error) : 'Request failed';
-          throw new Error(msg);
-        }
-        return json as SoccerDvpApiResponse;
-      })
-      .then((json) => {
-        if (!cancelled) {
-          setData(json);
-          writeCachedDvp(cacheKey, json);
-          setError(null);
-        }
+    void Promise.all([
+      fetchDvp(buildParams('season')),
+      fetchDvp(buildParams('last10')),
+      fetchDvp(buildParams('last5')),
+    ])
+      .then(([season, last10, last5]) => {
+        // Always write cache even if this instance unmounted (rapid refresh).
+        writeCachedDvp(`${cacheKeyBase}|season`, season);
+        writeCachedDvp(`${cacheKeyBase}|last10`, last10);
+        writeCachedDvp(`${cacheKeyBase}|last5`, last5);
+        writePlayerDvpBundle(playerId, {
+          at: Date.now(),
+          playerId: playerId ? String(playerId) : null,
+          leagueId: leagueId ?? null,
+          opponentName: requestedOpponentName,
+          cacheKeyBase,
+          season,
+          last10,
+          last5,
+        });
+        if (cancelled) return;
+        setSeasonData(season);
+        setLast10Data(last10);
+        setLast5Data(last5);
+        softPaintedRef.current = true;
+        setError(null);
       })
       .catch((err) => {
-        if (!cancelled && !cachedData) {
-          const isAbort = err instanceof Error && err.name === 'AbortError';
-          setError(isAbort ? 'Soccer DVP is still loading cached player data. Try again in a few seconds.' : err instanceof Error ? err.message : 'Failed to load');
-          setData(null);
-        }
+        if (cancelled || hasSoft) return;
+        setError(err instanceof Error ? err.message : 'Failed to load');
+        setSeasonData(null);
+        setLast10Data(null);
+        setLast5Data(null);
       })
       .finally(() => {
-        window.clearTimeout(timeoutId);
         if (!cancelled) setLoading(false);
       });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timeoutId);
-      controller.abort();
     };
-  }, [cacheKey, canFetch, nextCompetitionCountry, nextCompetitionName, opponentHref, requestedOpponentName, timeframe]);
+  }, [
+    cacheKeyBase,
+    canFetch,
+    leagueId,
+    nextCompetitionCountry,
+    nextCompetitionName,
+    opponentHref,
+    playerId,
+    requestedOpponentName,
+  ]);
 
-  const roleOptions = data?.roles?.length ? data.roles : FALLBACK_ROLES;
-  const selectedRoleLabel = roleOptions.find((role) => role.id === selectedRole)?.label ?? 'Wingers';
-  const opponentOptions = useMemo(() => data?.opponents ?? [], [data?.opponents]);
-  const displayOpponent = data?.opponent?.name || requestedOpponentName || 'Opponent';
-  const metricRows = data?.opponent?.rowsByRole?.[selectedRole] ?? [];
-  const visibleRows = metricRows.filter((row) => row.perGame != null || row.rank != null);
+  const roleOptions = seasonData?.roles?.length
+    ? seasonData.roles.map((role) => ({
+        id: role.id,
+        label: FALLBACK_ROLES.find((r) => r.id === role.id)?.label ?? role.label,
+      }))
+    : FALLBACK_ROLES;
+  const selectedRoleLabel = roleOptions.find((role) => role.id === selectedRole)?.label ?? 'Strikers';
+  const opponentOptions = useMemo(() => seasonData?.opponents ?? [], [seasonData?.opponents]);
+  const displayOpponent = seasonData?.opponent?.name || requestedOpponentName || 'Opponent';
+  const displayAbbrev = teamAbbrev(displayOpponent);
+  const competitionShort =
+    String(seasonData?.competitionLabel || nextCompetitionName || '')
+      .split('·')
+      .pop()
+      ?.trim() || 'League';
+
+  const mergedRows = useMemo(
+    () =>
+      mergeTimeframeRows(
+        seasonData?.opponent?.rowsByRole?.[selectedRole],
+        last10Data?.opponent?.rowsByRole?.[selectedRole],
+        last5Data?.opponent?.rowsByRole?.[selectedRole],
+        selectedRole
+      ),
+    [last10Data?.opponent?.rowsByRole, last5Data?.opponent?.rowsByRole, seasonData?.opponent?.rowsByRole, selectedRole]
+  );
+
+  const shell =
+    'w-full min-w-0 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#0a1929]';
 
   const header = !hideTitle ? (
     <div className="mb-2 flex flex-shrink-0 items-center justify-between gap-2 px-1 sm:px-0">
-      <h3 className="text-base sm:text-base md:text-lg font-semibold text-gray-900 dark:text-white">Defense vs Position</h3>
-      <SoccerDvpTimeframeToggle isDark={isDark} timeframe={timeframe} onChange={setTimeframe} />
+      <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Defense VS Position</h3>
+      <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{competitionShort}</span>
     </div>
   ) : null;
 
-  if ((showSkeleton || loading) && !data) {
+  if ((showSkeleton || loading) && !seasonData) {
     return (
       <div className="w-full min-w-0 h-full flex flex-col">
         {header}
-        <div className={`rounded-lg border ${isDark ? 'border-gray-700 bg-[#0a1929]' : 'border-gray-200 bg-white'} w-full min-w-0 flex-1 min-h-0`}>
-          <div className="px-3 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-2">
-            {Array.from({ length: 2 }).map((_, idx) => (
-              <div key={idx} className={`rounded-lg border ${isDark ? 'border-gray-600' : 'border-gray-300'} p-2`}>
-                <div className={`h-3 w-20 rounded animate-pulse mb-2 ${isDark ? 'bg-gray-700' : 'bg-gray-200'}`} />
-                <div className={`h-9 w-full rounded-md animate-pulse ${isDark ? 'bg-gray-700' : 'bg-gray-200'}`} />
-              </div>
-            ))}
+        <div className={`${shell} p-3 animate-pulse`}>
+          <div className="flex gap-2 mb-3">
+            <div className={`h-9 w-28 rounded-md ${isDark ? 'bg-gray-700' : 'bg-gray-200'}`} />
+            <div className={`h-9 w-24 rounded-md ${isDark ? 'bg-gray-700' : 'bg-gray-200'}`} />
           </div>
-          <div className="overflow-y-scroll overscroll-contain custom-scrollbar max-h-64 pr-1 pb-2">
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <div key={idx} className={`mx-3 my-2 rounded-lg border-2 ${isDark ? 'border-slate-700' : 'border-slate-300'} px-3 py-2.5`}>
-                <div className={`h-4 w-40 rounded animate-pulse ${isDark ? 'bg-gray-700' : 'bg-gray-200'}`} />
-              </div>
-            ))}
-          </div>
+          {Array.from({ length: selectedRole === 'goalkeeper' ? 3 : 8 }).map((_, idx) => (
+            <div key={idx} className={`h-10 mb-2 rounded ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`} />
+          ))}
         </div>
       </div>
     );
   }
 
-  if (!canFetch && !data) {
+  if (!canFetch && !seasonData) {
     return (
       <div className="w-full min-w-0 h-full flex flex-col">
         {header}
-        <div className={`rounded-lg border ${isDark ? 'border-gray-700 bg-[#0a1929]' : 'border-gray-200 bg-white'} w-full min-w-0 flex-1 min-h-0 flex items-center px-3 py-3`}>
-          <p className={`text-sm ${emptyTextClass}`}>No data available come back later</p>
+        <div className={`${shell} flex items-center px-3 py-6`}>
+          <p className={`text-sm ${emptyTextClass}`}>Select a player with an upcoming opponent to load defense data</p>
         </div>
       </div>
     );
   }
 
-  if (error && !data) {
+  if (error && !seasonData) {
     return (
       <div className="w-full min-w-0 h-full flex flex-col">
         {header}
-        <div className={`rounded-lg border ${isDark ? 'border-gray-700 bg-[#0a1929]' : 'border-gray-200 bg-white'} w-full min-w-0 flex-1 min-h-0 flex items-center px-3 py-3`}>
+        <div className={`${shell} flex items-center px-3 py-6`}>
           <div className="text-sm text-red-600 dark:text-red-400">{error}</div>
         </div>
       </div>
     );
   }
 
-  if (!data || data.mode !== 'league' || !data.opponent) {
+  if (!seasonData || seasonData.mode !== 'league' || !seasonData.opponent) {
     return (
       <div className="w-full min-w-0 h-full flex flex-col">
         {header}
-        <div className={`rounded-lg border ${isDark ? 'border-gray-700 bg-[#0a1929]' : 'border-gray-200 bg-white'} w-full min-w-0 flex-1 min-h-0 flex items-center px-3 py-3`}>
-          <div className={`text-sm ${emptyTextClass}`}>{data?.note || 'No data available come back later'}</div>
+        <div className={`${shell} flex items-center px-3 py-6`}>
+          <div className={`text-sm ${emptyTextClass}`}>{seasonData?.note || 'No defense data available yet'}</div>
         </div>
       </div>
     );
@@ -297,21 +575,31 @@ export function SoccerDvpPanel({
   return (
     <div className="w-full min-w-0 h-full flex flex-col">
       {header}
-      <div className={`rounded-lg border ${isDark ? 'border-gray-700 bg-[#0a1929]' : 'border-gray-200 bg-white'} w-full min-w-0 flex-1 min-h-0`}>
-        <div className="px-3 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-2">
-          <div className={`rounded-lg border ${isDark ? 'border-gray-600' : 'border-gray-300'} p-2 relative`}>
-            <div className={`text-[11px] font-semibold mb-2 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Position</div>
+      <div className={`${shell} overflow-hidden`}>
+        <div className="px-3 pt-3 pb-2 flex flex-wrap items-center gap-2">
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setPosOpen((open) => !open)}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md border text-sm font-bold bg-purple-600 border-purple-600 text-white"
+              onClick={() => {
+                setPosOpen((open) => !open);
+                setOppOpen(false);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm font-semibold ${
+                isDark ? 'border-gray-600 bg-[#0d2137] text-white' : 'border-gray-300 bg-white text-gray-900'
+              }`}
             >
               <span>{selectedRoleLabel}</span>
-              <svg className="w-4 h-4 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+              <svg className="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+              </svg>
             </button>
             {posOpen ? (
               <>
-                <div className={`absolute z-20 mt-1 left-2 right-2 rounded-md border shadow-lg overflow-hidden ${isDark ? 'bg-[#0a1929] border-gray-600' : 'bg-white border-gray-300'}`}>
+                <div
+                  className={`absolute z-20 mt-1 min-w-full rounded-md border shadow-lg overflow-hidden ${
+                    isDark ? 'bg-[#0a1929] border-gray-600' : 'bg-white border-gray-300'
+                  }`}
+                >
                   {roleOptions.map((role) => (
                     <button
                       key={role.id}
@@ -321,7 +609,13 @@ export function SoccerDvpPanel({
                         setSelectedRole(role.id);
                         setPosOpen(false);
                       }}
-                      className={`w-full px-3 py-2 text-sm font-bold text-left ${selectedRole === role.id ? 'bg-purple-600 text-white' : isDark ? 'hover:bg-gray-600 text-white' : 'hover:bg-gray-100 text-gray-900'}`}
+                      className={`w-full px-3 py-2 text-sm font-semibold text-left whitespace-nowrap ${
+                        selectedRole === role.id
+                          ? 'bg-purple-600 text-white'
+                          : isDark
+                            ? 'hover:bg-gray-700 text-white'
+                            : 'hover:bg-gray-100 text-gray-900'
+                      }`}
                     >
                       {role.label}
                     </button>
@@ -332,20 +626,34 @@ export function SoccerDvpPanel({
             ) : null}
           </div>
 
-          <div className={`rounded-lg border ${isDark ? 'border-gray-600' : 'border-gray-300'} p-2 relative`}>
-            <div className={`text-[11px] font-semibold mb-2 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>Opponent Team</div>
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setOppOpen((open) => !open)}
-              className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md border text-sm ${isDark ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+              onClick={() => {
+                setOppOpen((open) => !open);
+                setPosOpen(false);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm font-semibold ${
+                isDark ? 'border-gray-600 bg-[#0d2137] text-white' : 'border-gray-300 bg-white text-gray-900'
+              }`}
             >
-              <span className="font-semibold truncate">{displayOpponent}</span>
-              <svg className="w-4 h-4 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+              {opponentLogoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={opponentLogoUrl} alt="" className="w-4 h-4 object-contain" />
+              ) : null}
+              <span>{displayAbbrev}</span>
+              <svg className="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+              </svg>
             </button>
             {oppOpen ? (
               <>
-                <div className={`absolute z-20 mt-1 left-2 right-2 rounded-md border shadow-lg overflow-hidden ${isDark ? 'bg-slate-800 border-gray-600' : 'bg-white border-gray-300'}`}>
-                  <div className="max-h-56 overflow-y-auto custom-scrollbar overscroll-contain" onWheel={(e) => e.stopPropagation()}>
+                <div
+                  className={`absolute z-20 mt-1 min-w-[12rem] rounded-md border shadow-lg overflow-hidden ${
+                    isDark ? 'bg-slate-800 border-gray-600' : 'bg-white border-gray-300'
+                  }`}
+                >
+                  <div className="max-h-56 overflow-y-auto custom-scrollbar" onWheel={(e) => e.stopPropagation()}>
                     {opponentOptions.map((name) => (
                       <button
                         key={name}
@@ -355,7 +663,9 @@ export function SoccerDvpPanel({
                           setSelectedOpponent(name);
                           setOppOpen(false);
                         }}
-                        className={`w-full px-2 py-2 text-sm font-medium text-left ${isDark ? 'hover:bg-gray-600 text-white' : 'hover:bg-gray-100 text-gray-900'}`}
+                        className={`w-full px-3 py-2 text-sm font-medium text-left ${
+                          isDark ? 'hover:bg-gray-700 text-white' : 'hover:bg-gray-100 text-gray-900'
+                        }`}
                       >
                         {name}
                       </button>
@@ -368,35 +678,74 @@ export function SoccerDvpPanel({
           </div>
         </div>
 
-        {visibleRows.length === 0 ? (
-          <div className={`px-3 py-3 text-sm ${emptyTextClass}`}>No DVP rows for {selectedRoleLabel} yet.</div>
-        ) : (
-          <div className="overflow-y-scroll overscroll-contain custom-scrollbar max-h-64 pr-1 pb-2" onWheel={(e) => e.stopPropagation()}>
-            {visibleRows.map((row) => (
-              <div
-                key={row.statKey}
-                className={`mx-3 my-2 rounded-lg border-2 ${getRankBorderColor(row.rank, isDark)} px-3 py-2.5`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className={`truncate text-sm font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                      {row.statLabel} vs {selectedRoleLabel}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className={`font-bold ${isDark ? 'text-slate-100' : 'text-slate-900'} text-base sm:text-lg`}>
-                      {formatNumber(row.perGame)}
-                    </span>
-                    <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-bold ${getRankColor(row.rank, isDark)}`}>
-                      {row.rank ? `#${row.rank}` : 'N/A'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-xs">
+            <thead>
+              <tr className={isDark ? 'text-slate-400' : 'text-slate-500'}>
+                <th className="py-2 px-3 text-left font-semibold tracking-wide">STAT, PER 90</th>
+                <th className="py-2 px-2 w-[28%] font-semibold" />
+                <th className="py-2 px-2 text-center font-semibold">SZN</th>
+                <th className="py-2 px-2 text-center font-semibold">L10</th>
+                <th className="py-2 px-2 text-center font-semibold">L5</th>
+                <th className="py-2 px-3 text-right font-semibold">STRENGTH</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mergedRows.map((row) => {
+                const fill = barFill(row.perGame, row.leagueAverage, row.rankedSize, row.seasonRank);
+                const vsText =
+                  row.perGame != null
+                    ? `${formatNumber(row.perGame)} vs ${formatNumber(row.leagueAverage)} league avg`
+                    : 'No sample yet';
+                return (
+                  <tr key={row.statKey} className={`border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                    <td className="py-2.5 px-3 align-middle">
+                      <div className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>{row.statLabel}</div>
+                      <div className={`text-[11px] truncate max-w-[11rem] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                        {vsText}
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-2 align-middle">
+                      <div className={`h-2 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
+                        <div
+                          className={`h-full rounded-full ${
+                            row.strength === 'SOFT'
+                              ? 'bg-emerald-500'
+                              : row.strength === 'SOLID'
+                                ? 'bg-red-500'
+                                : 'bg-amber-400'
+                          }`}
+                          style={{ width: `${Math.round(fill * 100)}%` }}
+                        />
+                      </div>
+                    </td>
+                    <td className={`py-2.5 px-2 text-center font-semibold ${rankTone(row.seasonRank, row.rankedSize, isDark)}`}>
+                      {formatOrdinal(row.seasonRank)}
+                    </td>
+                    <td className={`py-2.5 px-2 text-center font-semibold ${rankTone(row.last10Rank, row.rankedSize, isDark)}`}>
+                      {formatOrdinal(row.last10Rank)}
+                    </td>
+                    <td className={`py-2.5 px-2 text-center font-semibold ${rankTone(row.last5Rank, row.rankedSize, isDark)}`}>
+                      {formatOrdinal(row.last5Rank)}
+                    </td>
+                    <td className={`py-2.5 px-3 text-right font-bold tracking-wide ${strengthTone(row.strength, isDark)}`}>
+                      {row.strength ?? '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className={`px-3 py-3 text-[11px] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+          {selectedRole === 'goalkeeper'
+            ? `What opposing keepers post vs ${displayAbbrev} (saves, passes, goals conceded), ranked vs keepers league-wide`
+            : `What ${ROLE_PLURAL[selectedRole]} get against ${displayAbbrev}, next to ${ROLE_PLURAL[selectedRole]} across the league`}
+        </div>
       </div>
     </div>
   );
 }
+
+export default SoccerDvpPanel;

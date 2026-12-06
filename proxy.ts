@@ -15,8 +15,8 @@ export function proxy(request: NextRequest) {
 
   if (request.nextUrl.pathname.startsWith('/world-cup')) {
     const destination = request.nextUrl.clone();
-    destination.pathname = '/props';
-    destination.search = '?sport=all';
+    destination.pathname = '/home';
+    destination.search = '';
     return NextResponse.redirect(destination);
   }
 

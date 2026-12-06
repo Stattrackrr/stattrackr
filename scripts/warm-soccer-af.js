@@ -1,18 +1,24 @@
 #!/usr/bin/env node
 /**
  * Trigger incremental API-Football club warm (soccer:af:v1:*).
+ * Defaults to every domestic league × 3 chart-history seasons.
  *
  *   node scripts/warm-soccer-af.js
- *   SOCCER_AF_SCOPE=all SOCCER_AF_MAX_FIXTURES=80 node scripts/warm-soccer-af.js
- *   SOCCER_AF_SCOPE=epl PROD_URL=https://your-app.vercel.app CRON_SECRET=... node scripts/warm-soccer-af.js
+ *   SOCCER_AF_YEARS_BACK=3 SOCCER_AF_MAX_FIXTURES=200 node scripts/warm-soccer-af.js
+ *   SOCCER_AF_SCOPE=epl SOCCER_AF_SEASON=2023 node scripts/warm-soccer-af.js
+ *   SOCCER_AF_SEASONS=2025,2024,2023 node scripts/warm-soccer-af.js
+ *   PROD_URL=https://your-app.vercel.app CRON_SECRET=... node scripts/warm-soccer-af.js
  */
 
 const baseUrl = String(process.env.PROD_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
-const scope = String(process.env.SOCCER_AF_SCOPE || 'big5').trim() || 'big5';
-const maxFixtures = String(process.env.SOCCER_AF_MAX_FIXTURES || '40').trim();
+const scope = String(process.env.SOCCER_AF_SCOPE || 'all').trim() || 'all';
+const maxFixtures = String(process.env.SOCCER_AF_MAX_FIXTURES || '180').trim();
 const maxRequests = String(process.env.SOCCER_AF_MAX_REQUESTS || '700').trim();
 const season = String(process.env.SOCCER_AF_SEASON || '').trim();
-const refreshInjuries = String(process.env.SOCCER_AF_REFRESH_INJURIES || '0') === '1';
+const seasons = String(process.env.SOCCER_AF_SEASONS || '').trim();
+const yearsBack = String(process.env.SOCCER_AF_YEARS_BACK || '3').trim();
+const refreshInjuries = String(process.env.SOCCER_AF_REFRESH_INJURIES || '1') !== '0';
+const refreshStandings = String(process.env.SOCCER_AF_REFRESH_STANDINGS || '1') !== '0';
 const cronSecret = String(process.env.CRON_SECRET || '').trim();
 
 async function main() {
@@ -24,8 +30,15 @@ async function main() {
     refreshNextGames: '1',
     includeTeamStats: '1',
     refreshInjuries: refreshInjuries ? '1' : '0',
+    refreshStandings: refreshStandings ? '1' : '0',
   });
-  if (season) params.set('season', season);
+  if (seasons) {
+    params.set('seasons', seasons);
+  } else if (season) {
+    params.set('season', season);
+  } else if (yearsBack) {
+    params.set('yearsBack', yearsBack);
+  }
 
   const headers = { Accept: 'application/json' };
   if (cronSecret) {

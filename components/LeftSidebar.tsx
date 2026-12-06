@@ -6,7 +6,7 @@ import { useState, Dispatch, SetStateAction, useEffect, useRef, type ReactNode }
 import { createPortal } from "react-dom";
 import { Crosshair, LayoutList, MessageSquareText, Sparkles } from "lucide-react";
 import { StatTrackrLogoWithText } from "./StatTrackrLogo";
-import { CHAT_UNDER_MAINTENANCE, NBA_OFFSEASON_SIDEBAR_LABEL, NBA_PUBLIC_ENABLED, NBA_SIDEBAR_CLOSED_LABEL, TENNIS_PUBLIC_ENABLED } from "@/lib/nbaConstants";
+import { CHAT_UNDER_MAINTENANCE, NBA_OFFSEASON_SIDEBAR_LABEL, NBA_PUBLIC_ENABLED, NBA_SIDEBAR_CLOSED_LABEL, SOCCER_PUBLIC_ENABLED, TENNIS_PUBLIC_ENABLED } from "@/lib/nbaConstants";
 import { useTheme } from "../contexts/ThemeContext";
 import { useChatUnread } from "@/lib/chatUnread";
 import { usePicksUnread } from "@/lib/aiPicks/unread";
@@ -365,7 +365,7 @@ export default function LeftSidebar({
   };
 
   // Sport icons from public/images. Fixed slot so names stay aligned; NBA logo is larger inside it.
-  const SportLogo = ({ sport }: { sport: "nba" | "afl" | "nbl" | "atp" | "wta" }) => (
+  const SportLogo = ({ sport }: { sport: "nba" | "afl" | "nbl" | "atp" | "wta" | "soccer" }) => (
     <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center" aria-hidden>
       <img
         src={
@@ -375,6 +375,8 @@ export default function LeftSidebar({
               ? "/images/afl-logo.png"
               : sport === "nbl"
                 ? "/images/nbl-logo.png"
+                : sport === "soccer"
+                  ? "/images/soccer-logo.webp"
                 : sport === "atp"
                   ? "/images/atp-logo.webp"
                   : "/images/wta-logo.png"
@@ -409,6 +411,9 @@ export default function LeftSidebar({
       href: "/props?sport=nbl",
       logo: <SportLogo sport="nbl" />,
     },
+    ...(SOCCER_PUBLIC_ENABLED
+      ? [{ name: "Soccer", href: "/soccer", logo: <SportLogo sport="soccer" /> }]
+      : []),
     {
       name: "ATP",
       href: "/props?sport=atp",

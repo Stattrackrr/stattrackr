@@ -10,6 +10,7 @@ export type PropsPageWarmSnapshot = {
   aflProps: unknown[];
   tennisCombinedProps: unknown[];
   nblCombinedProps?: unknown[];
+  soccerCombinedProps?: unknown[];
   aflGames: unknown[];
   todaysGames: unknown[];
   selectedAflGameIds: string[];
@@ -18,9 +19,10 @@ export type PropsPageWarmSnapshot = {
   combinedPaintUnlocked: boolean;
   combinedFetchComplete: boolean;
   noAflOdds: boolean;
-  /** Confirmed "no odds" for tennis / NBL; without them a restored All view waits on sports with no rows. */
+  /** Confirmed "no odds" for tennis / NBL / soccer; without them a restored All view waits on sports with no rows. */
   noTennisOdds?: boolean;
   noNblOdds?: boolean;
+  noSoccerOdds?: boolean;
   scrollY: number;
   currentPage: number;
 };
@@ -59,9 +61,11 @@ function parseStoredPropsSport(raw: string | null | undefined): PropsSportMode |
     value === 'afl' ||
     value === 'atp' ||
     value === 'wta' ||
-    value === 'nbl'
+    value === 'nbl' ||
+    value === 'soccer' ||
+    value === 'football'
   ) {
-    return value;
+    return value === 'football' ? 'soccer' : value;
   }
   if (value === 'all') return 'combined';
   return null;
@@ -123,7 +127,8 @@ export function snapshotPropsPageBeforeLeave(): void {
     snap.playerProps.length === 0 &&
     snap.aflProps.length === 0 &&
     snap.tennisCombinedProps.length === 0 &&
-    (snap.nblCombinedProps?.length ?? 0) === 0
+    (snap.nblCombinedProps?.length ?? 0) === 0 &&
+    (snap.soccerCombinedProps?.length ?? 0) === 0
   ) {
     return;
   }

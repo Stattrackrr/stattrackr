@@ -12,25 +12,19 @@ export type SoccerPlayerStatDef = {
 
 /**
  * Outfield player — main chart pill order (only these appear on the top chart).
- * Soccerway-only keys (shots outside box, big chances, …) stay listed but are
- * hidden automatically when absent — API-Football game logs omit them.
- * Extra AF-native keys (key passes, interceptions, dribbles) surface when present.
+ * Keys match API-Football `/fixtures/players` coverage only.
  */
 export const OUTFIELD_MAIN_CHART_STATS: SoccerPlayerStatDef[] = [
   { key: 'goals', label: 'Goals' },
   { key: 'assists', label: 'Assists' },
   { key: 'total_shots', label: 'Total Shots' },
   { key: 'shots_on_target', label: 'Shots on Target' },
-  { key: 'shots_outside_the_box', label: 'Shots Outside the Box' },
-  // Soccerway may add this key later; hidden until present in cache.
-  { key: 'shots_on_target_outside_the_box', label: 'SOT Outside the Box' },
   { key: 'accurate_passes', label: 'Passes' },
-  { key: 'key_passes', label: 'Key Passes' },
-  { key: 'big_chances_created', label: 'Big Chances Created' },
-  { key: 'successful_dribbles', label: 'Successful Dribbles' },
   { key: 'fouls_committed', label: 'Fouls Committed' },
   { key: 'fouls_suffered', label: 'Fouls Suffered' },
   { key: 'tackles_won', label: 'Tackles' },
+  { key: 'key_passes', label: 'Key Passes' },
+  { key: 'successful_dribbles', label: 'Successful Dribbles' },
   { key: 'interceptions', label: 'Interceptions' },
   { key: 'duels_won', label: 'Duels Won' },
   { key: 'yellow_cards', label: 'Yellow Cards' },
@@ -41,15 +35,10 @@ export const OUTFIELD_MAIN_CHART_KEYS = new Set(
   OUTFIELD_MAIN_CHART_STATS.map((stat) => canonicalSoccerStatKey(stat.key))
 );
 
-/** Goalkeeper — main chart pill order. */
+/** Goalkeeper — main chart pill order (AF player-stat coverage). */
 export const GOALKEEPER_MAIN_CHART_STATS: SoccerPlayerStatDef[] = [
   { key: 'goalkeeper_saves', label: 'GK Saves' },
   { key: 'goals_conceded', label: 'Goals Conceded' },
-  { key: 'goals_prevented', label: 'Goals Prevented' },
-  { key: 'xgot_faced', label: 'xGOT Faced' },
-  { key: 'punches', label: 'Punches' },
-  { key: 'throws', label: 'Throws' },
-  { key: 'act_as_sweeper', label: 'Act as Sweeper' },
   { key: 'accurate_passes', label: 'Passes' },
 ];
 
@@ -57,47 +46,35 @@ export const GOALKEEPER_MAIN_CHART_KEYS = new Set(
   GOALKEEPER_MAIN_CHART_STATS.map((stat) => canonicalSoccerStatKey(stat.key))
 );
 
-const GOALKEEPER_SIGNAL_STAT_KEYS = new Set(
-  ['goalkeeper_saves', 'goals_conceded', 'goals_prevented', 'xgot_faced', 'punches', 'throws', 'act_as_sweeper'].map((key) =>
-    canonicalSoccerStatKey(key)
-  )
-);
-
 /** Main-chart shot stats that share the same supporting panel as Goals. */
 const SHOT_MAIN_CHART_SUPPORTING_MAIN_KEYS = new Set(
-  ['goals', 'total_shots', 'shots_on_target', 'shots_outside_the_box'].map((key) => canonicalSoccerStatKey(key))
+  ['goals', 'total_shots', 'shots_on_target'].map((key) => canonicalSoccerStatKey(key))
 );
 
-/** Shot-family supporting stats (plus mins) for Goals / Total Shots / SOT / Shots Outside the Box. */
+/** Shot-family supporting stats (plus mins) for Goals / Total Shots / SOT. */
 const GOALS_SUPPORTING_PREF_ORDER = [
   'total_shots',
   'shots_on_target',
-  'shots_inside_the_box',
-  'shots_on_target_inside_the_box',
-  'shots_off_target',
-  'blocked_shots',
-  'headed_shots',
-  'touches_in_opposition_box',
-  'big_chances_missed',
+  'successful_dribbles',
+  'key_passes',
+  'fouls_suffered',
 ];
 
 /** When main chart = Assists: chance-creation / passing supporting stats (plus mins). */
 const ASSISTS_SUPPORTING_PREF_ORDER = [
-  'expected_assists_xa',
   'key_passes',
-  'accurate_crosses',
-  'accurate_long_passes',
-  'accurate_passes_in_final_third',
+  'accurate_passes',
+  'successful_dribbles',
+  'total_shots',
+  'shots_on_target',
 ];
 
 /** When main chart = Passes: build-up / distribution supporting stats (plus mins). */
 const PASSES_MAIN_CHART_SUPPORTING_PREF_ORDER = [
-  'touches',
-  'expected_assists_xa',
   'key_passes',
-  'accurate_passes_in_final_third',
-  'accurate_long_passes',
-  'accurate_crosses',
+  'passes_total',
+  'pass_accuracy_pct',
+  'assists',
   'interceptions',
 ];
 
@@ -262,26 +239,36 @@ export function collectAvailablePlayerStatKeys(matches: PlayerMatchStats[]): Set
   return keys;
 }
 
-function isGoalkeeperPosition(value: string | null | undefined): boolean {
-  const normalized = String(value || '').trim().toLowerCase();
-  return normalized === 'gk' || normalized.startsWith('goalkeeper') || normalized.startsWith('keeper');
+export function isGoalkeeperPosition(value: string | null | undefined): boolean {
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase();
+  if (!normalized) return false;
+  if (normalized === 'g' || normalized === 'gk') return true;
+  return (
+    normalized.startsWith('goalkeeper') ||
+    normalized.startsWith('goalie') ||
+    normalized.startsWith('keeper')
+  );
 }
 
-export function isGoalkeeperPlayer(matches: PlayerMatchStats[]): boolean {
-  if (
-    matches.some(
-      (match) =>
-        isGoalkeeperPosition(match.position) ||
-        Object.values(match.categories).some(
-          (row) => isGoalkeeperPosition(row?.position) || isGoalkeeperPosition(row?.positionRaw)
-        )
-    )
-  ) {
-    return true;
-  }
-
-  const available = collectAvailablePlayerStatKeys(matches);
-  return [...GOALKEEPER_SIGNAL_STAT_KEYS].some((key) => available.has(key));
+/**
+ * GK vs outfield — position first (roster / match). Never infer from zeroed
+ * saves/conceded alone (that misclassified outfielders like Haaland).
+ */
+export function isGoalkeeperPlayer(
+  matches: PlayerMatchStats[],
+  positionHint?: string | null
+): boolean {
+  if (isGoalkeeperPosition(positionHint)) return true;
+  return matches.some(
+    (match) =>
+      isGoalkeeperPosition(match.position) ||
+      isGoalkeeperPosition(match.positionRaw) ||
+      Object.values(match.categories).some(
+        (row) => isGoalkeeperPosition(row?.position) || isGoalkeeperPosition(row?.positionRaw)
+      )
+  );
 }
 
 export type MainChartStatTile = {
@@ -291,36 +278,33 @@ export type MainChartStatTile = {
   key: string;
 };
 
+function tileFromDef(matches: PlayerMatchStats[], stat: SoccerPlayerStatDef): MainChartStatTile {
+  const canon = canonicalSoccerStatKey(stat.key);
+  const category = bestCategoryForCanonicalStat(matches, canon);
+  return {
+    id: `${category}:${canon}`,
+    label: stat.label,
+    category,
+    key: canon,
+  };
+}
+
+/** Outfield pill rail — AF-backed main chart stats. */
 export function buildOutfieldMainChartTiles(matches: PlayerMatchStats[]): MainChartStatTile[] {
-  return OUTFIELD_MAIN_CHART_STATS.filter((stat) => playerHasStat(matches, stat.key)).map((stat) => {
-    const canon = canonicalSoccerStatKey(stat.key);
-    const category = bestCategoryForCanonicalStat(matches, canon);
-    return {
-      id: `${category}:${canon}`,
-      label: stat.label,
-      category,
-      key: canon,
-    };
-  });
+  return OUTFIELD_MAIN_CHART_STATS.map((stat) => tileFromDef(matches, stat));
 }
 
+/** GK pill rail — AF-backed main chart stats. */
 export function buildGoalkeeperMainChartTiles(matches: PlayerMatchStats[]): MainChartStatTile[] {
-  return GOALKEEPER_MAIN_CHART_STATS.filter((stat) => playerHasStat(matches, stat.key)).map((stat) => {
-    const canon = canonicalSoccerStatKey(stat.key);
-    const category = bestCategoryForCanonicalStat(matches, canon);
-    return {
-      id: `${category}:${canon}`,
-      label: stat.label,
-      category,
-      key: canon,
-    };
-  });
+  return GOALKEEPER_MAIN_CHART_STATS.map((stat) => tileFromDef(matches, stat));
 }
 
-export function buildPlayerMainChartTiles(matches: PlayerMatchStats[]): MainChartStatTile[] {
-  if (isGoalkeeperPlayer(matches)) {
-    const goalkeeperTiles = buildGoalkeeperMainChartTiles(matches);
-    if (goalkeeperTiles.length) return goalkeeperTiles;
+export function buildPlayerMainChartTiles(
+  matches: PlayerMatchStats[],
+  positionHint?: string | null
+): MainChartStatTile[] {
+  if (isGoalkeeperPlayer(matches, positionHint)) {
+    return buildGoalkeeperMainChartTiles(matches);
   }
   return buildOutfieldMainChartTiles(matches);
 }
@@ -347,12 +331,6 @@ export function buildSupportingStatKeys(
 
   if (SHOT_MAIN_CHART_SUPPORTING_MAIN_KEYS.has(mainCanon)) {
     appendGoalsStyleSupportingStats(addKey, available);
-    return ordered;
-  }
-
-  if (mainCanon === 'big_chances_created') {
-    appendGoalsStyleSupportingStats(addKey, available);
-    appendPassesStyleSupportingStats(addKey);
     return ordered;
   }
 

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     default: "StatTrackr - Advanced Sports Statistic Dashboard",
     template: "%s | StatTrackr",
   },
-  description: "Advanced multi-sport statistics dashboard covering NBA, AFL, NBL, ATP, and WTA. Analyze player statistics, team trends, game props, and matchup data with fast, data-driven tools.",
+  description: "Advanced multi-sport statistics dashboard covering NBA, AFL, NBL, Soccer, ATP, and WTA. Analyze player statistics, team trends, game props, and matchup data with fast, data-driven tools.",
   keywords: [
     "sports analytics",
     "multi-sport research",
@@ -20,6 +20,9 @@ export const metadata: Metadata = {
     "AFL statistics",
     "AFL analytics",
     "NBL statistics",
+    "soccer statistics",
+    "soccer analytics",
+    "football analytics",
     "ATP statistics",
     "WTA statistics",
     "tennis analytics",

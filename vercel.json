@@ -121,6 +121,22 @@
     {
       "path": "/api/cron/warm-soccer-af",
       "schedule": "15 */2 * * *"
+    },
+    {
+      "path": "/api/cron/warm-soccer-ste",
+      "schedule": "25 */2 * * *"
+    },
+    {
+      "path": "/api/cron/warm-soccer-dvp",
+      "schedule": "35 */2 * * *"
+    },
+    {
+      "path": "/api/cron/warm-soccer-oddsnet",
+      "schedule": "*/20 * * * *"
+    },
+    {
+      "path": "/api/cron/warm-soccer-dashboard",
+      "schedule": "7,22,37,52 * * * *"
     }
   ],
   "functions": {
@@ -196,12 +212,6 @@
     "app/api/afl/props-stats/warm/route.ts": {
       "maxDuration": 600
     },
-    "app/api/cron/warm-soccer-cache/route.ts": {
-      "maxDuration": 300
-    },
-    "app/api/cron/warm-soccer-af/route.ts": {
-      "maxDuration": 300
-    },
     "app/api/cron/refresh-tennis-cache/route.ts": {
       "maxDuration": 300
     },
@@ -233,11 +243,23 @@
       "maxDuration": 120,
       "regions": ["syd1"]
     },
+    "app/api/cron/warm-soccer-oddsnet/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/cron/warm-soccer-af/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/cron/warm-soccer-dvp/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/cron/warm-soccer-ste/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/cron/warm-soccer-dashboard/route.ts": {
+      "maxDuration": 300
+    },
     "app/api/props/combined/route.ts": {
       "maxDuration": 180
-    },
-    "app/api/soccer/player-stats-batch/route.ts": {
-      "maxDuration": 800
     }
   },
   "rewrites": [

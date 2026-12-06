@@ -1108,46 +1108,10 @@ export const SoccerStatsChart = memo(function SoccerStatsChart({
   }, [oddsBooks]);
 
   useEffect(() => {
-    const href = String(selectedTeamHref || '').trim();
-    const matchId = String(nextFixtureMatchId || '').trim();
-    if (!href || !matchId) {
-      setOddsBooks([]);
-      setOddsLoading(false);
-      setSelectedBookIndex(0);
-      return;
-    }
-
-    let cancelled = false;
-    const controller = new AbortController();
-    setOddsLoading(true);
-
-    const params = new URLSearchParams({ href, matchId });
-    fetch(`/api/soccer/odds?${params.toString()}`, { signal: controller.signal, cache: 'no-store' })
-      .then(async (response) => {
-        const json = (await response.json().catch(() => null)) as SoccerOddsPayload | null;
-        if (!response.ok || json?.success === false) {
-          throw new Error(json?.error || `Soccer odds request failed (${response.status})`);
-        }
-        return json;
-      })
-      .then((json) => {
-        if (cancelled) return;
-        setOddsBooks(buildSoccerOddsBooks(json?.groupedMarkets ?? []));
-        setSelectedBookIndex(0);
-      })
-      .catch((error) => {
-        if (cancelled || error?.name === 'AbortError') return;
-        setOddsBooks([]);
-        setSelectedBookIndex(0);
-      })
-      .finally(() => {
-        if (!cancelled) setOddsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
+    // Legacy Soccerway odds route removed — live dashboard uses oddsnet via SoccerPlayerPropsTestCard.
+    setOddsBooks([]);
+    setOddsLoading(false);
+    setSelectedBookIndex(0);
   }, [nextFixtureMatchId, selectedTeamHref]);
 
   const normalizedRows = useMemo(() => {

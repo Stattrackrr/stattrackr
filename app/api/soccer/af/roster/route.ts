@@ -6,7 +6,11 @@ import {
   soccerClubLeagueByKey,
   SOCCER_CLUB_LEAGUES,
 } from '@/lib/soccer/clubLeagues';
-import { readSoccerAfRoster } from '@/lib/soccer/clubCache';
+import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCache';
+import {
+  preferFullSoccerPlayerName,
+  soccerPlayerNameLooksAbbreviated,
+} from '@/lib/soccer/playerDisplayName';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,11 +38,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: `Unknown league: ${leagueParam}` }, { status: 400 });
     }
     leagueIds = [league.leagueId];
-  } else if (scope === 'all' || scope === 'domestics' || scope === 'domestic') {
-    leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic).map((l) => l.leagueId);
-  } else {
-    // Default Big 5 for dashboard picker
+  } else if (scope === 'big5' || scope === 'big-5') {
     leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.big5).map((l) => l.leagueId);
+  } else {
+    // Default: every domestic in SOCCER_CLUB_LEAGUES
+    leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic).map((l) => l.leagueId);
   }
 
   const players: Array<{
@@ -82,12 +86,27 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Upgrade squad abbreviations (D. Huijsen) using full names stored on AF game logs.
+  const abbreviated = players.filter((p) => soccerPlayerNameLooksAbbreviated(p.displayName));
+  const batchSize = 40;
+  for (let i = 0; i < abbreviated.length; i += batchSize) {
+    const batch = abbreviated.slice(i, i + batchSize);
+    const logs = await Promise.all(batch.map((p) => readSoccerAfPlayerLogs(p.playerKey)));
+    for (let j = 0; j < batch.length; j += 1) {
+      const full = preferFullSoccerPlayerName(logs[j]?.playerName, batch[j].displayName);
+      if (full) batch[j].displayName = full;
+    }
+  }
+
   players.sort((a, b) => b.matchCount - a.matchCount || a.displayName.localeCompare(b.displayName));
 
-  return NextResponse.json({
-    success: true,
-    season,
-    count: players.length,
-    players,
-  });
+  return NextResponse.json(
+    {
+      success: true,
+      season,
+      count: players.length,
+      players,
+    },
+    { headers: { 'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=3600' } }
+  );
 }

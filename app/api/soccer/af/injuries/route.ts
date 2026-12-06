@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { parseAfTeamId } from '@/lib/soccer/clubIds';
-import { readSoccerAfInjuries, readSoccerAfTeams, writeSoccerAfInjuries } from '@/lib/soccer/clubCache';
 import { afLoadInjuries } from '@/lib/soccer/apiFootball';
+import { readSoccerAfInjuries, writeSoccerAfInjuries } from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
   soccerClubLeagueById,
@@ -13,100 +12,155 @@ import type { SoccerAfInjuriesCache } from '@/lib/soccer/clubTypes';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function resolveLeagueIdForTeam(teamId: number, season: number): Promise<number | null> {
-  for (const league of SOCCER_CLUB_LEAGUES.filter((l) => l.domestic)) {
-    const teams = await readSoccerAfTeams(league.leagueId, season);
-    if (teams?.teams?.some((t) => t.teamId === teamId)) return league.leagueId;
-  }
-  return null;
+function toDashInjury(row: SoccerAfInjuriesCache['injuries'][number]) {
+  const type = String(row.type || '').trim();
+  const reason = String(row.reason || '').trim();
+  const injury = type || reason || 'Unavailable';
+  const returning =
+    reason && type && reason.toLowerCase() !== type.toLowerCase()
+      ? reason
+      : reason && !type
+        ? reason
+        : '-';
+  return {
+    team: row.teamName,
+    teamId: row.teamId,
+    player: row.playerName,
+    playerId: row.playerId,
+    injury,
+    returning,
+    description: reason || type || null,
+  };
 }
 
-/** Injuries from AF club cache (optional live refresh). */
+function mapAfRows(
+  leagueId: number,
+  season: number,
+  rows: Awaited<ReturnType<typeof afLoadInjuries>>,
+  teamId?: number
+): SoccerAfInjuriesCache {
+  return {
+    fetchedAt: new Date().toISOString(),
+    leagueId,
+    season,
+    ...(teamId != null ? { teamId } : {}),
+    injuries: rows.map((r) => ({
+      playerId: String(r.player.id),
+      playerName: r.player.name,
+      teamId: r.team.id,
+      teamName: r.team.name,
+      type: r.player.type,
+      reason: r.player.reason,
+    })),
+  };
+}
+
+async function loadLeagueInjuries(
+  leagueId: number,
+  season: number,
+  allowLive: boolean
+): Promise<SoccerAfInjuriesCache | null> {
+  let cached = await readSoccerAfInjuries(leagueId, season);
+  if ((!cached || !cached.injuries.length) && allowLive) {
+    try {
+      const rows = await afLoadInjuries({ league: leagueId, season });
+      const next = mapAfRows(leagueId, season, rows);
+      // Only replace when AF returned rows (or we had nothing at all).
+      if (next.injuries.length || !cached?.injuries?.length) {
+        await writeSoccerAfInjuries(next);
+      }
+      cached = (await readSoccerAfInjuries(leagueId, season)) ?? next;
+    } catch {
+      return cached;
+    }
+  }
+  return cached;
+}
+
+async function loadTeamInjuries(
+  leagueId: number,
+  season: number,
+  teamId: number,
+  allowLive: boolean
+): Promise<SoccerAfInjuriesCache | null> {
+  let cached = await readSoccerAfInjuries(leagueId, season, teamId);
+  if ((!cached || !cached.injuries.length) && allowLive) {
+    try {
+      const rows = await afLoadInjuries({ team: teamId, season });
+      const next = mapAfRows(leagueId, season, rows, teamId);
+      if (next.injuries.length || !cached?.injuries?.length) {
+        await writeSoccerAfInjuries(next);
+      }
+      cached = (await readSoccerAfInjuries(leagueId, season, teamId)) ?? next;
+    } catch {
+      return cached;
+    }
+  }
+  return cached;
+}
+
+/** GET /api/soccer/af/injuries - NBA dash-style injury feed from API-Football cache. */
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const season = Number.parseInt(String(sp.get('season') || ''), 10) || currentSoccerClubSeasonYear();
   const leagueParam = String(sp.get('league') || sp.get('leagueId') || '').trim();
-  const teamParam = String(sp.get('team') || sp.get('teamId') || sp.get('href') || '').trim();
-  const cacheOnly = sp.get('cacheOnly') === '1' || sp.get('refresh') !== '1';
+  const teamIdRaw = Number.parseInt(String(sp.get('teamId') || ''), 10);
+  const teamId = Number.isFinite(teamIdRaw) && teamIdRaw > 0 ? teamIdRaw : null;
+  // Live-fill cold cache by default (NBA dash pattern); pass cacheOnly=1 to skip AF.
+  const allowLive = sp.get('cacheOnly') !== '1';
 
-  const teamId = parseAfTeamId(teamParam) ?? (Number.isFinite(Number(teamParam)) ? Number(teamParam) : undefined);
+  try {
+    let leagues = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic);
+    if (leagueParam) {
+      const byKey = soccerClubLeagueByKey(leagueParam);
+      const asId = Number.parseInt(leagueParam, 10);
+      const league = byKey ?? (Number.isFinite(asId) ? soccerClubLeagueById(asId) : undefined);
+      if (!league) {
+        return NextResponse.json(
+          { error: 'Unknown league: ' + leagueParam, injuries: [] },
+          { status: 400 }
+        );
+      }
+      leagues = [league];
+    }
 
-  let leagueId: number | null = null;
-  if (leagueParam) {
-    const byKey = soccerClubLeagueByKey(leagueParam);
-    const asId = Number.parseInt(leagueParam, 10);
-    leagueId = byKey?.leagueId ?? (Number.isFinite(asId) ? asId : null);
-  }
-  if (leagueId == null && teamId != null) {
-    leagueId = await resolveLeagueIdForTeam(teamId, season);
-  }
+    const caches = await Promise.all(
+      leagues.map((league) => loadLeagueInjuries(league.leagueId, season, allowLive))
+    );
 
-  if (leagueId == null && teamId == null) {
+    let injuriesList = caches
+      .flatMap((c) => c?.injuries ?? [])
+      .map(toDashInjury);
+
+    // League feed empty/cold: try team-scoped AF injuries (often still populated).
+    if (!injuriesList.length && teamId != null && leagues.length === 1) {
+      const teamCache = await loadTeamInjuries(leagues[0]!.leagueId, season, teamId, allowLive);
+      injuriesList = (teamCache?.injuries ?? []).map(toDashInjury);
+    }
+
+    injuriesList.sort((a, b) => a.team.localeCompare(b.team) || a.player.localeCompare(b.player));
+
+    const generatedAt =
+      caches
+        .map((c) => c?.fetchedAt)
+        .filter(Boolean)
+        .sort()
+        .at(-1) ?? null;
+
     return NextResponse.json(
-      { success: false, error: 'Pass league and/or team (/af/team/{id}).' },
-      { status: 400 }
+      {
+        generatedAt,
+        source: 'api-football',
+        season,
+        leagueId: leagues.length === 1 ? leagues[0]!.leagueId : null,
+        injuries: injuriesList,
+      },
+      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' } }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : String(err), injuries: [] },
+      { status: 502 }
     );
   }
-
-  let cached: SoccerAfInjuriesCache | null = null;
-  if (leagueId != null) {
-    cached =
-      (teamId != null ? await readSoccerAfInjuries(leagueId, season, teamId) : null) ??
-      (await readSoccerAfInjuries(leagueId, season));
-  }
-
-  if ((!cached || !cached.injuries.length) && !cacheOnly && leagueId != null) {
-    try {
-      const rows = await afLoadInjuries({
-        league: leagueId,
-        season,
-        ...(teamId != null ? { team: teamId } : {}),
-      });
-      cached = {
-        fetchedAt: new Date().toISOString(),
-        leagueId,
-        season,
-        ...(teamId != null ? { teamId } : {}),
-        injuries: rows.map((r) => ({
-          playerId: String(r.player.id),
-          playerName: r.player.name,
-          teamId: r.team.id,
-          teamName: r.team.name,
-          type: r.player.type,
-          reason: r.player.reason,
-        })),
-      };
-      await writeSoccerAfInjuries(cached);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      return NextResponse.json({ success: false, error: message }, { status: 502 });
-    }
-  }
-
-  const league = leagueId != null ? soccerClubLeagueById(leagueId) : undefined;
-  let injuries = cached?.injuries ?? [];
-  if (teamId != null) {
-    injuries = injuries.filter((i) => i.teamId === teamId);
-  }
-
-  return NextResponse.json({
-    success: true,
-    source: 'api-football-cache',
-    cache: { source: cached ? 'redis' : 'cache-miss', fetchedAt: cached?.fetchedAt ?? null },
-    leagueId,
-    leagueName: league?.name ?? null,
-    season,
-    teamId: teamId ?? null,
-    supported: true,
-    injuries: injuries.map((i) => ({
-      playerId: i.playerId,
-      playerName: i.playerName,
-      teamId: i.teamId,
-      teamName: i.teamName,
-      status: 'injury',
-      reason: i.reason || i.type || 'Unavailable',
-      type: i.type,
-      estimatedReturn: null,
-    })),
-  });
 }

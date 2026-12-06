@@ -3,6 +3,7 @@ import type { PlayerMatchStats } from '@/lib/soccerPlayerStatsScrape';
 export type SoccerPlayerChartTimeframe =
   | 'last5'
   | 'last10'
+  | 'last15'
   | 'last20'
   | 'last50'
   | 'h2h'

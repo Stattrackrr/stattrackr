@@ -25,6 +25,7 @@ const SPORT_LABEL: Record<string, string> = {
   nba: 'NBA',
   nbl: 'NBL',
   afl: 'AFL',
+  soccer: 'Soccer',
   atp: 'ATP',
   wta: 'WTA',
 };
@@ -64,7 +65,7 @@ const CYCLE_LABEL: Record<string, string> = {
   annual: 'Annual',
 };
 
-const SPORT_IDS = ['nba', 'nbl', 'afl', 'atp', 'wta'] as const;
+const SPORT_IDS = ['nba', 'nbl', 'afl', 'soccer', 'atp', 'wta'] as const;
 const STAT_IDS = ['opponent', 'advanced', 'form', 'ai'] as const;
 const BETTING_IDS = ['daily', 'few', 'weekly', 'monthly'] as const;
 const RESEARCH_IDS = ['most', 'sometimes', 'never'] as const;
