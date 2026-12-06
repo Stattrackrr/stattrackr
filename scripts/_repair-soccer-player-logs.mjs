@@ -155,8 +155,9 @@ async function main() {
   console.log('[repair] seasons', seasons);
   console.log('[repair] chunk', { maxFixtures, maxRequests, maxPasses });
   await probeAlvarez();
-  for (const season of seasons) {
-    for (const scope of leagues) {
+  // League-outer so one club's 3-season history refills before the next league.
+  for (const scope of leagues) {
+    for (const season of seasons) {
       await repairSlot(scope, season);
       await probeAlvarez();
     }
