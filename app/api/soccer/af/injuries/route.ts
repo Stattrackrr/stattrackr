@@ -146,7 +146,11 @@ export async function GET(request: NextRequest) {
       byPlayer.set(key, row);
     }
     let injuriesList = [...byPlayer.values()].map(toDashInjury);
-    injuriesList.sort((a, b) => a.team.localeCompare(b.team) || a.player.localeCompare(b.player));
+    injuriesList.sort(
+      (a, b) =>
+        String(a.team || '').localeCompare(String(b.team || '')) ||
+        String(a.player || '').localeCompare(String(b.player || ''))
+    );
 
     const generatedAt =
       caches
