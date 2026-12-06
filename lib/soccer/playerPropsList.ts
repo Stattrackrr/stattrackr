@@ -632,14 +632,6 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
   const games: CombinedAflGame[] = [];
 
   for (const game of slate) {
-    games.push({
-      gameId: game.eventId,
-      homeTeam: game.homeTeam,
-      awayTeam: game.awayTeam,
-      commenceTime: game.commenceTime,
-      homeTeamLogo: lookupTeamLogo(logoByTeam, game.homeTeam),
-      awayTeamLogo: lookupTeamLogo(logoByTeam, game.awayTeam),
-    });
     const leagueId =
       resolveSoccerLeagueId(game.leagueKey) ??
       (() => {
@@ -648,6 +640,19 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
           .find(Boolean);
         return p?.leagueId ?? null;
       })();
+    const leagueMeta = leagueId != null ? soccerClubLeagueById(leagueId) : undefined;
+    games.push({
+      gameId: game.eventId,
+      homeTeam: game.homeTeam,
+      awayTeam: game.awayTeam,
+      commenceTime: game.commenceTime,
+      homeTeamLogo: lookupTeamLogo(logoByTeam, game.homeTeam),
+      awayTeamLogo: lookupTeamLogo(logoByTeam, game.awayTeam),
+      soccerLeagueKey: game.leagueKey || leagueMeta?.key || null,
+      soccerLeagueId: leagueId,
+      soccerLeagueLogo: soccerLeagueLogoUrl(leagueId),
+      soccerLeagueName: game.leagueName || leagueMeta?.name || null,
+    });
     if (leagueId == null) continue;
 
     for (const propName of gamePlayers(game)) {

@@ -980,6 +980,10 @@ interface AflGameForProps {
   awayTeamLogo?: string | null;
   tournamentName?: string | null;
   surface?: string | null;
+  soccerLeagueKey?: string | null;
+  soccerLeagueId?: number | null;
+  soccerLeagueLogo?: string | null;
+  soccerLeagueName?: string | null;
 }
 
 type CombinedSportSource = 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta';
@@ -2118,6 +2122,7 @@ type NextSportSurveyOption = (typeof NEXT_SPORT_SURVEY_OPTIONS)[number];
 const PROPS_NEXT_SPORT_SURVEY_ENDS_AT = '2026-04-14T01:19:00.000Z';
 /** One-shot What's New on /props after Soccer launch + NBA radar. */
 const PROPS_WHATS_NEW_DISMISSED_KEY = 'props_whats_new_soccer_nba_radar_v1';
+const SOCCER_FILTERS_LEAGUES_KEY = 'soccer_filters_leagues_v1';
 const NBA_TEAM_ABBR_ALIASES: Record<string, string> = {
   WSH: 'WAS',
   GS: 'GSW',
@@ -3378,6 +3383,22 @@ export default function NBALandingPage() {
   const [selectedBookmakers, setSelectedBookmakers] = useState<Set<string>>(savedFilters.bookmakers);
   const [selectedPropTypes, setSelectedPropTypes] = useState<Set<string>>(savedFilters.propTypes);
   const [selectedGames, setSelectedGames] = useState<Set<number>>(savedFilters.games);
+  const [selectedSoccerLeagueIds, setSelectedSoccerLeagueIds] = useState<Set<number>>(() => {
+    if (typeof window === 'undefined') return new Set();
+    try {
+      const raw = localStorage.getItem(SOCCER_FILTERS_LEAGUES_KEY);
+      if (!raw) return new Set();
+      const parsed = JSON.parse(raw) as unknown;
+      if (!Array.isArray(parsed)) return new Set();
+      return new Set(
+        parsed
+          .map((id) => Number(id))
+          .filter((id) => Number.isFinite(id) && id > 0)
+      );
+    } catch {
+      return new Set();
+    }
+  });
   const [bookmakerDropdownOpen, setBookmakerDropdownOpen] = useState(false);
   const [propTypeDropdownOpen, setPropTypeDropdownOpen] = useState(false);
   const [gamesDropdownOpen, setGamesDropdownOpen] = useState(false);
@@ -6659,19 +6680,130 @@ export default function NBALandingPage() {
     return tennisPropsForPaint(source);
   }, [propsSport, aflProps, tennisCombinedProps, nblCombinedProps, soccerCombinedProps]);
 
+  type SoccerLeagueFilterOption = {
+    id: number;
+    name: string;
+    logo: string | null;
+  };
+
+  const availableSoccerLeagues = useMemo((): SoccerLeagueFilterOption[] => {
+    if (!isSoccerPropsSport(propsSport)) return [];
+    const byId = new Map<number, SoccerLeagueFilterOption>();
+    const remember = (idRaw: unknown, nameRaw: unknown, logoRaw: unknown) => {
+      const id = Number(idRaw);
+      if (!Number.isFinite(id) || id <= 0) return;
+      const name = String(nameRaw || '').trim() || `League ${id}`;
+      const logo = String(logoRaw || '').trim() || soccerPropLeagueLogo({ soccerLeagueId: id });
+      const prev = byId.get(id);
+      if (!prev) {
+        byId.set(id, { id, name, logo });
+        return;
+      }
+      if ((!prev.name || prev.name.startsWith('League ')) && name) prev.name = name;
+      if (!prev.logo && logo) prev.logo = logo;
+    };
+    for (const prop of activeSecondaryProps) {
+      remember(prop.soccerLeagueId, prop.soccerLeagueName, prop.soccerLeagueLogo);
+    }
+    for (const game of aflGames) {
+      remember(game.soccerLeagueId, game.soccerLeagueName, game.soccerLeagueLogo);
+    }
+    return Array.from(byId.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [activeSecondaryProps, aflGames, propsSport]);
+
+  const persistSoccerLeagues = useCallback((next: Set<number>) => {
+    try {
+      localStorage.setItem(SOCCER_FILTERS_LEAGUES_KEY, JSON.stringify(Array.from(next)));
+    } catch {
+      // ignore quota / private mode
+    }
+  }, []);
+
+  const clearSoccerGameSelectionLock = useCallback(() => {
+    // League changes rewrite the games slate — drop any manual game lock
+    // (including session-remembered userModified) so selection follows leagues.
+    userModifiedAflGamesRef.current = false;
+    const prev = secondaryGameSelectionRef.current.soccer;
+    secondaryGameSelectionRef.current.soccer = {
+      ids: prev?.ids ?? [],
+      userModified: false,
+    };
+    try {
+      const key = getSecondaryPropsCacheKey('soccer');
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      sessionStorage.setItem(
+        key,
+        JSON.stringify({
+          ...parsed,
+          userModifiedGames: false,
+        })
+      );
+    } catch {
+      // ignore quota / parse errors
+    }
+  }, []);
+
+  const toggleSoccerLeague = useCallback(
+    (leagueId: number) => {
+      setSelectedSoccerLeagueIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(leagueId)) next.delete(leagueId);
+        else next.add(leagueId);
+        // Keep at least one league selected so the board never goes blank by accident.
+        if (next.size === 0 && availableSoccerLeagues.length > 0) {
+          for (const league of availableSoccerLeagues) next.add(league.id);
+        }
+        persistSoccerLeagues(next);
+        return next;
+      });
+      clearSoccerGameSelectionLock();
+    },
+    [availableSoccerLeagues, clearSoccerGameSelectionLock, persistSoccerLeagues]
+  );
+
+  const selectAllSoccerLeagues = useCallback(() => {
+    const next = new Set(availableSoccerLeagues.map((l) => l.id));
+    persistSoccerLeagues(next);
+    setSelectedSoccerLeagueIds(next);
+    clearSoccerGameSelectionLock();
+  }, [availableSoccerLeagues, clearSoccerGameSelectionLock, persistSoccerLeagues]);
+
+  const soccerLeagueFilterActive =
+    isSoccerPropsSport(propsSport) &&
+    selectedSoccerLeagueIds.size > 0 &&
+    availableSoccerLeagues.length > 0 &&
+    selectedSoccerLeagueIds.size < availableSoccerLeagues.length;
+
   // AFL: games that have at least one prop, and filtered AFL props
   const aflGamesWithProps = useMemo(() => {
     if (activeSecondaryProps.length === 0 || aflGames.length === 0) return [];
     const eligibleGames = filterAflPropsEligibleGames(aflGames);
     const ids = new Set<string>();
+    const leagueByGameId = new Map<number | string, number>();
     activeSecondaryProps.forEach((p) => {
       if (!p.gameId) return;
       if (!isAflCommenceTimePropsEligible(p.gameDate)) return;
-      
       ids.add(p.gameId);
+      const leagueId = Number(p.soccerLeagueId);
+      if (Number.isFinite(leagueId) && leagueId > 0) leagueByGameId.set(p.gameId, leagueId);
     });
-    return eligibleGames.filter((g) => ids.has(g.gameId));
-  }, [activeSecondaryProps, aflGames, propsSport]);
+    return eligibleGames.filter((g) => {
+      if (!ids.has(g.gameId)) return false;
+      if (!soccerLeagueFilterActive) return true;
+      const fromGame = Number(g.soccerLeagueId);
+      const leagueId =
+        Number.isFinite(fromGame) && fromGame > 0 ? fromGame : leagueByGameId.get(g.gameId);
+      return leagueId != null && selectedSoccerLeagueIds.has(leagueId);
+    });
+  }, [
+    activeSecondaryProps,
+    aflGames,
+    propsSport,
+    soccerLeagueFilterActive,
+    selectedSoccerLeagueIds,
+  ]);
 
   const availableAflBookmakers = useMemo(() => {
     const bookmakers = new Set<string>();
@@ -6749,7 +6881,9 @@ export default function NBALandingPage() {
   // updates + deps on available list only so a partial overlap from NBA/localStorage expands to all AFL
   // bookmakers without re-running when the user unchecks a bookmaker (stable available list).
   useEffect(() => {
-    if (!isSecondaryListMode || availableAflBookmakers.length === 0) return;
+    if (!isSecondaryListMode || isSoccerPropsSport(propsSport) || availableAflBookmakers.length === 0) {
+      return;
+    }
     setSelectedBookmakers((prev) => {
       const next = new Set(prev);
       let changed = false;
@@ -6761,7 +6895,32 @@ export default function NBALandingPage() {
       }
       return changed ? next : prev;
     });
-  }, [propsSport, availableAflBookmakers]);
+  }, [propsSport, availableAflBookmakers, isSecondaryListMode]);
+
+  // Soccer: default all leagues selected; prune stale ids when slate changes.
+  useEffect(() => {
+    if (!isSoccerPropsSport(propsSport)) return;
+    if (availableSoccerLeagues.length === 0) return;
+    setSelectedSoccerLeagueIds((prev) => {
+      const availableIds = availableSoccerLeagues.map((l) => l.id);
+      if (prev.size === 0) {
+        const all = new Set(availableIds);
+        persistSoccerLeagues(all);
+        return all;
+      }
+      const next = new Set(availableIds.filter((id) => prev.has(id)));
+      if (next.size === 0) {
+        const all = new Set(availableIds);
+        persistSoccerLeagues(all);
+        return all;
+      }
+      if (next.size !== prev.size) {
+        persistSoccerLeagues(next);
+        return next;
+      }
+      return prev;
+    });
+  }, [propsSport, availableSoccerLeagues, persistSoccerLeagues]);
 
   // Secondary sports: sport-scoped prop types. NBA "AST" must not collapse soccer to assists-only.
   const secondaryPropTypesSportRef = useRef<PropsSportMode | null>(null);
@@ -8032,7 +8191,12 @@ export default function NBALandingPage() {
       const prop = propsSport === 'nbl' && nblOuOnly ? nblPropForOuOnly(raw) : raw;
       if (!prop) continue;
       if (selectedPropTypes.size > 0 && !selectedPropTypes.has(prop.statType)) continue;
-      if (selectedBookmakers.size > 0) {
+      if (isSoccerPropsSport(propsSport)) {
+        if (soccerLeagueFilterActive) {
+          const leagueId = Number(prop.soccerLeagueId);
+          if (!Number.isFinite(leagueId) || !selectedSoccerLeagueIds.has(leagueId)) continue;
+        }
+      } else if (selectedBookmakers.size > 0) {
         const bms = new Set<string>();
         prop.bookmakerLines?.forEach((l) => l.bookmaker && bms.add(l.bookmaker));
         if (prop.bookmaker) bms.add(prop.bookmaker);
@@ -8055,7 +8219,7 @@ export default function NBALandingPage() {
       rows: collapseTennisRowsToPrimaryMarketLine(fallBackToAll ? filtered : ranked),
       tennisMaxRankApplied: fallBackToAll ? null : tennisMaxRank,
     };
-  }, [activeSecondaryProps, propsSport, nblOuOnly, debouncedSearchQuery, selectedPropTypes, selectedBookmakers, selectedAflGames, secondaryGameFilterApplies, tennisMaxRank, tennisRankAuto, getStatLabel]);
+  }, [activeSecondaryProps, propsSport, nblOuOnly, debouncedSearchQuery, selectedPropTypes, selectedBookmakers, selectedSoccerLeagueIds, soccerLeagueFilterActive, selectedAflGames, secondaryGameFilterApplies, tennisMaxRank, tennisRankAuto, getStatLabel]);
   const filteredAflProps = filteredAflPropsResult.rows;
 
   // Combined mode: minimal filters only (search + sort + pagination).
@@ -10650,7 +10814,7 @@ export default function NBALandingPage() {
                 )}
                 </div>
 
-                {/* Bookmakers Dropdown */}
+                {/* Soccer: Leagues. Other sports: Bookmakers. */}
                 <div className="relative flex-1">
                   <button
                     onClick={() => {
@@ -10662,7 +10826,7 @@ export default function NBALandingPage() {
                     className={propsFilterButtonClass(bookmakerDropdownOpen, shellDark)}
                   >
                     <span className="text-sm font-medium whitespace-nowrap">
-                      Bookmakers
+                      {isSoccerPropsSport(propsSport) ? 'Leagues' : 'Bookmakers'}
                     </span>
                     <svg
                       className={`w-4 h-4 transition-transform flex-shrink-0 ${bookmakerDropdownOpen ? 'rotate-180' : ''}`}
@@ -10691,7 +10855,152 @@ export default function NBALandingPage() {
                             }`}
                             style={getMobileFilterDropdownStyle()}
                           >
-                            <div className="space-y-1" style={{ width: '100%', boxSizing: 'border-box' }}>
+                            {isSoccerPropsSport(propsSport) ? (
+                              <div className="space-y-1" style={{ width: '100%', boxSizing: 'border-box' }}>
+                                <button
+                                  type="button"
+                                  onClick={selectAllSoccerLeagues}
+                                  className={`w-full text-left px-3 py-2 text-xs font-semibold ${
+                                    mounted && isDark ? 'text-purple-300' : 'text-purple-700'
+                                  }`}
+                                >
+                                  Select all
+                                </button>
+                                {availableSoccerLeagues.map((league) => {
+                                  const isSelected = selectedSoccerLeagueIds.has(league.id);
+                                  return (
+                                    <label
+                                      key={league.id}
+                                      className={`flex items-center gap-2 px-3 py-2 rounded cursor-pointer transition-all ${
+                                        isSelected
+                                          ? mounted && isDark
+                                            ? 'bg-purple-600 text-white'
+                                            : 'bg-purple-100 text-purple-900'
+                                          : mounted && isDark
+                                            ? 'hover:bg-gray-700 text-gray-300'
+                                            : 'hover:bg-gray-50 text-gray-700'
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={isSelected}
+                                        onChange={() => toggleSoccerLeague(league.id)}
+                                        className="hidden"
+                                      />
+                                      {league.logo ? (
+                                        <img
+                                          src={league.logo}
+                                          alt=""
+                                          className="w-5 h-5 object-contain flex-shrink-0"
+                                        />
+                                      ) : null}
+                                      <span className="text-sm font-medium truncate">{league.name}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="space-y-1" style={{ width: '100%', boxSizing: 'border-box' }}>
+                                {effectiveBookmakers.map(bookmaker => {
+                                  const bookmakerInfo = getBookmakerInfo(bookmaker);
+                                  const isSelected = selectedBookmakers.has(bookmaker);
+                                  return (
+                                    <label
+                                      key={bookmaker}
+                                      className={`flex items-center gap-2 px-3 py-2 rounded cursor-pointer transition-all ${
+                                        isSelected
+                                          ? mounted && isDark
+                                            ? 'bg-purple-600 text-white'
+                                            : 'bg-purple-100 text-purple-900'
+                                          : mounted && isDark
+                                          ? 'hover:bg-gray-700 text-gray-300'
+                                          : 'hover:bg-gray-50 text-gray-700'
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={isSelected}
+                                        onChange={() => toggleBookmaker(bookmaker)}
+                                        className="hidden"
+                                      />
+                                      {bookmakerInfo?.logoUrl && (
+                                        <img
+                                          src={bookmakerInfo.logoUrl}
+                                          alt={bookmakerInfo.name}
+                                          className="w-4 h-4 object-contain"
+                                        />
+                                      )}
+                                      <span className="text-sm font-medium">{bookmakerInfo?.name || bookmaker}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </>,
+                        dropdownContainer
+                      )
+                    ) : (
+                      <>
+                        <div
+                          className="fixed inset-0 z-10"
+                          onClick={() => setBookmakerDropdownOpen(false)}
+                        />
+                        <div 
+                          className={`absolute top-full left-0 right-0 mt-2 z-20 rounded-lg border shadow-lg max-h-96 overflow-y-auto ${
+                            mounted && isDark
+                              ? 'bg-gray-900 border-gray-700'
+                              : 'bg-white border-gray-300'
+                          }`}
+                        >
+                          {isSoccerPropsSport(propsSport) ? (
+                            <div className="p-2 space-y-1">
+                              <button
+                                type="button"
+                                onClick={selectAllSoccerLeagues}
+                                className={`w-full text-left px-3 py-2 text-xs font-semibold rounded ${
+                                  mounted && isDark
+                                    ? 'text-purple-300 hover:bg-gray-800'
+                                    : 'text-purple-700 hover:bg-gray-50'
+                                }`}
+                              >
+                                Select all
+                              </button>
+                              {availableSoccerLeagues.map((league) => {
+                                const isSelected = selectedSoccerLeagueIds.has(league.id);
+                                return (
+                                  <label
+                                    key={league.id}
+                                    className={`flex items-center gap-2 px-3 py-2 rounded cursor-pointer transition-all ${
+                                      isSelected
+                                        ? mounted && isDark
+                                          ? 'bg-purple-600 text-white'
+                                          : 'bg-purple-100 text-purple-900'
+                                        : mounted && isDark
+                                          ? 'hover:bg-gray-700 text-gray-300'
+                                          : 'hover:bg-gray-50 text-gray-700'
+                                    }`}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={isSelected}
+                                      onChange={() => toggleSoccerLeague(league.id)}
+                                      className="hidden"
+                                    />
+                                    {league.logo ? (
+                                      <img
+                                        src={league.logo}
+                                        alt=""
+                                        className="w-5 h-5 object-contain flex-shrink-0"
+                                      />
+                                    ) : null}
+                                    <span className="text-sm font-medium truncate">{league.name}</span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="p-2 space-y-1">
                               {effectiveBookmakers.map(bookmaker => {
                                 const bookmakerInfo = getBookmakerInfo(bookmaker);
                                 const isSelected = selectedBookmakers.has(bookmaker);
@@ -10726,58 +11035,7 @@ export default function NBALandingPage() {
                                 );
                               })}
                             </div>
-                          </div>
-                        </>,
-                        dropdownContainer
-                      )
-                    ) : (
-                      <>
-                        <div
-                          className="fixed inset-0 z-10"
-                          onClick={() => setBookmakerDropdownOpen(false)}
-                        />
-                        <div 
-                          className={`absolute top-full left-0 right-0 mt-2 z-20 rounded-lg border shadow-lg max-h-96 overflow-y-auto ${
-                            mounted && isDark
-                              ? 'bg-gray-900 border-gray-700'
-                              : 'bg-white border-gray-300'
-                          }`}
-                        >
-                          <div className="p-2 space-y-1">
-                            {effectiveBookmakers.map(bookmaker => {
-                              const bookmakerInfo = getBookmakerInfo(bookmaker);
-                              const isSelected = selectedBookmakers.has(bookmaker);
-                              return (
-                                <label
-                                  key={bookmaker}
-                                  className={`flex items-center gap-2 px-3 py-2 rounded cursor-pointer transition-all ${
-                                    isSelected
-                                      ? mounted && isDark
-                                        ? 'bg-purple-600 text-white'
-                                        : 'bg-purple-100 text-purple-900'
-                                      : mounted && isDark
-                                      ? 'hover:bg-gray-700 text-gray-300'
-                                      : 'hover:bg-gray-50 text-gray-700'
-                                  }`}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={isSelected}
-                                    onChange={() => toggleBookmaker(bookmaker)}
-                                    className="hidden"
-                                  />
-                                  {bookmakerInfo?.logoUrl && (
-                                    <img
-                                      src={bookmakerInfo.logoUrl}
-                                      alt={bookmakerInfo.name}
-                                      className="w-4 h-4 object-contain"
-                                    />
-                                  )}
-                                  <span className="text-sm font-medium">{bookmakerInfo?.name || bookmaker}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
+                          )}
                         </div>
                       </>
                     )

@@ -30,7 +30,7 @@ const STAT_TO_DVP_METRIC: Record<string, string | null> = {
   dribbles_attempted: 'dribbles_attempted',
   passes_total: 'passes_total',
   tackles_won: 'tackles_won',
-  fouls_committed: null,
+  fouls_committed: 'fouls_committed',
   goalkeeper_saves: 'goalkeeper_saves',
   goals_conceded: 'goals_conceded',
   yellow_cards: null,

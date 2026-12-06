@@ -45,8 +45,9 @@ type MergedStatRow = {
   strength: StrengthLabel | null;
 };
 
-const SOCCER_DVP_SESSION_PREFIX = 'soccer-dvp:v6:';
-const SOCCER_DVP_PLAYER_PREFIX = 'soccer-dvp-player:v6:';
+// v8: Fouls (fouls_committed) filled on outfield Defence board.
+const SOCCER_DVP_SESSION_PREFIX = 'soccer-dvp:v8:';
+const SOCCER_DVP_PLAYER_PREFIX = 'soccer-dvp-player:v8:';
 const DVP_BUNDLE_TTL_MS = 6 * 60 * 60 * 1000;
 const dvpInflight = new Map<string, Promise<SoccerDvpApiResponse>>();
 const FALLBACK_ROLES: Array<{ id: SoccerDvpRoleId; label: string }> = [
@@ -73,6 +74,7 @@ const OUTFIELD_STAT_ORDER = [
   'shots_on_target',
   'goals',
   'goals_assists',
+  'fouls_committed',
   'fouls_suffered',
   'dribbles_attempted',
   'passes_total',
@@ -81,6 +83,20 @@ const OUTFIELD_STAT_ORDER = [
 
 /** GK-only board: what opposing keepers post vs each club. */
 const GK_STAT_ORDER = ['goalkeeper_saves', 'passes_total', 'goals_conceded'] as const;
+
+const DVP_STAT_LABELS: Record<string, string> = {
+  total_shots: 'Shots',
+  shots_on_target: 'Shots On Target',
+  goals: 'Goals',
+  goals_assists: 'Goals + Assists',
+  fouls_committed: 'Fouls',
+  fouls_suffered: 'Fouls Drawn',
+  dribbles_attempted: 'Attempted Dribbles',
+  passes_total: 'Pass Attempts',
+  tackles_won: 'Tackles',
+  goalkeeper_saves: 'Saves',
+  goals_conceded: 'Goals Conceded',
+};
 
 function statOrderForRole(role: SoccerDvpRoleId): readonly string[] {
   return role === 'goalkeeper' ? GK_STAT_ORDER : OUTFIELD_STAT_ORDER;
@@ -278,7 +294,12 @@ function mergeTimeframeRows(
     const seasonRank = s?.rank ?? null;
     return {
       statKey,
-      statLabel: s?.statLabel || l10?.statLabel || l5?.statLabel || statKey,
+      statLabel:
+        s?.statLabel ||
+        l10?.statLabel ||
+        l5?.statLabel ||
+        DVP_STAT_LABELS[statKey] ||
+        statKey,
       perGame: s?.perGame ?? null,
       leagueAverage: s?.leagueAverage ?? null,
       seasonRank,

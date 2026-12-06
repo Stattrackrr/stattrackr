@@ -140,6 +140,7 @@ const DVP_STAT_DEFS = [
   { key: 'shots_on_target', label: 'Shots On Target' },
   { key: 'goals', label: 'Goals' },
   { key: 'goals_assists', label: 'Goals + Assists' },
+  { key: 'fouls_committed', label: 'Fouls' },
   { key: 'fouls_suffered', label: 'Fouls Drawn' },
   { key: 'dribbles_attempted', label: 'Attempted Dribbles' },
   { key: 'passes_total', label: 'Pass Attempts' },
