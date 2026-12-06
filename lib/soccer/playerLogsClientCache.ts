@@ -57,7 +57,7 @@ function isFresh(createdAt: unknown): boolean {
 
 function logsUrl(playerId: string): string {
   // `v=` tracks CACHE_PREFIX so browser/CDN HTTP caches don't keep stale payloads.
-  return `/api/soccer/af/player-game-logs?playerId=${encodeURIComponent(playerId)}&years=${historyYears().join(',')}&limit=0&v=3`;
+  return `/api/soccer/af/player-game-logs?playerId=${encodeURIComponent(playerId)}&years=${historyYears().join(',')}&limit=0&v=4`;
 }
 
 /** Soft-read: memory first, then localStorage. Stale entries still usable for instant paint. */

@@ -85,10 +85,12 @@ export type SoccerAfWarmOptions = {
   /** Hard stop when API request count hits this (0 = no cap). */
   maxRequests?: number;
   /**
-   * Re-ingest finished fixtures even when already in the warmed set.
-   * Use after lost player-log merges (races) so charts can refill history.
+   * Full per-league fixture budget (no fair-share starve). Pair with resetWarmed
+   * to rebuild thin player logs after concurrent warm races.
    */
   force?: boolean;
+  /** Clear the warmed-fixture set for each league×season before ingesting. */
+  resetWarmed?: boolean;
 };
 
 export type SoccerAfWarmLeagueResult = {
@@ -488,13 +490,17 @@ export async function warmSoccerAfClubCache(options: SoccerAfWarmOptions = {}): 
   const refreshInjuries = options.refreshInjuries !== false;
   const refreshStandings = options.refreshStandings !== false;
   const force = options.force === true;
+  const resetWarmed = options.resetWarmed === true;
 
   const leagues = resolveSoccerClubWarmLeagues(scope);
   // Fair share across (league × season) so Prem / current season cannot starve the rest.
+  // Force: full maxFixtures per slot so history refill isn't capped at ~40/league.
   const slotCount = Math.max(1, leagues.length * seasons.length);
-  const perSlotCap = Math.max(1, Math.ceil(maxFixtures / slotCount));
+  const perSlotCap = force
+    ? maxFixtures
+    : Math.max(1, Math.ceil(maxFixtures / slotCount));
   const results: SoccerAfWarmLeagueResult[] = [];
-  let fixturesBudget = maxFixtures;
+  let fixturesBudget = force ? maxFixtures * slotCount : maxFixtures;
   const seasonOrder = [...seasons].sort((a, b) => b - a);
 
   type WarmSlot = { league: SoccerClubLeague; season: number; warmedCount: number };
@@ -510,7 +516,12 @@ export async function warmSoccerAfClubCache(options: SoccerAfWarmOptions = {}): 
     }
   }
   // Least-filled slots first; among ties prefer current season, then other recent seasons.
+  // Force: newest season first, then league order — refill chart history deterministically.
   warmSlots.sort((a, b) => {
+    if (force) {
+      if (a.season !== b.season) return b.season - a.season;
+      return a.league.key.localeCompare(b.league.key);
+    }
     if (a.warmedCount !== b.warmedCount) return a.warmedCount - b.warmedCount;
     const aCurrent = a.season === currentSeason ? 0 : 1;
     const bCurrent = b.season === currentSeason ? 0 : 1;
@@ -551,7 +562,15 @@ export async function warmSoccerAfClubCache(options: SoccerAfWarmOptions = {}): 
         season,
         fixtureIds: [],
       };
-      const warmedSet = new Set(warmed.fixtureIds);
+      const warmedSet = new Set(resetWarmed ? [] : warmed.fixtureIds);
+      if (resetWarmed) {
+        await writeSoccerAfWarmedFixtures({
+          fetchedAt: new Date().toISOString(),
+          leagueId: league.leagueId,
+          season,
+          fixtureIds: [],
+        });
+      }
       leagueResult.alreadyWarmed = warmedSet.size;
 
       const fixtures = await afLoadFixtures(league.leagueId, season);
@@ -561,9 +580,9 @@ export async function warmSoccerAfClubCache(options: SoccerAfWarmOptions = {}): 
         .sort((a, b) => (b.fixture.timestamp || 0) - (a.fixture.timestamp || 0));
       leagueResult.finishedFixtures = finished.length;
 
-      const pending = force
-        ? finished
-        : finished.filter((f) => !warmedSet.has(f.fixture.id));
+      // Always walk un-warmed fixtures (after optional reset). Never re-loop the same
+      // newest slice forever — that left every player stuck at ~20 games.
+      const pending = finished.filter((f) => !warmedSet.has(f.fixture.id));
       const rosterAccumulator = new Map<string, SoccerAfRosterPlayer>();
       const existingRoster = await readSoccerAfRoster(league.leagueId, season);
       if (existingRoster?.players) {

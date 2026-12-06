@@ -54,8 +54,16 @@ async function warmSeason(season: number) {
   const scope = String(process.env.SOCCER_AF_SCOPE || 'all');
   const maxPasses = Math.max(1, Math.min(40, Number(process.env.SOCCER_AF_PASSES_PER_SEASON || 20)));
   const force = String(process.env.SOCCER_AF_FORCE || '0') === '1';
+  const resetWarmed = String(process.env.SOCCER_AF_RESET_WARMED || (force ? '1' : '0')) === '1';
 
-  console.log(`[warm] season ${season} start`, { scope, maxFixtures, maxRequests, maxPasses, force });
+  console.log(`[warm] season ${season} start`, {
+    scope,
+    maxFixtures,
+    maxRequests,
+    maxPasses,
+    force,
+    resetWarmed,
+  });
 
   for (let pass = 1; pass <= maxPasses; pass += 1) {
     const result = await warmSoccerAfClubCache({
@@ -69,6 +77,8 @@ async function warmSeason(season: number) {
       refreshStandings: false,
       includeTeamStats: true,
       force,
+      // Only clear on pass 1 — later passes must continue through older fixtures.
+      resetWarmed: resetWarmed && pass === 1,
     });
 
     const warmed = result.leagues.reduce((s, r) => s + r.warmedThisRun, 0);

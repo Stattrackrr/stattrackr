@@ -20,6 +20,7 @@ const yearsBack = String(process.env.SOCCER_AF_YEARS_BACK || '3').trim();
 const refreshInjuries = String(process.env.SOCCER_AF_REFRESH_INJURIES || '1') !== '0';
 const refreshStandings = String(process.env.SOCCER_AF_REFRESH_STANDINGS || '1') !== '0';
 const force = String(process.env.SOCCER_AF_FORCE || '0') === '1';
+const resetWarmed = String(process.env.SOCCER_AF_RESET_WARMED || '0') === '1';
 const cronSecret = String(process.env.CRON_SECRET || '').trim();
 
 async function main() {
@@ -33,6 +34,7 @@ async function main() {
     refreshInjuries: refreshInjuries ? '1' : '0',
     refreshStandings: refreshStandings ? '1' : '0',
     force: force ? '1' : '0',
+    resetWarmed: resetWarmed ? '1' : '0',
   });
   if (seasons) {
     params.set('seasons', seasons);
