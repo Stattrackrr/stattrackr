@@ -64,7 +64,7 @@ function firstName(profile: PayingProfile): string {
 export function buildSubscriberFeedbackDm(profile: PayingProfile): string {
   const name = firstName(profile);
   return [
-    `Hey ${name} — hope StatTrackr’s treating you well.`,
+    `Hey ${name}, hope StatTrackr’s treating you well.`,
     ``,
     `Curious if you don’t mind sharing: why did you grab the subscription in the first place, and what’s keeping you around?`,
     ``,

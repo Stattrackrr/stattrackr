@@ -295,7 +295,11 @@ function markChatRoomAsRead(userId: string, roomId: string, timestamp = new Date
   if (typeof window === 'undefined') return;
 
   try {
-    window.localStorage.setItem(getChatRoomLastReadKey(userId, roomId), timestamp);
+    const key = getChatRoomLastReadKey(userId, roomId);
+    const existing = window.localStorage.getItem(key);
+    // Never move last-read backwards — that revives badges when switching threads.
+    if (existing && existing >= timestamp) return;
+    window.localStorage.setItem(key, timestamp);
   } catch {
     // Ignore storage access failures on restricted browsers.
   }
@@ -315,9 +319,9 @@ export default function ChatPageClient() {
   const [chatSection, setChatSection] = useState<ChatSection>('community');
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [roomUnreadCounts, setRoomUnreadCounts] = useState<Record<string, number>>({});
+  /** Most-recent activity (ms) so clicked / messaged DMs float to the top. */
+  const [dmActivityAt, setDmActivityAt] = useState<Record<string, number>>({});
   const [dmSearchQuery, setDmSearchQuery] = useState('');
-  const [dmSearchResults, setDmSearchResults] = useState<DmSearchUser[]>([]);
-  const [dmSearchLoading, setDmSearchLoading] = useState(false);
   const [dmSearchError, setDmSearchError] = useState<string | null>(null);
   const [openingDmUserId, setOpeningDmUserId] = useState<string | null>(null);
   /** Discord-style: show the DM pane immediately while the room is created. */
@@ -353,6 +357,7 @@ export default function ChatPageClient() {
   const isMessageListNearBottomRef = useRef(true);
   const shouldScrollToBottomRef = useRef(true);
   const previousRoomIdRef = useRef<string | null>(null);
+  const roomUnreadLoadGenRef = useRef(0);
 
   const replyTarget = useMemo(
     () => messages.find((message) => message.id === replyTargetId) ?? null,
@@ -389,18 +394,14 @@ export default function ChatPageClient() {
     (selectedRoom && isDmChatRoom(selectedRoom)) || pendingDmPeer
   );
   const showMobileDmList = showMessagesLayout && viewer.isAdmin && !dmThreadOpen;
-  const dmPeerIdsWithRooms = useMemo(() => {
-    const ids = new Set<string>();
-    for (const room of dmRooms) {
-      const peerId = dmPeerUserIdFromRoom(room);
-      if (peerId) ids.add(peerId);
-    }
-    return ids;
-  }, [dmRooms]);
-  const directoryMembers = useMemo(
-    () => dmSearchResults.filter((user) => !dmPeerIdsWithRooms.has(user.id)),
-    [dmPeerIdsWithRooms, dmSearchResults]
-  );
+  const bumpDmActivity = useCallback((roomId: string, at = Date.now()) => {
+    setDmActivityAt((current) => {
+      const previous = current[roomId] ?? 0;
+      if (previous >= at) return current;
+      return { ...current, [roomId]: at };
+    });
+  }, []);
+
   const sortedDmRooms = useMemo(() => {
     const q = dmSearchQuery.trim().toLowerCase();
     return [...dmRooms]
@@ -409,23 +410,20 @@ export default function ChatPageClient() {
         return chatRoomDisplayName(room, { viewerIsAdmin: true }).toLowerCase().includes(q);
       })
       .sort((left, right) => {
-        const leftUnread = roomUnreadCounts[left.id] ?? 0;
-        const rightUnread = roomUnreadCounts[right.id] ?? 0;
-        if (leftUnread !== rightUnread) return rightUnread - leftUnread;
+        const leftAt = dmActivityAt[left.id] ?? (Date.parse(left.updated_at || left.created_at) || 0);
+        const rightAt = dmActivityAt[right.id] ?? (Date.parse(right.updated_at || right.created_at) || 0);
+        if (leftAt !== rightAt) return rightAt - leftAt;
         return left.name.localeCompare(right.name);
       });
-  }, [dmRooms, dmSearchQuery, roomUnreadCounts]);
+  }, [dmActivityAt, dmRooms, dmSearchQuery]);
 
   const dmPeerAvatarById = useMemo(() => {
     const map = new Map<string, string | null>();
-    for (const user of dmSearchResults) {
-      map.set(user.id, user.avatarUrl);
-    }
     for (const [userId, profile] of Object.entries(memberProfiles)) {
-      if (!map.has(userId)) map.set(userId, profile.avatarUrl);
+      map.set(userId, profile.avatarUrl);
     }
     return map;
-  }, [dmSearchResults, memberProfiles]);
+  }, [memberProfiles]);
 
   const activeDmPeerName = activeThreadRoom
     ? chatRoomDisplayName(activeThreadRoom, { viewerIsAdmin: viewer.isAdmin })
@@ -653,13 +651,24 @@ export default function ChatPageClient() {
     };
   }, [readOwnDisplayedBadgeIds, viewer.avatarUrl, viewer.loading, viewer.userId]);
 
-  // Live avatars + profile fields for message authors (avatar_url is snapshotted at send time).
+  // Stable primitive so the effect deps array never changes length (React 19 / compiler).
+  const memberProfileIdsKey = useMemo(() => {
+    const ids = new Set<string>();
+    for (const message of messages) {
+      if (message.user_id) ids.add(message.user_id);
+    }
+    for (const room of dmRooms) {
+      const peerId = dmPeerUserIdFromRoom(room);
+      if (peerId) ids.add(peerId);
+    }
+    return Array.from(ids).sort().join(',');
+  }, [dmRooms, messages]);
+
+  // Live avatars + profile fields for message authors and DM peers.
   useEffect(() => {
     if (!canChat || viewer.loading) return;
 
-    const uniqueIds = [
-      ...new Set(messages.map((message) => message.user_id).filter((id): id is string => Boolean(id))),
-    ];
+    const uniqueIds = memberProfileIdsKey ? memberProfileIdsKey.split(',') : [];
     const missingIds = uniqueIds.filter((id) => !memberProfilesFetchedRef.current.has(id));
     if (missingIds.length === 0) return;
 
@@ -732,7 +741,7 @@ export default function ChatPageClient() {
         memberProfilesFetchedRef.current.delete(id);
       }
     };
-  }, [canChat, messages, readOwnDisplayedBadgeIds, viewer.loading, viewer.userId]);
+  }, [canChat, memberProfileIdsKey, readOwnDisplayedBadgeIds, viewer.loading, viewer.userId]);
 
   // Keep the viewer's own chat avatar in sync when they change it in the sidebar.
   useEffect(() => {
@@ -963,8 +972,20 @@ export default function ChatPageClient() {
       return nextCounts;
     });
 
-    void loadMessages(threadRoomId).then(() => {
-      if (!isMounted) return;
+    void loadMessages(threadRoomId).then((loaded) => {
+      if (!isMounted || !viewer.userId || !loaded || loaded.length === 0) return;
+      // Pin last-read to the newest visible message so later reloads can't revive the badge.
+      const latestCreatedAt = loaded.reduce((latest, message) => {
+        if (!latest || message.created_at > latest) return message.created_at;
+        return latest;
+      }, loaded[0].created_at);
+      markChatRoomAsRead(viewer.userId, threadRoomId, latestCreatedAt);
+      setRoomUnreadCounts((current) => {
+        if (!current[threadRoomId]) return current;
+        const nextCounts = { ...current };
+        delete nextCounts[threadRoomId];
+        return nextCounts;
+      });
     });
 
     return () => {
@@ -975,8 +996,9 @@ export default function ChatPageClient() {
   useEffect(() => {
     if (!canChat || !viewer.userId || rooms.length === 0) return;
     const activeRoomId = activeThreadRoom?.id ?? null;
-
-    let isMounted = true;
+    const userId = viewer.userId;
+    const loadGen = ++roomUnreadLoadGenRef.current;
+    const lastReadSnapshots: Record<string, string | null> = {};
 
     const loadRoomUnreadCounts = async () => {
       const nextCounts: Record<string, number> = {};
@@ -988,11 +1010,13 @@ export default function ChatPageClient() {
           }
 
           try {
-            const lastReadAt = getChatRoomLastRead(viewer.userId!, room.id);
+            const lastReadAt = getChatRoomLastRead(userId, room.id);
+            lastReadSnapshots[room.id] = lastReadAt;
             let query = (supabase
               .from('chat_messages') as any)
               .select('id', { count: 'exact', head: true })
               .eq('room_id', room.id)
+              .neq('user_id', userId)
               .is('deleted_at', null);
 
             if (lastReadAt) {
@@ -1009,17 +1033,67 @@ export default function ChatPageClient() {
         })
       );
 
-      if (isMounted) {
-        setRoomUnreadCounts(nextCounts);
+      if (loadGen !== roomUnreadLoadGenRef.current) return;
+
+      // Drop rooms whose last-read advanced while this fetch was in flight.
+      const filtered: Record<string, number> = {};
+      for (const [roomId, count] of Object.entries(nextCounts)) {
+        if (roomId === activeRoomId) continue;
+        const lastReadAt = getChatRoomLastRead(userId, roomId);
+        if (lastReadAt !== lastReadSnapshots[roomId]) continue;
+        filtered[roomId] = count;
       }
+      setRoomUnreadCounts(() => {
+        const next = { ...filtered };
+        if (activeRoomId) delete next[activeRoomId];
+        return next;
+      });
     };
 
     void loadRoomUnreadCounts();
+  }, [activeThreadRoom?.id, rooms, canChat, viewer.userId]);
+
+  const dmRoomIdsKey = useMemo(() => dmRooms.map((room) => room.id).sort().join(','), [dmRooms]);
+
+  // Seed sidebar order from each DM's latest message (most recent at top).
+  useEffect(() => {
+    if (!canChat || !dmRoomIdsKey) return;
+    const roomIds = dmRoomIdsKey.split(',');
+    let cancelled = false;
+
+    void (async () => {
+      const next: Record<string, number> = {};
+      await Promise.all(
+        roomIds.map(async (roomId) => {
+          try {
+            const { data, error } = await (supabase.from('chat_messages') as any)
+              .select('created_at')
+              .eq('room_id', roomId)
+              .is('deleted_at', null)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (error || !data?.created_at) return;
+            next[roomId] = new Date(String(data.created_at)).getTime();
+          } catch {
+            // Order falls back to room timestamps.
+          }
+        })
+      );
+      if (cancelled || Object.keys(next).length === 0) return;
+      setDmActivityAt((current) => {
+        const merged = { ...current };
+        for (const [roomId, at] of Object.entries(next)) {
+          merged[roomId] = Math.max(merged[roomId] ?? 0, at);
+        }
+        return merged;
+      });
+    })();
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, [activeThreadRoom?.id, rooms, canChat, viewer.userId]);
+  }, [canChat, dmRoomIdsKey]);
 
   useEffect(() => {
     if (!canChat || rooms.length === 0) return;
@@ -1040,6 +1114,14 @@ export default function ChatPageClient() {
           (payload) => {
             const nextMessage = payload.new as ChatMessage;
             if (!rooms.some((room) => room.id === nextMessage.room_id)) {
+              return;
+            }
+
+            const activityAt = Date.parse(nextMessage.created_at) || Date.now();
+            bumpDmActivity(nextMessage.room_id, activityAt);
+
+            // Don't badge your own outbound messages.
+            if (viewer.userId && nextMessage.user_id === viewer.userId) {
               return;
             }
 
@@ -1073,7 +1155,7 @@ export default function ChatPageClient() {
         void supabase.removeChannel(channel);
       }
     };
-  }, [activeThreadRoom?.id, rooms, canChat]);
+  }, [activeThreadRoom?.id, bumpDmActivity, canChat, rooms, viewer.userId]);
 
   useEffect(() => {
     if (!reactionPickerMessageId) return;
@@ -1204,55 +1286,6 @@ export default function ChatPageClient() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [activeThreadRoom?.id, canChat, loadMessages]);
-
-  useEffect(() => {
-    if (!viewer.isAdmin || chatSection !== 'messages') {
-      setDmSearchResults([]);
-      setDmSearchError(null);
-      setDmSearchLoading(false);
-      return;
-    }
-
-    const query = dmSearchQuery.trim();
-    let isMounted = true;
-    const timeoutId = window.setTimeout(() => {
-      void (async () => {
-        setDmSearchLoading(true);
-        setDmSearchError(null);
-        try {
-          const {
-            data: { session },
-          } = await supabase.auth.getSession();
-          if (!session?.access_token) {
-            throw new Error('Sign in again to search members.');
-          }
-          const response = await fetch(`/api/chat/dm/search?q=${encodeURIComponent(query)}`, {
-            headers: { Authorization: `Bearer ${session.access_token}` },
-          });
-          const payload = (await response.json().catch(() => null)) as
-            | { users?: DmSearchUser[]; error?: string }
-            | null;
-          if (!response.ok) {
-            throw new Error(payload?.error || 'Unable to load members.');
-          }
-          if (isMounted) {
-            setDmSearchResults(Array.isArray(payload?.users) ? payload.users : []);
-          }
-        } catch (error: unknown) {
-          if (!isMounted) return;
-          setDmSearchResults([]);
-          setDmSearchError(getChatErrorMessage(error) || 'Unable to load members.');
-        } finally {
-          if (isMounted) setDmSearchLoading(false);
-        }
-      })();
-    }, query ? 250 : 0);
-
-    return () => {
-      isMounted = false;
-      window.clearTimeout(timeoutId);
-    };
-  }, [chatSection, dmSearchQuery, viewer.isAdmin]);
 
   useEffect(() => {
     const container = messageListRef.current;
@@ -1388,6 +1421,7 @@ export default function ChatPageClient() {
         URL.revokeObjectURL(image.preview);
         setComposerImage(null);
       }
+      bumpDmActivity(threadRoomId, Date.parse(createdMessage.created_at) || Date.now());
       shouldScrollToBottomRef.current = true;
       setMessages((current) => {
         if (current.some((message) => message.id === createdMessage.id)) {
@@ -1418,6 +1452,7 @@ export default function ChatPageClient() {
     }
   }, [
     activeThreadRoom?.id,
+    bumpDmActivity,
     composerImage,
     loadMessages,
     messageCooldownUntil,
@@ -1482,11 +1517,12 @@ export default function ChatPageClient() {
     (roomId: string) => {
       setPendingDmPeer(null);
       setDmSearchError(null);
+      bumpDmActivity(roomId);
       setSelectedRoomId(roomId);
       resetComposerState();
       window.setTimeout(() => composerRef.current?.focus(), 0);
     },
-    [resetComposerState]
+    [bumpDmActivity, resetComposerState]
   );
 
   const handleSelectSection = useCallback(
@@ -1529,19 +1565,16 @@ export default function ChatPageClient() {
       }
 
       const profile = memberProfiles[userId];
-      const fromSearch = dmSearchResults.find((user) => user.id === userId) ?? null;
       const optimisticPeer: DmSearchUser = {
         id: userId,
-        username: peerHint?.username ?? fromSearch?.username ?? profile?.username ?? null,
+        username: peerHint?.username ?? profile?.username ?? null,
         displayName:
           peerHint?.displayName ||
-          fromSearch?.displayName ||
           profile?.displayName ||
           profile?.username ||
           'Member',
-        email: peerHint?.email ?? fromSearch?.email ?? null,
-        avatarUrl:
-          peerHint?.avatarUrl ?? fromSearch?.avatarUrl ?? profile?.avatarUrl ?? null,
+        email: peerHint?.email ?? null,
+        avatarUrl: peerHint?.avatarUrl ?? profile?.avatarUrl ?? null,
       };
 
       // Discord: open the DM pane immediately, then finish creating the channel.
@@ -1569,6 +1602,7 @@ export default function ChatPageClient() {
           }
           return [...current, namedRoom];
         });
+        bumpDmActivity(namedRoom.id);
         setSelectedRoomId(namedRoom.id);
         setPendingDmPeer(null);
         window.setTimeout(() => composerRef.current?.focus(), 0);
@@ -1579,8 +1613,8 @@ export default function ChatPageClient() {
       }
     },
     [
+      bumpDmActivity,
       dmRooms,
-      dmSearchResults,
       handleSelectRoom,
       memberProfiles,
       openingDmUserId,
@@ -1972,7 +2006,7 @@ export default function ChatPageClient() {
                             type="search"
                             value={dmSearchQuery}
                             onChange={(event) => setDmSearchQuery(event.target.value)}
-                            placeholder="Find or start a DM"
+                            placeholder="Search"
                             className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 dark:border-gray-600 dark:bg-[#111c2d] dark:text-white"
                           />
                         </div>
@@ -1981,109 +2015,67 @@ export default function ChatPageClient() {
                         {dmSearchError ? (
                           <p className="px-2 py-2 text-xs text-red-600 dark:text-red-300">{dmSearchError}</p>
                         ) : null}
-                        {sortedDmRooms.length > 0 ? (
-                          <div className="mb-3">
-                            <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400">
-                              Conversations
-                            </p>
-                            <ul className="space-y-0.5">
-                              {pendingDmPeer ? (
-                                <li key={`pending-${pendingDmPeer.id}`}>
-                                  <button
-                                    type="button"
-                                    className="flex w-full items-center gap-2.5 rounded-lg bg-purple-600 px-2 py-2 text-left text-white"
-                                  >
-                                    <ChatAvatar
-                                      name={pendingDmPeer.displayName}
-                                      avatarUrl={pendingDmPeer.avatarUrl}
-                                    />
-                                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                                      {pendingDmPeer.displayName}
-                                    </span>
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin opacity-80" />
-                                  </button>
-                                </li>
-                              ) : null}
-                              {sortedDmRooms.map((room) => {
-                                const peerId = dmPeerUserIdFromRoom(room);
-                                if (pendingDmPeer && peerId === pendingDmPeer.id) return null;
-                                const isSelected = room.id === activeThreadRoom?.id;
-                                const unreadCount = roomUnreadCounts[room.id] ?? 0;
-                                const unreadLabel = unreadCount > 9 ? '9+' : unreadCount.toString();
-                                const peerAvatar = peerId ? dmPeerAvatarById.get(peerId) ?? null : null;
-                                const peerName = chatRoomDisplayName(room, { viewerIsAdmin: true });
-                                return (
-                                  <li key={room.id}>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSelectRoom(room.id)}
-                                      className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors ${
-                                        isSelected
-                                          ? 'bg-purple-600 text-white'
-                                          : 'text-gray-700 hover:bg-white dark:text-gray-200 dark:hover:bg-white/5'
-                                      }`}
-                                    >
-                                      <ChatAvatar name={peerName} avatarUrl={peerAvatar} />
-                                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                                        {peerName}
-                                      </span>
-                                      {unreadCount > 0 ? (
-                                        <span
-                                          className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none ${
-                                            isSelected ? 'bg-white text-purple-700' : 'bg-red-500 text-white'
-                                          }`}
-                                        >
-                                          {unreadLabel}
-                                        </span>
-                                      ) : null}
-                                    </button>
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </div>
-                        ) : null}
-                        <div>
-                          <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400">
-                            Active / PRO
+                        {sortedDmRooms.length === 0 && !pendingDmPeer ? (
+                          <p className="px-2 py-3 text-xs text-gray-500 dark:text-gray-400">
+                            {dmSearchQuery.trim() ? 'No conversations match that search.' : 'No conversations yet.'}
                           </p>
-                          {dmSearchLoading && directoryMembers.length === 0 ? (
-                            <div className="flex items-center gap-2 px-2 py-3 text-xs text-gray-500 dark:text-gray-400">
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              Loading members...
-                            </div>
-                          ) : directoryMembers.length === 0 ? (
-                            <p className="px-2 py-3 text-xs text-gray-500 dark:text-gray-400">
-                              {dmSearchQuery.trim()
-                                ? 'No active or PRO members match that search.'
-                                : 'No active or PRO members yet.'}
-                            </p>
-                          ) : (
-                            <ul className="space-y-0.5">
-                              {directoryMembers.map((user) => (
-                                <li key={user.id}>
+                        ) : (
+                          <ul className="space-y-0.5">
+                            {pendingDmPeer ? (
+                              <li key={`pending-${pendingDmPeer.id}`}>
+                                <button
+                                  type="button"
+                                  className="flex w-full items-center gap-2.5 rounded-lg bg-purple-600 px-2 py-2 text-left text-white"
+                                >
+                                  <ChatAvatar
+                                    name={pendingDmPeer.displayName}
+                                    avatarUrl={pendingDmPeer.avatarUrl}
+                                  />
+                                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                    {pendingDmPeer.displayName}
+                                  </span>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin opacity-80" />
+                                </button>
+                              </li>
+                            ) : null}
+                            {sortedDmRooms.map((room) => {
+                              const peerId = dmPeerUserIdFromRoom(room);
+                              if (pendingDmPeer && peerId === pendingDmPeer.id) return null;
+                              const isSelected = room.id === activeThreadRoom?.id;
+                              const unreadCount = roomUnreadCounts[room.id] ?? 0;
+                              const unreadLabel = unreadCount > 9 ? '9+' : unreadCount.toString();
+                              const peerAvatar = peerId ? dmPeerAvatarById.get(peerId) ?? null : null;
+                              const peerName = chatRoomDisplayName(room, { viewerIsAdmin: true });
+                              return (
+                                <li key={room.id}>
                                   <button
                                     type="button"
-                                    onClick={() => void handleOpenDm(user.id)}
-                                    disabled={openingDmUserId === user.id}
-                                    className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-gray-700 transition-colors hover:bg-white disabled:opacity-60 dark:text-gray-200 dark:hover:bg-white/5"
+                                    onClick={() => handleSelectRoom(room.id)}
+                                    className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors ${
+                                      isSelected
+                                        ? 'bg-purple-600 text-white'
+                                        : 'text-gray-700 hover:bg-white dark:text-gray-200 dark:hover:bg-white/5'
+                                    }`}
                                   >
-                                    <ChatAvatar name={user.displayName} avatarUrl={user.avatarUrl} />
-                                    <span className="min-w-0 flex-1">
-                                      <span className="block truncate text-sm font-medium">{user.displayName}</span>
-                                      <span className="block truncate text-[11px] text-gray-500 dark:text-gray-400">
-                                        {user.username ? `@${user.username}` : user.email || 'Member'}
-                                      </span>
+                                    <ChatAvatar name={peerName} avatarUrl={peerAvatar} />
+                                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                      {peerName}
                                     </span>
-                                    {openingDmUserId === user.id ? (
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-500" />
+                                    {unreadCount > 0 ? (
+                                      <span
+                                        className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none ${
+                                          isSelected ? 'bg-white text-purple-700' : 'bg-red-500 text-white'
+                                        }`}
+                                      >
+                                        {unreadLabel}
+                                      </span>
                                     ) : null}
                                   </button>
                                 </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
+                              );
+                            })}
+                          </ul>
+                        )}
                       </div>
                     </aside>
                   ) : null}
@@ -2143,7 +2135,7 @@ export default function ChatPageClient() {
                       </h3>
                       <p className="mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">
                         {viewer.isAdmin
-                          ? 'Pick anyone from the left to start chatting.'
+                          ? 'Select a conversation from the left.'
                           : 'When StatTrackr messages you, it will show up here.'}
                       </p>
                     </div>
