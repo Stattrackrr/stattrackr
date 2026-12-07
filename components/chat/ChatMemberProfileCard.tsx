@@ -3,7 +3,7 @@
 import { BadgeInventory } from '@/components/badges/BadgeInventory';
 import { BadgeStrip } from '@/components/badges/BadgeStrip';
 import { displayBadgesFromIds, type EvaluatedBadge } from '@/lib/badges/evaluate';
-import { AtSign, CalendarDays, Check, Copy, X } from 'lucide-react';
+import { AtSign, CalendarDays, Check, Copy, Loader2, MessageSquareText, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 export type ChatMemberProfileCardData = {
@@ -111,9 +111,12 @@ type Props = {
   profile: ChatMemberProfileCardData;
   onClose: () => void;
   onMention?: (username: string) => void;
+  /** Discord-style: open a private DM with this member (admin only). */
+  onMessage?: (userId: string) => void;
+  messageLoading?: boolean;
 };
 
-export function ChatMemberProfileCard({ profile, onClose, onMention }: Props) {
+export function ChatMemberProfileCard({ profile, onClose, onMention, onMessage, messageLoading }: Props) {
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [imageBannerColor, setImageBannerColor] = useState<string | null>(null);
@@ -265,16 +268,29 @@ export function ChatMemberProfileCard({ profile, onClose, onMention }: Props) {
             />
           </div>
 
-          {handle && onMention ? (
-            <button
-              type="button"
-              onClick={() => onMention(profile.username!)}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
-            >
-              <AtSign className="h-4 w-4" />
-              Mention in chat
-            </button>
-          ) : null}
+          <div className="mt-4 flex flex-col gap-2">
+            {onMessage ? (
+              <button
+                type="button"
+                onClick={() => onMessage(profile.userId)}
+                disabled={messageLoading}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {messageLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquareText className="h-4 w-4" />}
+                Message
+              </button>
+            ) : null}
+            {handle && onMention ? (
+              <button
+                type="button"
+                onClick={() => onMention(profile.username!)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm font-semibold text-slate-100 transition-colors hover:bg-white/[0.08]"
+              >
+                <AtSign className="h-4 w-4" />
+                Mention in chat
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
     </div>

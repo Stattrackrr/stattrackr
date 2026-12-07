@@ -4,7 +4,8 @@ export const CHAT_MESSAGE_LIMIT = 50;
 export const CHAT_MAX_MESSAGE_LENGTH = 1500;
 export const CHAT_REACTION_OPTIONS = ['👍', '🔥', '😂', '👀', '💰', '✅'] as const;
 
-export type ChatRoomSlug = 'general' | 'picks';
+export type ChatRoomSlug = string;
+export type ChatRoomKind = 'channel' | 'dm';
 
 export type ChatRoom = {
   id: string;
@@ -12,9 +13,33 @@ export type ChatRoom = {
   name: string;
   description: string | null;
   is_premium: boolean;
+  kind: ChatRoomKind;
   created_at: string;
   updated_at: string;
 };
+
+const DM_PEER_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isDmChatRoom(room: Pick<ChatRoom, 'slug' | 'kind'>): boolean {
+  return room.kind === 'dm' || room.slug.startsWith('dm:');
+}
+
+export function dmPeerUserIdFromRoom(room: Pick<ChatRoom, 'slug'>): string | null {
+  if (!room.slug.startsWith('dm:')) return null;
+  const peerId = room.slug.slice(3);
+  return DM_PEER_UUID_RE.test(peerId) ? peerId : null;
+}
+
+export function chatRoomDisplayName(room: ChatRoom, options?: { viewerIsAdmin?: boolean }): string {
+  if (!isDmChatRoom(room)) {
+    return room.slug === 'general' ? 'Community' : room.name;
+  }
+  if (options?.viewerIsAdmin) {
+    return room.name || 'Member';
+  }
+  return 'StatTrackr';
+}
 
 export type ChatMessage = {
   id: string;
@@ -98,7 +123,38 @@ function normalizeChatMessages(messages: ChatMessage[]): ChatMessage[] {
   }));
 }
 
+function normalizeChatRooms(rows: Array<Partial<ChatRoom> & { id: string; slug: string }>): ChatRoom[] {
+  return rows.map((room) => ({
+    id: room.id,
+    slug: room.slug,
+    name: room.name ?? 'Chat',
+    description: room.description ?? null,
+    is_premium: Boolean(room.is_premium),
+    kind: room.kind === 'dm' || room.slug.startsWith('dm:') ? 'dm' : 'channel',
+    created_at: room.created_at ?? '',
+    updated_at: room.updated_at ?? '',
+  }));
+}
+
 export async function fetchChatRooms(): Promise<ChatRoom[]> {
+  const withKind = await (supabase
+    .from('chat_rooms') as any)
+    .select('id, slug, name, description, is_premium, kind, created_at, updated_at')
+    .order('created_at', { ascending: true });
+
+  if (!withKind.error) {
+    return normalizeChatRooms((withKind.data ?? []) as Array<Partial<ChatRoom> & { id: string; slug: string }>);
+  }
+
+  const missingKind =
+    withKind.error.code === '42703' ||
+    withKind.error.code === 'PGRST204' ||
+    String(withKind.error.message || '').toLowerCase().includes('kind');
+
+  if (!missingKind) {
+    throw withKind.error;
+  }
+
   const { data, error } = await (supabase
     .from('chat_rooms') as any)
     .select('id, slug, name, description, is_premium, created_at, updated_at')
@@ -108,7 +164,28 @@ export async function fetchChatRooms(): Promise<ChatRoom[]> {
     throw error;
   }
 
-  return (data ?? []) as ChatRoom[];
+  return normalizeChatRooms((data ?? []) as Array<Partial<ChatRoom> & { id: string; slug: string }>);
+}
+
+export async function ensureAdminDmRoom(targetUserId: string): Promise<ChatRoom> {
+  const { data, error } = await ((supabase as any).rpc('ensure_admin_dm_room', {
+    target_user_id: targetUserId,
+  }) as any);
+
+  if (error) {
+    throw error;
+  }
+
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | (Partial<ChatRoom> & { id?: string; slug?: string })
+    | null
+    | undefined;
+
+  if (!row?.id || !row?.slug) {
+    throw new Error('Private chat could not be created. Apply the DM migration if you have not yet.');
+  }
+
+  return normalizeChatRooms([row as Partial<ChatRoom> & { id: string; slug: string }])[0];
 }
 
 export async function fetchChatMessages(roomId: string, limit = CHAT_MESSAGE_LIMIT): Promise<ChatMessage[]> {
