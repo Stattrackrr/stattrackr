@@ -78,12 +78,23 @@ async function warmOnce({ scope, season, resetWarmed }) {
     includeTeamStats: '1',
   });
   const url = `${baseUrl}/api/cron/warm-soccer-af?${params}`;
-  const response = await fetch(url, { headers });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(payload?.error || `HTTP ${response.status}`);
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    try {
+      const response = await fetch(url, { headers });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(payload?.error || `HTTP ${response.status}`);
+      }
+      return payload;
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      console.log(JSON.stringify({ retry: attempt, scope, season, error: msg }));
+      await new Promise((r) => setTimeout(r, attempt * 5000));
+    }
   }
-  return payload;
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
 function slotProgress(payload, scope) {

@@ -10,6 +10,7 @@ import {
 } from '@/lib/soccerOpponentBreakdown';
 import { canonicalSoccerStatKey, readPlayerMatchStatNumber } from '@/lib/soccerStatKeyAliases';
 import type { PlayerMatchStats } from '@/lib/soccerPlayerStatsScrape';
+import { normalizeSoccerOpponentKey, soccerTeamsMatch } from '@/lib/soccer/teamNameMatch';
 
 export type SoccerDvpTimeframe = 'season' | 'last10' | 'last5';
 
@@ -574,6 +575,19 @@ function roleFromAfPosition(value: string | null | undefined): SoccerDvpRoleId |
   return roleFromCodeOrRaw(code, value);
 }
 
+/**
+ * AF fixture player rows only label G/D/M/F until lineup formation patches LB/CB/RW/….
+ * Coarse D must fill both Fullback + CB boards; coarse F fills Winger + Striker.
+ */
+function rolesFromAfPosition(value: string | null | undefined): SoccerDvpRoleId[] {
+  const code = String(value || '').trim().toUpperCase();
+  if (!code) return [];
+  if (code === 'D' || code === 'DEF') return ['fullback', 'cb'];
+  if (code === 'F' || code === 'FW' || code === 'FWD') return ['winger', 'striker'];
+  const role = roleFromAfPosition(value);
+  return role ? [role] : [];
+}
+
 function pickOpponentFromAfRows(
   opponentRows: Array<{
     name: string;
@@ -583,12 +597,15 @@ function pickOpponentFromAfRows(
   opponentName: string,
   opponentHref?: string | null
 ): (typeof opponentRows)[number] | null {
-  const target = normalizeOpponentName(opponentName || opponentHref);
+  const targetRaw = opponentName || opponentHref;
+  const target =
+    normalizeSoccerOpponentKey(targetRaw) || normalizeOpponentName(targetRaw);
   if (!target) return null;
   return (
-    opponentRows.find((row) => normalizeOpponentName(row.name) === target) ??
+    opponentRows.find((row) => soccerTeamsMatch(row.name, targetRaw)) ??
     opponentRows.find((row) => {
-      const name = normalizeOpponentName(row.name);
+      const name =
+        normalizeSoccerOpponentKey(row.name) || normalizeOpponentName(row.name);
       return Boolean(name && (name.includes(target) || target.includes(name)));
     }) ??
     null
@@ -765,22 +782,28 @@ export async function buildSoccerLeagueDvpMatrixFromAf(options: {
         if (game.leagueId !== options.leagueId) continue;
         if (game.season !== options.seasonYear) continue;
         if ((game.minutes ?? 0) <= 0) continue;
-        const role = roleFromAfPosition(game.position) ?? roleFromAfPosition(player.position);
-        if (!role) continue;
-        const opponentKey = normalizeOpponentName(game.opponentName);
+        const roles = rolesFromAfPosition(game.position);
+        const fallbackRoles =
+          roles.length > 0 ? roles : rolesFromAfPosition(player.position);
+        if (!fallbackRoles.length) continue;
+        const opponentKey =
+          normalizeSoccerOpponentKey(game.opponentName) ||
+          normalizeOpponentName(game.opponentName);
         if (!opponentKey) continue;
-        const row: AfRow = {
-          match: {
-            matchId: String(game.fixtureId),
-            kickoffUnix: game.kickoffUnix || 0,
-            opponent: game.opponentName,
-          },
-          role,
-          stats: game.stats || {},
-        };
-        const list = rowsByOpponent.get(opponentKey);
-        if (list) list.push(row);
-        else rowsByOpponent.set(opponentKey, [row]);
+        for (const role of fallbackRoles) {
+          const row: AfRow = {
+            match: {
+              matchId: String(game.fixtureId),
+              kickoffUnix: game.kickoffUnix || 0,
+              opponent: game.opponentName,
+            },
+            role,
+            stats: game.stats || {},
+          };
+          const list = rowsByOpponent.get(opponentKey);
+          if (list) list.push(row);
+          else rowsByOpponent.set(opponentKey, [row]);
+        }
       }
     }
   }

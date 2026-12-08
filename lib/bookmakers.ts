@@ -1,3 +1,5 @@
+import { oddsStringToDecimal } from '@/lib/currencyUtils';
+
 // Bookmaker display names and logos
 // Using Google's favicon service as it's more reliable than Clearbit in production
 const getLogoUrl = (domain: string): string => {
@@ -895,6 +897,55 @@ export function getBookmakerRegion(key: string): BookmakerRegion {
   }
 
   return 'other';
+}
+
+type PropsBoardBookLine = {
+  bookmaker?: string | null;
+  overOdds?: string | null;
+  underOdds?: string | null;
+};
+
+function propsBoardLineHasTwoWayOu(line: PropsBoardBookLine): boolean {
+  const over = String(line.overOdds || '').trim();
+  const under = String(line.underOdds || '').trim();
+  return Boolean(over && over !== 'N/A' && under && under !== 'N/A');
+}
+
+/**
+ * Rank props-board book rows: Australian books first, then best over price,
+ * so the collapsed "+N" UI shows the best AU odds instead of a random soft book.
+ */
+export function comparePropsBookmakerLines(a: PropsBoardBookLine, b: PropsBoardBookLine): number {
+  const aAu = getBookmakerRegion(String(a.bookmaker || '')) === 'au' ? 0 : 1;
+  const bAu = getBookmakerRegion(String(b.bookmaker || '')) === 'au' ? 0 : 1;
+  if (aAu !== bAu) return aAu - bAu;
+
+  const aOu = propsBoardLineHasTwoWayOu(a) ? 0 : 1;
+  const bOu = propsBoardLineHasTwoWayOu(b) ? 0 : 1;
+  if (aOu !== bOu) return aOu - bOu;
+
+  const aOver = oddsStringToDecimal(a.overOdds) ?? Number.NEGATIVE_INFINITY;
+  const bOver = oddsStringToDecimal(b.overOdds) ?? Number.NEGATIVE_INFINITY;
+  if (bOver !== aOver) return bOver - aOver;
+
+  const aUnder = oddsStringToDecimal(a.underOdds) ?? Number.NEGATIVE_INFINITY;
+  const bUnder = oddsStringToDecimal(b.underOdds) ?? Number.NEGATIVE_INFINITY;
+  return bUnder - aUnder;
+}
+
+export function rankPropsBookmakerLines<T extends PropsBoardBookLine>(lines: T[]): T[] {
+  return [...lines].sort(comparePropsBookmakerLines);
+}
+
+/** Best over decimal among Australian books in the set (for ranking line groups). */
+export function bestAustralianOverDecimal(lines: PropsBoardBookLine[]): number {
+  let best = Number.NEGATIVE_INFINITY;
+  for (const line of lines) {
+    if (getBookmakerRegion(String(line.bookmaker || '')) !== 'au') continue;
+    const over = oddsStringToDecimal(line.overOdds);
+    if (over != null && over > best) best = over;
+  }
+  return best;
 }
 
 export function getBookmakerInfo(key: string) {

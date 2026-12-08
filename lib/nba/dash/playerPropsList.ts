@@ -8,7 +8,8 @@
 import type { CombinedAflGame, CombinedPlayerProp } from '@/lib/combinedPropsSnapshotTypes';
 import { applyLiveAflPropsCutoff, isAflCommenceTimePropsEligible } from '@/lib/combinedPropsSnapshotTypes';
 import { calculateImpliedProbabilities } from '@/lib/impliedProbability';
-import { getBookmakerRegion } from '@/lib/bookmakers';
+import { getBookmakerRegion, rankPropsBookmakerLines } from '@/lib/bookmakers';
+import { oddsStringToDecimal } from '@/lib/currencyUtils';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getNbaOddsCache, nbaPlayerPropsByStat, normalizeNbaPropPlayerName } from './odds';
 import {
@@ -263,11 +264,19 @@ function toCombinedRow(opts: {
   if (!booksAtLine.length) return null;
 
   const isAu = (row: { book: NbaBookRow }) => getBookmakerRegion(row.book.name) === 'au';
-  const preferred =
-    booksAtLine.find((row) => isTwoWayOuLine(row.match) && isAu(row)) ||
-    booksAtLine.find((row) => isTwoWayOuLine(row.match)) ||
-    booksAtLine.find(isAu) ||
-    booksAtLine[0];
+  const rankBookRow = (row: (typeof booksAtLine)[number]) => {
+    const au = isAu(row) ? 0 : 1;
+    const ou = isTwoWayOuLine(row.match) ? 0 : 1;
+    const over = oddsStringToDecimal(row.match.over) ?? Number.NEGATIVE_INFINITY;
+    return { au, ou, over };
+  };
+  const preferred = [...booksAtLine].sort((a, b) => {
+    const ra = rankBookRow(a);
+    const rb = rankBookRow(b);
+    if (ra.au !== rb.au) return ra.au - rb.au;
+    if (ra.ou !== rb.ou) return ra.ou - rb.ou;
+    return rb.over - ra.over;
+  })[0]!;
   const main = preferred.match;
 
   const implied = calculateImpliedProbabilities(main.over, main.under);
@@ -307,14 +316,14 @@ function toCombinedRow(opts: {
     position,
     nbaPosition: opts.player.position || null,
     nbaPlayType: opts.playType,
-    bookmakerLines: booksAtLine
-      .map(({ book, match }) => ({ bookmaker: book.name, line, overOdds: match.over, underOdds: match.under }))
-      .sort((a, b) => {
-        const aOu = a.underOdds !== 'N/A' && a.overOdds !== 'N/A' ? 1 : 0;
-        const bOu = b.underOdds !== 'N/A' && b.overOdds !== 'N/A' ? 1 : 0;
-        if (bOu !== aOu) return bOu - aOu;
-        return (getBookmakerRegion(a.bookmaker) === 'au' ? 0 : 1) - (getBookmakerRegion(b.bookmaker) === 'au' ? 0 : 1);
-      }),
+    bookmakerLines: rankPropsBookmakerLines(
+      booksAtLine.map(({ book, match }) => ({
+        bookmaker: book.name,
+        line,
+        overOdds: match.over,
+        underOdds: match.under,
+      }))
+    ),
     gameId: opts.game.gameId,
     homeTeam: opts.game.homeTeam,
     awayTeam: opts.game.awayTeam,

@@ -84,6 +84,11 @@ export function normalizeSoccerOpponentKey(value: string | null | undefined): st
     [/\b(?:1\s*)?fc heidenheim\b|\bheidenheim\b/, 'heidenheim'],
     [/\brb leipzig\b|\bleipzig\b/, 'leipzig'],
     [/\bunion berlin\b|\b1 fc union berlin\b/, 'union berlin'],
+    // Netherlands
+    [/\bpsv(?:\s+eindhoven)?\b/, 'psv'],
+    [/\bajax(?:\s+amsterdam)?\b/, 'ajax'],
+    [/\bfeyenoord(?:\s+rotterdam)?\b/, 'feyenoord'],
+    [/\baz(?:\s+alkmaar)?\b/, 'az'],
     // France
     [/\bparis saint[-\s]?germain\b|\bpsg\b/, 'psg'],
     [/\bparis fc\b/, 'paris fc'],

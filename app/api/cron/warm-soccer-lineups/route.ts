@@ -12,9 +12,10 @@ export const maxDuration = 300;
  * patch AF game-log positions → optionally rebuild Defense VS Position.
  *
  * Query:
- *   scope=all|big5|<league-key>
+ *   scope=all|with-feeders|big5|<league-key>
+ *   (scope=all expands to with-feeders so UEFA opponents get LB/CB roles)
  *   season=2026
- *   maxFixtures=250  maxRequests=400
+ *   maxFixtures=500  maxRequests=800
  *   force=1
  *   rebuildDvp=1 (default) | rebuildDvp=0
  */
@@ -25,15 +26,20 @@ export async function GET(request: NextRequest) {
   }
 
   const sp = request.nextUrl.searchParams;
-  const scope = sp.get('scope') || 'all';
+  const scopeRaw = sp.get('scope') || 'all';
+  const scopeLower = String(scopeRaw).trim().toLowerCase();
+  const scope =
+    scopeLower === 'all' || scopeLower === 'domestics' || scopeLower === 'domestic'
+      ? 'with-feeders'
+      : scopeRaw;
   const seasonRaw = Number.parseInt(String(sp.get('season') || ''), 10);
   const season = Number.isFinite(seasonRaw) ? seasonRaw : null;
   const maxFixtures = sp.get('maxFixtures')
     ? Number.parseInt(String(sp.get('maxFixtures')), 10)
-    : 250;
+    : 500;
   const maxRequests = sp.get('maxRequests')
     ? Number.parseInt(String(sp.get('maxRequests')), 10)
-    : 400;
+    : 800;
   const force = sp.get('force') === '1' || sp.get('force') === 'true';
   const rebuildDvp = sp.get('rebuildDvp') !== '0' && sp.get('rebuildDvp') !== 'false';
 

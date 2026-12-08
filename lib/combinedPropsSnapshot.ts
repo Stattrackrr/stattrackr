@@ -468,7 +468,6 @@ export async function buildCombinedPropsSnapshot(
     : Promise.resolve(null);
   const haveTennis = (previousSnapshot?.tennis?.props?.length || 0) > 0;
   const haveNbl = (previousSnapshot?.nbl?.props?.length || 0) > 0;
-  const haveSoccer = (previousSnapshot?.soccer?.props?.length || 0) > 0;
   const aflPromise = AFL_PUBLIC_ENABLED
     ? getAflPlayerPropsList(new Request(aflUrl, { headers }))
     : Promise.resolve(
@@ -485,11 +484,13 @@ export async function buildCombinedPropsSnapshot(
       : NBL_PUBLIC_ENABLED
         ? getNblPlayerPropsList({ refresh }).catch(() => null)
         : Promise.resolve(null),
-    haveSoccer && !refresh
-      ? Promise.resolve(null)
-      : SOCCER_PUBLIC_ENABLED
-        ? getSoccerPlayerPropsList({ refresh }).catch(() => null)
-        : Promise.resolve(null),
+    // Always read soccer list cache (even when snapshot already has rows) so a
+    // thin combined paint slice cannot win over the canonical full list.
+    // Cache-only on the combined build path — `refresh: true` rebuilds soccer for
+    // minutes and stalls every props request sharing this Node process.
+    SOCCER_PUBLIC_ENABLED
+      ? getSoccerPlayerPropsList().catch(() => null)
+      : Promise.resolve(null),
   ]);
   if (haveTennis && !refresh) void tennisWork;
   const tennisPayload =
@@ -500,10 +501,9 @@ export async function buildCombinedPropsSnapshot(
     nblFresh && Array.isArray(nblFresh.data) && nblFresh.data.length > 0
       ? nblFresh
       : nblListFromSnapshot(previousSnapshot);
-  const soccerPayload =
-    soccerFresh && Array.isArray(soccerFresh.data) && soccerFresh.data.length > 0
-      ? soccerFresh
-      : soccerListFromSnapshot(previousSnapshot);
+  const soccerFromSnap = soccerListFromSnapshot(previousSnapshot);
+  const soccerFreshLen = Array.isArray(soccerFresh?.data) ? soccerFresh.data.length : 0;
+  const soccerPayload = soccerFreshLen > 0 ? soccerFresh : soccerFromSnap;
 
   const aflPayload = await aflResponse.json().catch(() => null);
   const nbaProps = nbaList?.data ?? [];

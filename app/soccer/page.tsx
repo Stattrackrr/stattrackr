@@ -1489,11 +1489,6 @@ export default function SoccerDashboardPage() {
   const showOpponentDefensePanels =
     !hasDisplayOpponent || !opponentDomesticResolved || opponentDomestic != null;
 
-  const sameDomesticMatchup =
-    defenseCompetition.leagueId != null &&
-    opponentDomestic?.leagueId != null &&
-    defenseCompetition.leagueId === opponentDomestic.leagueId;
-
   // Stamp leagueId onto the selected player once teams resolve (survives hard refresh).
   useEffect(() => {
     if (!selectedPlayer?.teamId || clubTeams.length === 0) return;
@@ -1743,12 +1738,18 @@ export default function SoccerDashboardPage() {
       )}
       {soccerRightTabsVisited.has('team_matchup') && (
         <div className={soccerRightTab === 'team_matchup' ? 'w-full' : 'hidden'}>
-          {sameDomesticMatchup ? (
+          {defenseCompetition.leagueId != null &&
+          (!hasDisplayOpponent ||
+            opponentDomestic?.leagueId != null ||
+            !opponentDomesticResolved) ? (
             <SoccerTeamMatchupCard
               isDark={placeholderDark}
               teamName={matchupLeft}
               opponentName={displayOpponent}
               leagueId={defenseCompetition.leagueId}
+              opponentLeagueId={
+                opponentDomestic?.leagueId ?? defenseCompetition.leagueId
+              }
               seasonYear={steSeasonYear}
               resolveTeamLogo={(name) => {
                 if (name === matchupLeft) return matchupLeftLogo;
@@ -1758,7 +1759,7 @@ export default function SoccerDashboardPage() {
             />
           ) : (
             <div className="px-2 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
-              Team matchup needs both clubs in the same domestic league.
+              Team matchup unavailable — opponent is outside warmed domestic leagues.
             </div>
           )}
         </div>

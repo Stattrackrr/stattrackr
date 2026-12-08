@@ -7,7 +7,8 @@
 import type { CombinedAflGame, CombinedPlayerProp } from '@/lib/combinedPropsSnapshotTypes';
 import { applyLiveAflPropsCutoff, isAflCommenceTimePropsEligible } from '@/lib/combinedPropsSnapshotTypes';
 import { calculateImpliedProbabilities } from '@/lib/impliedProbability';
-import { getBookmakerRegion } from '@/lib/bookmakers';
+import { getBookmakerRegion, rankPropsBookmakerLines } from '@/lib/bookmakers';
+import { oddsStringToDecimal } from '@/lib/currencyUtils';
 import {
   nbaBookLines,
   nbaFilterMilestoneLinesForPropsPage,
@@ -367,11 +368,19 @@ function toCombinedRow(opts: {
   if (!booksAtLine.length) return null;
 
   const isAu = (row: { book: NbaBookRow }) => getBookmakerRegion(row.book.name) === 'au';
-  const preferred =
-    booksAtLine.find((row) => isTwoWayOuLine(row.match) && isAu(row)) ||
-    booksAtLine.find((row) => isTwoWayOuLine(row.match)) ||
-    booksAtLine.find(isAu) ||
-    booksAtLine[0];
+  const rankBookRow = (row: (typeof booksAtLine)[number]) => {
+    const au = isAu(row) ? 0 : 1;
+    const ou = isTwoWayOuLine(row.match) ? 0 : 1;
+    const over = oddsStringToDecimal(row.match.over) ?? Number.NEGATIVE_INFINITY;
+    return { au, ou, over };
+  };
+  const preferred = [...booksAtLine].sort((a, b) => {
+    const ra = rankBookRow(a);
+    const rb = rankBookRow(b);
+    if (ra.au !== rb.au) return ra.au - rb.au;
+    if (ra.ou !== rb.ou) return ra.ou - rb.ou;
+    return rb.over - ra.over;
+  })[0]!;
   const main = preferred.match;
 
   const implied = calculateImpliedProbabilities(main.over, main.under);
@@ -456,19 +465,14 @@ function toCombinedRow(opts: {
       opts.player.teamId != null && Number.isFinite(opts.player.teamId)
         ? buildAfTeamHref(opts.player.teamId)
         : null,
-    bookmakerLines: booksAtLine
-      .map(({ book, match }) => ({
+    bookmakerLines: rankPropsBookmakerLines(
+      booksAtLine.map(({ book, match }) => ({
         bookmaker: book.name,
         line,
         overOdds: match.over,
         underOdds: match.under,
       }))
-      .sort((a, b) => {
-        const aOu = a.underOdds !== 'N/A' && a.overOdds !== 'N/A' ? 1 : 0;
-        const bOu = b.underOdds !== 'N/A' && b.overOdds !== 'N/A' ? 1 : 0;
-        if (bOu !== aOu) return bOu - aOu;
-        return (getBookmakerRegion(a.bookmaker) === 'au' ? 0 : 1) - (getBookmakerRegion(b.bookmaker) === 'au' ? 0 : 1);
-      }),
+    ),
     gameId: opts.game.eventId,
     homeTeam: opts.game.homeTeam,
     awayTeam: opts.game.awayTeam,
@@ -576,18 +580,65 @@ function emptySoccerListPayload(): SoccerPlayerPropsListPayload {
   };
 }
 
+/** Stale list rows often lack cup/UEFA marks that already exist on the game. */
+function enrichSoccerPropsCompetitionFromGames(
+  props: CombinedPlayerProp[],
+  games: CombinedAflGame[]
+): CombinedPlayerProp[] {
+  if (!props.length || !games.length) return props;
+  const byId = new Map<string, CombinedAflGame>();
+  for (const game of games) {
+    const id = String(game.gameId || '').trim();
+    if (id) byId.set(id, game);
+  }
+  if (!byId.size) return props;
+  let changed = false;
+  const next = props.map((prop) => {
+    if (
+      prop.soccerCompetitionId ||
+      prop.soccerCompetitionKey ||
+      prop.soccerCompetitionName ||
+      prop.soccerCompetitionLogo
+    ) {
+      return prop;
+    }
+    const game = prop.gameId ? byId.get(String(prop.gameId)) : undefined;
+    if (
+      !game ||
+      !(
+        game.soccerCompetitionId ||
+        game.soccerCompetitionKey ||
+        game.soccerCompetitionName ||
+        game.soccerCompetitionLogo
+      )
+    ) {
+      return prop;
+    }
+    changed = true;
+    return {
+      ...prop,
+      soccerCompetitionKey: game.soccerCompetitionKey ?? null,
+      soccerCompetitionId: game.soccerCompetitionId ?? null,
+      soccerCompetitionName: game.soccerCompetitionName ?? null,
+      soccerCompetitionLogo: game.soccerCompetitionLogo ?? null,
+    };
+  });
+  return changed ? next : props;
+}
+
 function payloadFromCache(cached: SoccerListCachePayload): SoccerPlayerPropsListPayload {
   const live = applyLiveAflPropsCutoff(
     Array.isArray(cached.data) ? cached.data : [],
     Array.isArray(cached.games) ? cached.games : []
   );
-  const empty = live.props.length === 0;
+  const props = enrichSoccerPropsCompetitionFromGames(live.props, live.games);
+  const empty = props.length === 0;
   return {
     success: true,
     listSchema: Number(cached.listSchema) || 0,
-    data: live.props,
+    data: props,
     games: live.games,
-    propsCount: live.props.length,
+    propsCount: props.length,
     gamesCount: live.games.length,
     lastUpdated: cached.lastUpdated ?? null,
     nextUpdate: cached.nextUpdate ?? null,
@@ -879,8 +930,9 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
 let listBuildInflight: Promise<SoccerPlayerPropsListPayload> | null = null;
 
 /**
- * Users read the cache only (never rebuild).
+ * Users / combined paint read the cache only (never rebuild on the request path).
  * Oddsnet cron passes `refresh` to rebuild from the stored board; `dryRun` skips the write.
+ * Rebuilding here used to hang `/props` for minutes when combined reconciled soccer.
  */
 export async function getSoccerPlayerPropsList(opts?: {
   refresh?: boolean;
@@ -888,23 +940,22 @@ export async function getSoccerPlayerPropsList(opts?: {
 }): Promise<SoccerPlayerPropsListPayload> {
   if (!opts?.refresh) {
     const cached = await readSoccerPlayerPropsListCache();
-    if (cached?.data?.length && Number(cached.listSchema) === SOCCER_LIST_SCHEMA) {
+    if (cached?.data?.length) {
+      // Serve cached rows even across schema bumps — cron refresh upgrades the board.
       return payloadFromCache(cached);
     }
-    // Schema bump / empty cache: rebuild once so props page is not blank until cron.
-    if (listBuildInflight) return listBuildInflight;
-    listBuildInflight = (async () => {
-      const payload = await buildSoccerPlayerPropsList();
-      if (payload.data.length > 0) {
-        await writeSoccerPlayerPropsListCache(payload);
-        return payload;
-      }
-      if (cached?.data?.length) return payloadFromCache(cached);
-      return payload;
-    })().finally(() => {
-      listBuildInflight = null;
-    });
-    return listBuildInflight;
+    return {
+      success: true,
+      listSchema: SOCCER_LIST_SCHEMA,
+      data: [],
+      games: [],
+      propsCount: 0,
+      gamesCount: 0,
+      lastUpdated: null,
+      nextUpdate: null,
+      noSoccerOdds: true,
+      ingestMessage: SOCCER_USER_NO_ODDS,
+    };
   }
   if (listBuildInflight) return listBuildInflight;
   listBuildInflight = (async () => {

@@ -6,6 +6,8 @@ import { isAfPlayerId } from '@/lib/soccer/clubIds';
 import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
+  soccerAllWarmDomestics,
+  soccerClubLeagueById,
   SOCCER_CLUB_LEAGUES,
 } from '@/lib/soccer/clubLeagues';
 import type { SoccerAfPlayerGameLog } from '@/lib/soccer/clubTypes';
@@ -142,7 +144,31 @@ function limitGames(
   const sorted = [...games].sort((a, b) => b.kickoffUnix - a.kickoffUnix);
   if (timeframe === 'l1') return sorted.slice(0, 1);
   if (timeframe === 'l5') return sorted.slice(0, 5);
-  return sorted.filter((g) => g.season === seasonYear);
+  const current = sorted.filter((g) => g.season === seasonYear);
+  if (current.length > 0) return current;
+  // Fall back one season so Team/Position avg still fills when the AF season
+  // label lags (common right after a European season flip).
+  return sorted.filter((g) => g.season === seasonYear - 1);
+}
+
+/** Prefer the club the player actually represents now (most recent domestic minutes). */
+function resolveFocusTeamId(
+  games: SoccerAfPlayerGameLog[],
+  preferredTeamId?: number | null
+): number | null {
+  if (preferredTeamId != null && Number.isFinite(preferredTeamId) && preferredTeamId > 0) {
+    return preferredTeamId;
+  }
+  const sorted = [...games].sort((a, b) => (b.kickoffUnix || 0) - (a.kickoffUnix || 0));
+  const domestic = sorted.find(
+    (g) =>
+      Number.isFinite(g.teamId) &&
+      Number(g.teamId) > 0 &&
+      soccerClubLeagueById(g.leagueId)?.domestic
+  );
+  if (domestic?.teamId) return Number(domestic.teamId);
+  const any = sorted.find((g) => Number.isFinite(g.teamId) && Number(g.teamId) > 0);
+  return any?.teamId != null ? Number(any.teamId) : null;
 }
 
 function fromGames(games: SoccerAfPlayerGameLog[]): SoccerProfileStats | null {
@@ -237,15 +263,16 @@ export async function loadSoccerPlayerProfile(opts: {
 
   const focusLogs = await readSoccerAfPlayerLogs(playerId);
   const focusGamesAll = focusLogs?.games ?? [];
-  const teamId =
-    opts.teamId != null && Number.isFinite(opts.teamId) && opts.teamId > 0
-      ? opts.teamId
-      : Number(focusGamesAll.find((g) => Number.isFinite(g.teamId))?.teamId) || null;
+  const teamId = resolveFocusTeamId(focusGamesAll, opts.teamId);
 
   const teamGames = teamId
     ? focusGamesAll.filter((g) => Number(g.teamId) === teamId)
     : focusGamesAll;
-  const windowGames = limitGames(teamGames, timeframe, season);
+  let windowGames = limitGames(teamGames, timeframe, season);
+  // If preferred club has no minutes this season, fall back to all clubs for the player line.
+  if (!windowGames.some((g) => n(g.minutes) > 0) && teamGames !== focusGamesAll) {
+    windowGames = limitGames(focusGamesAll, timeframe, season);
+  }
   const player = fromGames(windowGames) ?? emptySoccerProfileStats();
   const sampleGames = windowGames.filter((g) => n(g.minutes) > 0).length;
 
@@ -257,17 +284,22 @@ export async function loadSoccerPlayerProfile(opts: {
   const teamName = windowGames[0]?.teamName || focusGamesAll[0]?.teamName || null;
 
   // Peers: same club for team compare; same-league position peers (cap) for position compare.
+  // Prefer domestic league ids from logs (skip cup/UEFA ids). Include feeder domestics
+  // (Austrian, Eredivisie, …) — product SOCCER_CLUB_LEAGUES alone misses those rosters
+  // and left Team Avg blank for UEFA/feeder clubs.
   const focusLeagueIds = new Set<number>(
     teamGames
       .map((g) => g.leagueId)
-      .filter((id) => Number.isFinite(id) && id > 0)
+      .filter((id) => Number.isFinite(id) && id > 0 && soccerClubLeagueById(id)?.domestic)
   );
   const leagueScope =
-    compare === 'position' && focusLeagueIds.size
-      ? SOCCER_CLUB_LEAGUES.filter((l) => focusLeagueIds.has(l.leagueId))
-      : compare === 'position'
-        ? SOCCER_CLUB_LEAGUES.filter((l) => l.big5)
-        : SOCCER_CLUB_LEAGUES.filter((l) => l.domestic);
+    compare === 'team'
+      ? focusLeagueIds.size > 0
+        ? soccerAllWarmDomestics().filter((l) => focusLeagueIds.has(l.leagueId))
+        : soccerAllWarmDomestics()
+      : compare === 'position' && focusLeagueIds.size
+        ? soccerAllWarmDomestics().filter((l) => focusLeagueIds.has(l.leagueId))
+        : SOCCER_CLUB_LEAGUES.filter((l) => l.big5);
 
   const rosterById = new Map<string, { name: string; position: string | null; teamId: number; matchCount: number }>();
   for (const league of leagueScope) {

@@ -196,6 +196,13 @@ function preservePopulatedSportSlices(
         ? next.tennis
         : previous.tennis,
     nbl: next.nbl?.props?.length ? next.nbl : previous.nbl,
+    soccer: next.soccer?.props?.length
+      ? next.soccer
+      : next.soccer?.noSoccerOdds
+        ? next.soccer
+        : previous.soccer?.props?.length
+          ? previous.soccer
+          : next.soccer,
     afl: next.afl?.props?.length
       ? next.afl
       : next.afl?.noAflOdds
@@ -206,17 +213,100 @@ function preservePopulatedSportSlices(
   };
 }
 
+/**
+ * Paint must stay small. Full soccer list is 2k+ rows and turns combined GET into a
+ * multi‑MB serialize that stalls the Node event loop. Keep prior paint soccer props
+ * when the merged slate grew a lot; always take canonical games for SportMark.
+ */
+const PAINT_SOCCER_PROP_SOFT_CAP = 1200;
+
+function enrichSoccerPropsCompetitionFromGames(
+  props: CombinedPlayerProp[],
+  games: CombinedAflGame[]
+): CombinedPlayerProp[] {
+  if (!props.length || !games.length) return props;
+  const byId = new Map<string, CombinedAflGame>();
+  for (const game of games) {
+    const id = String(game.gameId || '').trim();
+    if (id) byId.set(id, game);
+  }
+  if (!byId.size) return props;
+  let changed = false;
+  const next = props.map((prop) => {
+    if (
+      prop.soccerCompetitionId ||
+      prop.soccerCompetitionKey ||
+      prop.soccerCompetitionName ||
+      prop.soccerCompetitionLogo
+    ) {
+      return prop;
+    }
+    const game = prop.gameId ? byId.get(String(prop.gameId)) : undefined;
+    if (
+      !game ||
+      !(
+        game.soccerCompetitionId ||
+        game.soccerCompetitionKey ||
+        game.soccerCompetitionName ||
+        game.soccerCompetitionLogo
+      )
+    ) {
+      return prop;
+    }
+    changed = true;
+    return {
+      ...prop,
+      soccerCompetitionKey: game.soccerCompetitionKey ?? null,
+      soccerCompetitionId: game.soccerCompetitionId ?? null,
+      soccerCompetitionName: game.soccerCompetitionName ?? null,
+      soccerCompetitionLogo: game.soccerCompetitionLogo ?? null,
+    };
+  });
+  return changed ? next : props;
+}
+
+function paintSoccerSlice(
+  merged: CombinedPropsSnapshot,
+  previousPaint: CombinedPropsSnapshot | null
+): CombinedPropsSnapshot['soccer'] {
+  const next = merged.soccer;
+  if (!next) return previousPaint?.soccer;
+  const nextProps = Array.isArray(next.props) ? next.props : [];
+  const games = Array.isArray(next.games) ? next.games : [];
+  const prevProps = Array.isArray(previousPaint?.soccer?.props)
+    ? previousPaint!.soccer!.props
+    : [];
+  // Ballooning soccer onto paint freezes /props; client hydrates the full list after paint.
+  const props =
+    nextProps.length > PAINT_SOCCER_PROP_SOFT_CAP &&
+    prevProps.length > 0 &&
+    prevProps.length <= PAINT_SOCCER_PROP_SOFT_CAP
+      ? enrichSoccerPropsCompetitionFromGames(prevProps, games)
+      : enrichSoccerPropsCompetitionFromGames(nextProps, games);
+  return {
+    ...next,
+    games,
+    props,
+    noSoccerOdds: props.length === 0 ? Boolean(next.noSoccerOdds) : false,
+  };
+}
+
 /** Write live keys and a 7-day last-good copy. Never persist an empty slate over populated props. */
 export async function persistCombinedPropsSnapshot(
   snapshot: CombinedPropsSnapshot
 ): Promise<CombinedPropsSnapshot> {
-  const previous =
-    (await getCombinedPropsSnapshot()) || (await getCombinedPropsPaintSnapshot());
+  const previousFull = await getCombinedPropsSnapshot();
+  const previousPaint = await getCombinedPropsPaintSnapshot();
+  const previous = previousFull || previousPaint;
   const merged = preservePopulatedSportSlices(snapshot, previous);
   if (combinedSnapshotPropCount(merged) === 0 && combinedSnapshotPropCount(previous) > 0) {
     return previous!;
   }
-  const paint = slimCombinedPropsSnapshotForClient(merged);
+  const paintBase = slimCombinedPropsSnapshotForClient(merged);
+  const paint: CombinedPropsSnapshot = {
+    ...paintBase,
+    soccer: paintSoccerSlice(paintBase, previousPaint) ?? paintBase.soccer,
+  };
   const entries: Array<{ key: string; value: CombinedPropsSnapshot; ttlSeconds: number }> = [
     { key: COMBINED_PROPS_SNAPSHOT_CACHE_KEY, value: merged, ttlSeconds: COMBINED_PROPS_SNAPSHOT_TTL_SECONDS },
     { key: COMBINED_PROPS_PAINT_SNAPSHOT_CACHE_KEY, value: paint, ttlSeconds: COMBINED_PROPS_SNAPSHOT_TTL_SECONDS },

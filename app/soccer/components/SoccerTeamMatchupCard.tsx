@@ -16,24 +16,48 @@ export interface SoccerTeamMatchupCardProps {
   isDark?: boolean;
   teamName?: string | null;
   opponentName?: string | null;
+  /** Selected team's domestic league (offense / "scores"). */
   leagueId?: number | null;
+  /** Opponent's domestic league (defense / "concedes"). Defaults to leagueId. */
+  opponentLeagueId?: number | null;
   seasonYear?: number | null;
   resolveTeamLogo?: (teamName: string) => string | null;
 }
 
+async function fetchStePayload(
+  leagueId: number,
+  year: number,
+  windowN: number
+): Promise<SoccerSteStatsPayload> {
+  const res = await fetch(
+    `/api/soccer/af/team-ste-stats?leagueId=${leagueId}&year=${year}&window=${windowN}`,
+    { cache: 'default' }
+  );
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error || 'Failed to load team matchup');
+  return json as SoccerSteStatsPayload;
+}
+
 /**
- * Team Matchup — NBA World Cup card layout 1:1.
- * Selected team offense vs opponent allowed (defense).
+ * Team Matchup — selected team offense vs opponent allowed (defense).
+ * Works across domestics: Atletico (La Liga scores) vs PSV (Eredivisie concedes).
  */
 export default function SoccerTeamMatchupCard({
   isDark = false,
   teamName = null,
   opponentName = null,
   leagueId = null,
+  opponentLeagueId = null,
   seasonYear = null,
   resolveTeamLogo,
 }: SoccerTeamMatchupCardProps) {
   const matchupSeasonYear = seasonYear ?? currentSoccerClubSeasonYear();
+  const teamLeagueId = leagueId != null && leagueId > 0 ? leagueId : null;
+  const oppLeagueId =
+    opponentLeagueId != null && opponentLeagueId > 0 ? opponentLeagueId : teamLeagueId;
+  const crossLeague =
+    teamLeagueId != null && oppLeagueId != null && teamLeagueId !== oppLeagueId;
+
   const windows = useMemo(
     () =>
       [
@@ -45,13 +69,15 @@ export default function SoccerTeamMatchupCard({
   );
 
   const [windowN, setWindowN] = useState<number>(SEASON_WINDOW);
-  const [payload, setPayload] = useState<SoccerSteStatsPayload | null>(null);
+  const [teamPayload, setTeamPayload] = useState<SoccerSteStatsPayload | null>(null);
+  const [oppPayload, setOppPayload] = useState<SoccerSteStatsPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!leagueId) {
-      setPayload(null);
+    if (!teamLeagueId || !oppLeagueId) {
+      setTeamPayload(null);
+      setOppPayload(null);
       setError(null);
       setLoading(false);
       return;
@@ -59,57 +85,69 @@ export default function SoccerTeamMatchupCard({
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(
-      `/api/soccer/af/team-ste-stats?leagueId=${leagueId}&year=${matchupSeasonYear}&window=${windowN}`,
-      { cache: 'default' }
-    )
-      .then(async (r) => {
-        const json = await r.json();
-        if (!r.ok) throw new Error(json?.error || 'Failed to load team matchup');
-        return json as SoccerSteStatsPayload;
-      })
-      .then((data) => {
-        if (!cancelled) setPayload(data);
-      })
-      .catch((err: Error) => {
+
+    void (async () => {
+      try {
+        if (teamLeagueId === oppLeagueId) {
+          const payload = await fetchStePayload(teamLeagueId, matchupSeasonYear, windowN);
+          if (cancelled) return;
+          setTeamPayload(payload);
+          setOppPayload(payload);
+          return;
+        }
+        const [teamSte, oppSte] = await Promise.all([
+          fetchStePayload(teamLeagueId, matchupSeasonYear, windowN),
+          fetchStePayload(oppLeagueId, matchupSeasonYear, windowN),
+        ]);
         if (cancelled) return;
-        setPayload(null);
-        setError(err.message || 'Failed to load team matchup');
-      })
-      .finally(() => {
+        setTeamPayload(teamSte);
+        setOppPayload(oppSte);
+      } catch (err) {
+        if (cancelled) return;
+        setTeamPayload(null);
+        setOppPayload(null);
+        setError(err instanceof Error ? err.message : 'Failed to load team matchup');
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    })();
+
     return () => {
       cancelled = true;
     };
-  }, [windowN, leagueId, matchupSeasonYear]);
+  }, [windowN, teamLeagueId, oppLeagueId, matchupSeasonYear]);
 
   const teamCode = useMemo(
-    () => resolveSoccerSteTeamCode(teamName, payload),
-    [teamName, payload]
+    () => resolveSoccerSteTeamCode(teamName, teamPayload),
+    [teamName, teamPayload]
   );
   const oppCode = useMemo(
-    () => resolveSoccerSteTeamCode(opponentName, payload),
-    [opponentName, payload]
+    () => resolveSoccerSteTeamCode(opponentName, oppPayload),
+    [opponentName, oppPayload]
   );
 
   const teamLabel =
-    (teamCode && payload?.names?.[teamCode]) || teamName || 'Selected team';
+    (teamCode && teamPayload?.names?.[teamCode]) || teamName || 'Selected team';
   const opponentLabel =
-    (oppCode && payload?.names?.[oppCode]) || opponentName || 'Opponent';
+    (oppCode && oppPayload?.names?.[oppCode]) || opponentName || 'Opponent';
   const teamAbbr = (teamLabel || '').slice(0, 3).toUpperCase();
   const oppAbbr = (opponentLabel || '').slice(0, 3).toUpperCase();
 
   const teamLogo = teamName ? resolveTeamLogo?.(teamName) ?? null : null;
   const oppLogo = opponentName ? resolveTeamLogo?.(opponentName) ?? null : null;
 
-  const rankedSize = payload ? Math.max(payload.teamCount || 0, 10) : 10;
+  const attackRankedSize = teamPayload
+    ? Math.max(teamPayload.teamCount || 0, 10)
+    : 10;
+  const defenseRankedSize = oppPayload
+    ? Math.max(oppPayload.teamCount || 0, 10)
+    : 10;
 
   const rows = useMemo(() => {
-    if (!payload?.forMetrics || !payload?.metrics) return [];
+    if (!teamPayload?.forMetrics || !oppPayload?.metrics) return [];
     return SOCCER_STE_CARD_STAT_KEYS.map((key) => {
-      const forEntry = payload.forMetrics[key];
-      const allowedEntry = payload.metrics[key];
+      const forEntry = teamPayload.forMetrics[key];
+      const allowedEntry = oppPayload.metrics[key];
       const sideLabels = soccerSteMatchupSideLabels(key);
       return {
         key,
@@ -122,12 +160,12 @@ export default function SoccerTeamMatchupCard({
         defenseRank: oppCode ? allowedEntry?.ranks[oppCode] ?? null : null,
       };
     });
-  }, [payload, teamCode, oppCode]);
+  }, [teamPayload, oppPayload, teamCode, oppCode]);
 
-  const teamGames = teamCode ? payload?.games?.[teamCode] ?? 0 : 0;
-  const oppGames = oppCode ? payload?.games?.[oppCode] ?? 0 : 0;
-  const teamTotal = teamCode ? payload?.totalGames?.[teamCode] ?? 0 : 0;
-  const oppTotal = oppCode ? payload?.totalGames?.[oppCode] ?? 0 : 0;
+  const teamGames = teamCode ? teamPayload?.games?.[teamCode] ?? 0 : 0;
+  const oppGames = oppCode ? oppPayload?.games?.[oppCode] ?? 0 : 0;
+  const teamTotal = teamCode ? teamPayload?.totalGames?.[teamCode] ?? 0 : 0;
+  const oppTotal = oppCode ? oppPayload?.totalGames?.[oppCode] ?? 0 : 0;
 
   const formatValue = (key: (typeof SOCCER_STE_CARD_STAT_KEYS)[number], value: number | null) => {
     if (value == null || !Number.isFinite(value)) return '—';
@@ -140,7 +178,7 @@ export default function SoccerTeamMatchupCard({
     if (!rank || !Number.isFinite(rank)) {
       return isDark ? 'bg-gray-800 text-gray-500' : 'bg-gray-200 text-gray-500';
     }
-    const third = rankedSize / 3;
+    const third = attackRankedSize / 3;
     if (rank <= third) return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
     if (rank <= third * 2) return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
     return 'bg-rose-500/15 text-rose-600 dark:text-rose-400';
@@ -150,7 +188,7 @@ export default function SoccerTeamMatchupCard({
     if (!rank || !Number.isFinite(rank)) {
       return isDark ? 'bg-gray-800 text-gray-500' : 'bg-gray-200 text-gray-500';
     }
-    const third = rankedSize / 3;
+    const third = defenseRankedSize / 3;
     if (rank <= third) return 'bg-rose-500/15 text-rose-600 dark:text-rose-400';
     if (rank <= third * 2) return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
     return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
@@ -158,7 +196,7 @@ export default function SoccerTeamMatchupCard({
 
   const attackRankBarColor = (rank: number | null) => {
     if (!rank || !Number.isFinite(rank)) return isDark ? '#4b5563' : '#9ca3af';
-    const third = rankedSize / 3;
+    const third = attackRankedSize / 3;
     if (rank <= third) return '#16a34a';
     if (rank <= third * 2) return '#f59e0b';
     return '#e11d48';
@@ -166,7 +204,7 @@ export default function SoccerTeamMatchupCard({
 
   const defenseRankBarColor = (rank: number | null) => {
     if (!rank || !Number.isFinite(rank)) return isDark ? '#4b5563' : '#9ca3af';
-    const third = rankedSize / 3;
+    const third = defenseRankedSize / 3;
     if (rank <= third) return '#e11d48';
     if (rank <= third * 2) return '#f59e0b';
     return '#16a34a';
@@ -174,19 +212,24 @@ export default function SoccerTeamMatchupCard({
 
   const attackBarPct = (rank: number | null) => {
     if (!rank || !Number.isFinite(rank)) return 0;
-    return Math.max(6, ((rankedSize + 1 - rank) / rankedSize) * 100);
+    return Math.max(6, ((attackRankedSize + 1 - rank) / attackRankedSize) * 100);
   };
 
   const defenseBarPct = (rank: number | null) => {
     if (!rank || !Number.isFinite(rank)) return 0;
-    return Math.max(6, (rank / rankedSize) * 100);
+    return Math.max(6, (rank / defenseRankedSize) * 100);
   };
 
   const hasTeams = Boolean(teamCode && oppCode);
   const noData =
-    Boolean(payload) &&
+    Boolean(teamPayload && oppPayload) &&
     hasTeams &&
     rows.every((r) => r.attackValue == null && r.defenseValue == null);
+
+  const crossLeagueNote =
+    crossLeague && teamPayload && oppPayload
+      ? `${teamPayload.leagueName || 'Team'} offense · ${oppPayload.leagueName || 'Opponent'} defense`
+      : null;
 
   return (
     <div className="w-full min-w-0 flex flex-col px-1.5 py-1">
@@ -227,20 +270,27 @@ export default function SoccerTeamMatchupCard({
         </div>
       </div>
 
-      <div className="mb-2 flex flex-shrink-0 items-center gap-2">
-        <span
-          className={`h-2 w-2 flex-shrink-0 rounded-full ${
-            isDark ? 'bg-cyan-400' : 'bg-cyan-500'
-          } animate-pulse`}
-        />
-        <h4
-          className={`truncate text-sm font-bold uppercase tracking-wider ${
-            isDark ? 'text-white' : 'text-slate-900'
-          }`}
-        >
-          {teamLabel}{' '}
-          <span className={isDark ? 'text-gray-500' : 'text-gray-400'}>vs</span> {opponentLabel}
-        </h4>
+      <div className="mb-2 flex flex-shrink-0 flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <span
+            className={`h-2 w-2 flex-shrink-0 rounded-full ${
+              isDark ? 'bg-cyan-400' : 'bg-cyan-500'
+            } animate-pulse`}
+          />
+          <h4
+            className={`truncate text-sm font-bold uppercase tracking-wider ${
+              isDark ? 'text-white' : 'text-slate-900'
+            }`}
+          >
+            {teamLabel}{' '}
+            <span className={isDark ? 'text-gray-500' : 'text-gray-400'}>vs</span> {opponentLabel}
+          </h4>
+        </div>
+        {crossLeagueNote ? (
+          <p className={`pl-4 text-[10px] font-medium ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+            {crossLeagueNote}
+          </p>
+        ) : null}
       </div>
 
       <div className="pr-0.5">
@@ -248,11 +298,11 @@ export default function SoccerTeamMatchupCard({
           <div className={`text-sm py-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
             Select a team to see the matchup.
           </div>
-        ) : !leagueId ? (
+        ) : !teamLeagueId || !oppLeagueId ? (
           <div className={`text-sm py-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
             League not available for this club yet.
           </div>
-        ) : loading && !payload ? (
+        ) : loading && !teamPayload ? (
           <div className="space-y-2">
             {[0, 1, 2, 3, 4].map((idx) => (
               <div

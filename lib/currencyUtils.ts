@@ -76,6 +76,28 @@ export function americanToDecimal(american: number): number {
   }
 }
 
+/**
+ * Parse a bookmaker odds string (American ±110 or decimal 1.91) into decimal price.
+ * Used to rank "best" Aussie prices on the props board.
+ */
+export function oddsStringToDecimal(oddsStr: string | null | undefined): number | null {
+  if (oddsStr == null) return null;
+  const raw = String(oddsStr).trim();
+  if (!raw || raw.toUpperCase() === 'N/A') return null;
+  const cleaned = raw.replace(/[^0-9.+-]/g, '');
+  const parsed = Number.parseFloat(cleaned);
+  if (!Number.isFinite(parsed) || parsed === 0) return null;
+
+  // Explicit American (+150 / -110) or |value| >= 100.
+  if (/^[+-]/.test(raw) || Math.abs(parsed) >= 100) {
+    return americanToDecimal(parsed);
+  }
+  // Unsigned 1.01–50 → already decimal (AU soccer / many AU boards).
+  if (parsed > 1 && parsed < 50) return parsed;
+  if (parsed < 0) return americanToDecimal(parsed);
+  return americanToDecimal(parsed);
+}
+
 // Format odds based on user preference
 export function formatOdds(
   decimal: number | null | undefined,

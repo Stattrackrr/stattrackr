@@ -1,16 +1,20 @@
 /**
- * Props-page soccer Defence: same Defense VS Position ranks as the soccer dashboard
- * (API-Football season DVP matrix by role × opponent × metric).
+ * Props-page soccer Defence: Defense VS Position ranks for most markets;
+ * Goals uses Opponent Breakdown season goals-allowed (STE) ranks.
  */
 
-import { readSoccerAfDvpMatrix } from '@/lib/soccer/clubCache';
+import { readSoccerAfDvpMatrix, readSoccerAfSteStats } from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
   soccerClubLeagueById,
   soccerClubLeagueByKey,
 } from '@/lib/soccer/clubLeagues';
 import type { SoccerDvpMetricRow, SoccerDvpRoleId } from '@/lib/soccerDvp';
-import { normalizeSoccerOpponentKey } from '@/lib/soccer/teamNameMatch';
+import { normalizeSoccerOpponentKey, soccerTeamsMatch } from '@/lib/soccer/teamNameMatch';
+import {
+  resolveSoccerSteTeamCode,
+  type SoccerSteStatsPayload,
+} from '@/lib/soccer/teamSteStatsShared';
 
 export type SoccerPropDvp = {
   dvpRating: number | null;
@@ -20,11 +24,12 @@ export type SoccerPropDvp = {
 
 const EMPTY: SoccerPropDvp = { dvpRating: null, dvpStatValue: null, dvpFieldSize: null };
 
-/** Prop market → Defense-tab DVP metric (null = no Defence column for that market). */
+/** Prop market → Defense-tab DVP metric (null = no Defence / handled elsewhere). */
 const STAT_TO_DVP_METRIC: Record<string, string | null> = {
   total_shots: 'total_shots',
   shots_on_target: 'shots_on_target',
-  goals: 'goals',
+  // Goals Defence comes from Opponent Breakdown STE goals allowed — see lookupSteGoalsAllowed.
+  goals: null,
   assists: 'goals_assists',
   fouls_suffered: 'fouls_suffered',
   dribbles_attempted: 'dribbles_attempted',
@@ -67,11 +72,14 @@ export function soccerDvpRoleFromPosition(value: string | null | undefined): Soc
   if (!code) return null;
   if (code === 'G' || code === 'GK' || code.includes('GOAL')) return 'goalkeeper';
   if (code === 'LW' || code === 'RW' || code === 'W' || code.includes('WING')) return 'winger';
+  // AF roster often uses single-letter "F" for forwards — must map or Defence stays blank.
   if (
+    code === 'F' ||
     code === 'ST' ||
     code === 'FWD' ||
     code === 'FW' ||
     code === 'CF' ||
+    code === 'ATT' ||
     code.includes('ATTACK') ||
     code.includes('FORWARD') ||
     code.includes('STRIKER')
@@ -103,18 +111,20 @@ export function soccerDvpRoleFromPosition(value: string | null | undefined): Soc
   ) {
     return 'fullback';
   }
+  // Single-letter "D" is a generic defender — treat as CB bucket (same as Defense tab).
   if (code === 'CB' || code === 'DEF' || code === 'D' || code.includes('DEFEN')) return 'cb';
   return null;
 }
 
 function pickOpponent(rows: OpponentRow[], opponentName: string | null | undefined): OpponentRow | null {
+  if (!rows.length) return null;
   const target = normalizeOpponentName(opponentName);
-  if (!target || !rows.length) return null;
+  if (!target && !opponentName) return null;
   return (
-    rows.find((row) => normalizeOpponentName(row.name) === target) ??
+    rows.find((row) => soccerTeamsMatch(row.name, opponentName)) ??
     rows.find((row) => {
       const name = normalizeOpponentName(row.name);
-      return Boolean(name && (name.includes(target) || target.includes(name)));
+      return Boolean(name && target && (name.includes(target) || target.includes(name)));
     }) ??
     null
   );
@@ -130,35 +140,85 @@ function fromMetric(row: SoccerDvpMetricRow | undefined): SoccerPropDvp {
   };
 }
 
+/** Opponent Breakdown “Goals Allowed” — season STE allowed goals rank/value. */
+function lookupSteGoalsAllowed(
+  payload: SoccerSteStatsPayload | undefined,
+  opponentName: string | null | undefined
+): SoccerPropDvp {
+  if (!payload?.metrics?.goals) return EMPTY;
+  const code = resolveSoccerSteTeamCode(opponentName, payload);
+  if (!code) return EMPTY;
+  const rank = payload.metrics.goals.ranks?.[code];
+  if (rank == null || !Number.isFinite(rank) || rank <= 0) return EMPTY;
+  const fromValues = payload.metrics.goals.values?.[code];
+  const fromTeam = payload.teams?.find((t) => t.code === code)?.allowed?.goals;
+  const raw =
+    typeof fromValues === 'number' && Number.isFinite(fromValues)
+      ? fromValues
+      : typeof fromTeam === 'number' && Number.isFinite(fromTeam)
+        ? fromTeam
+        : null;
+  const fieldSize = Math.max(
+    Number(payload.teamCount) || 0,
+    Object.keys(payload.metrics.goals.ranks || {}).length,
+    Array.isArray(payload.teams) ? payload.teams.length : 0
+  );
+  return {
+    dvpRating: Math.trunc(rank),
+    dvpStatValue: raw != null ? Math.round(raw * 100) / 100 : null,
+    dvpFieldSize: fieldSize > 0 ? fieldSize : null,
+  };
+}
+
 /**
- * Load season DVP matrices for the leagues on the props slate (current + prior season).
+ * Load season DVP matrices + STE goals-allowed boards for the leagues on the props slate.
  */
 export async function buildSoccerPropDvpIndex(leagueIds: number[]): Promise<SoccerPropDvpIndex> {
   const unique = [...new Set(leagueIds.filter((id) => Number.isFinite(id) && id > 0))];
   const season = currentSoccerClubSeasonYear();
   const matrices = new Map<number, LeagueMatrix>();
+  const steByLeague = new Map<number, SoccerSteStatsPayload>();
 
   await Promise.all(
     unique.map(async (leagueId) => {
-      for (const seasonYear of [season, season - 1]) {
-        const cached = await readSoccerAfDvpMatrix(leagueId, seasonYear, 'season');
-        if (!cached?.opponentRows?.length) continue;
-        matrices.set(leagueId, {
-          leagueId,
-          seasonYear,
-          opponents: cached.opponentRows.map((row) => ({
-            name: row.name,
-            rowsByRole: row.rowsByRole as Partial<Record<SoccerDvpRoleId, SoccerDvpMetricRow[]>>,
-          })),
-        });
-        break;
-      }
+      await Promise.all([
+        (async () => {
+          for (const seasonYear of [season, season - 1]) {
+            const cached = await readSoccerAfDvpMatrix(leagueId, seasonYear, 'season');
+            if (!cached?.opponentRows?.length) continue;
+            matrices.set(leagueId, {
+              leagueId,
+              seasonYear,
+              opponents: cached.opponentRows.map((row) => ({
+                name: row.name,
+                rowsByRole: row.rowsByRole as Partial<
+                  Record<SoccerDvpRoleId, SoccerDvpMetricRow[]>
+                >,
+              })),
+            });
+            break;
+          }
+        })(),
+        (async () => {
+          for (const seasonYear of [season, season - 1]) {
+            const ste = await readSoccerAfSteStats(leagueId, seasonYear, 0);
+            if (!ste?.metrics?.goals) continue;
+            steByLeague.set(leagueId, ste);
+            break;
+          }
+        })(),
+      ]);
     })
   );
 
   return {
     roleFor: soccerDvpRoleFromPosition,
     lookup: ({ leagueId, opponentName, role, stat }) => {
+      // Goals → Opponent Breakdown goals allowed (team STE), not position DVP.
+      if (stat === 'goals') {
+        if (!leagueId) return EMPTY;
+        return lookupSteGoalsAllowed(steByLeague.get(leagueId), opponentName);
+      }
       if (!leagueId || !role) return EMPTY;
       const metric = STAT_TO_DVP_METRIC[stat];
       if (!metric) return EMPTY;

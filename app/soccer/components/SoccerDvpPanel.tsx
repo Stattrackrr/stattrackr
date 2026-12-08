@@ -45,9 +45,9 @@ type MergedStatRow = {
   strength: StrengthLabel | null;
 };
 
-// v8: Fouls (fouls_committed) filled on outfield Defence board.
-const SOCCER_DVP_SESSION_PREFIX = 'soccer-dvp:v8:';
-const SOCCER_DVP_PLAYER_PREFIX = 'soccer-dvp-player:v8:';
+// v9: coarse AF D/F dual-attribute Fullback+CB / Winger+Striker; shared team-name match.
+const SOCCER_DVP_SESSION_PREFIX = 'soccer-dvp:v9:';
+const SOCCER_DVP_PLAYER_PREFIX = 'soccer-dvp-player:v9:';
 const DVP_BUNDLE_TTL_MS = 6 * 60 * 60 * 1000;
 const dvpInflight = new Map<string, Promise<SoccerDvpApiResponse>>();
 const FALLBACK_ROLES: Array<{ id: SoccerDvpRoleId; label: string }> = [
@@ -705,9 +705,9 @@ export function SoccerDvpPanel({
               <tr className={isDark ? 'text-slate-400' : 'text-slate-500'}>
                 <th className="py-2 px-3 text-left font-semibold tracking-wide">STAT, PER 90</th>
                 <th className="py-2 px-2 w-[28%] font-semibold" />
-                <th className="py-2 px-2 text-center font-semibold">SZN</th>
-                <th className="py-2 px-2 text-center font-semibold">L10</th>
                 <th className="py-2 px-2 text-center font-semibold">L5</th>
+                <th className="py-2 px-2 text-center font-semibold">L10</th>
+                <th className="py-2 px-2 text-center font-semibold">SZN</th>
                 <th className="py-2 px-3 text-right font-semibold">STRENGTH</th>
               </tr>
             </thead>
@@ -740,14 +740,14 @@ export function SoccerDvpPanel({
                         />
                       </div>
                     </td>
-                    <td className={`py-2.5 px-2 text-center font-semibold ${rankTone(row.seasonRank, row.rankedSize, isDark)}`}>
-                      {formatOrdinal(row.seasonRank)}
+                    <td className={`py-2.5 px-2 text-center font-semibold ${rankTone(row.last5Rank, row.rankedSize, isDark)}`}>
+                      {formatOrdinal(row.last5Rank)}
                     </td>
                     <td className={`py-2.5 px-2 text-center font-semibold ${rankTone(row.last10Rank, row.rankedSize, isDark)}`}>
                       {formatOrdinal(row.last10Rank)}
                     </td>
-                    <td className={`py-2.5 px-2 text-center font-semibold ${rankTone(row.last5Rank, row.rankedSize, isDark)}`}>
-                      {formatOrdinal(row.last5Rank)}
+                    <td className={`py-2.5 px-2 text-center font-semibold ${rankTone(row.seasonRank, row.rankedSize, isDark)}`}>
+                      {formatOrdinal(row.seasonRank)}
                     </td>
                     <td className={`py-2.5 px-3 text-right font-bold tracking-wide ${strengthTone(row.strength, isDark)}`}>
                       {row.strength ?? '—'}

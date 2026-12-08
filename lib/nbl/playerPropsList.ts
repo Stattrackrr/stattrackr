@@ -14,6 +14,8 @@ import {
   isAflCommenceTimePropsEligible,
 } from '@/lib/combinedPropsSnapshotTypes';
 import { calculateImpliedProbabilities } from '@/lib/impliedProbability';
+import { getBookmakerRegion, rankPropsBookmakerLines } from '@/lib/bookmakers';
+import { oddsStringToDecimal } from '@/lib/currencyUtils';
 import {
   nblBookLines,
   nblFilterMilestoneLinesForPropsPage,
@@ -588,13 +590,20 @@ function toCombinedRow(opts: {
 
   const hasTwoWayOu = (row: { match: NblPropLine }) =>
     row.match.kind === 'ou' && row.match.under !== 'N/A' && row.match.over !== 'N/A';
-  const preferred =
-    booksAtLine.find((row) => hasTwoWayOu(row) && /sportsbet/i.test(row.book.name)) ||
-    booksAtLine.find((row) => hasTwoWayOu(row) && /tab/i.test(row.book.name)) ||
-    booksAtLine.find((row) => hasTwoWayOu(row)) ||
-    booksAtLine.find((row) => /sportsbet/i.test(row.book.name)) ||
-    booksAtLine.find((row) => /tab/i.test(row.book.name)) ||
-    booksAtLine[0];
+  const isAu = (row: (typeof booksAtLine)[number]) => getBookmakerRegion(row.book.name) === 'au';
+  const rankBookRow = (row: (typeof booksAtLine)[number]) => {
+    const au = isAu(row) ? 0 : 1;
+    const ou = hasTwoWayOu(row) ? 0 : 1;
+    const over = oddsStringToDecimal(row.match.over) ?? Number.NEGATIVE_INFINITY;
+    return { au, ou, over };
+  };
+  const preferred = [...booksAtLine].sort((a, b) => {
+    const ra = rankBookRow(a);
+    const rb = rankBookRow(b);
+    if (ra.au !== rb.au) return ra.au - rb.au;
+    if (ra.ou !== rb.ou) return ra.ou - rb.ou;
+    return rb.over - ra.over;
+  })[0]!;
   const main = preferred.match;
 
   const implied = calculateImpliedProbabilities(main.over, main.under);
@@ -646,18 +655,14 @@ function toCombinedRow(opts: {
       playerId: opts.player.playerId,
       playerName: opts.player.name,
     }),
-    bookmakerLines: booksAtLine
-      .map(({ book, match }) => ({
+    bookmakerLines: rankPropsBookmakerLines(
+      booksAtLine.map(({ book, match }) => ({
         bookmaker: book.name,
         line,
         overOdds: match.over,
         underOdds: match.under,
       }))
-      .sort((a, b) => {
-        const aOu = a.underOdds !== 'N/A' && a.overOdds !== 'N/A' ? 1 : 0;
-        const bOu = b.underOdds !== 'N/A' && b.overOdds !== 'N/A' ? 1 : 0;
-        return bOu - aOu;
-      }),
+    ),
     gameId: opts.game.gameId,
     homeTeam: opts.game.homeTeam,
     awayTeam: opts.game.awayTeam,

@@ -1,4 +1,4 @@
-import { tennisBookIsAustralian } from '@/lib/tennis/oddsTypes';
+import { rankPropsBookmakerLines } from '@/lib/bookmakers';
 
 export type TennisPaintBookmakerLine = {
   bookmaker: string;
@@ -109,10 +109,7 @@ export function bookmakerLinesFromTennisRow(row: TennisPaintRow): TennisPaintBoo
       .map((line) => normalizeBookmakerLine(line, fallback))
       .filter((line): line is TennisPaintBookmakerLine => Boolean(line))
       .filter((line) => !winASet || hasPrice(line.overOdds));
-    return [
-      ...lines.filter((line) => tennisBookIsAustralian(line.bookmaker)),
-      ...lines.filter((line) => !tennisBookIsAustralian(line.bookmaker)),
-    ];
+    return rankPropsBookmakerLines(lines);
   }
   const single = normalizeBookmakerLine(fallback, fallback);
   if (!single || (winASet && !hasPrice(single.overOdds))) return [];
@@ -162,14 +159,34 @@ export function aggregateTennisPropsForPaint<T extends TennisPaintRow>(rows: T[]
       } as T & { bookmakerLines: TennisPaintBookmakerLine[] });
       continue;
     }
-    existing.bookmakerLines = mergeBookmakerLines(existing.bookmakerLines, incoming);
+    existing.bookmakerLines = rankPropsBookmakerLines(
+      mergeBookmakerLines(existing.bookmakerLines, incoming)
+    );
     const existingTip = tennisPaintTipoff(String(existing.gameDate || ''));
     if (!existingTip && tipoff) existing.gameDate = tipoff;
     if (!existing.team && team) existing.team = team;
     if (!existing.opponent && opponent) existing.opponent = opponent;
-    if (!existing.bookmaker && incoming[0]?.bookmaker) existing.bookmaker = incoming[0].bookmaker;
+    const best = existing.bookmakerLines[0];
+    if (best) {
+      existing.bookmaker = best.bookmaker;
+      existing.overOdds = best.overOdds;
+      existing.underOdds = best.underOdds;
+      existing.line = best.line;
+    }
   }
-  return Array.from(grouped.values());
+  return Array.from(grouped.values()).map((row) => {
+    const lines = rankPropsBookmakerLines(row.bookmakerLines || []);
+    const best = lines[0];
+    if (!best) return { ...row, bookmakerLines: lines };
+    return {
+      ...row,
+      bookmakerLines: lines,
+      bookmaker: best.bookmaker || row.bookmaker,
+      overOdds: best.overOdds || row.overOdds,
+      underOdds: best.underOdds || row.underOdds,
+      line: best.line ?? row.line,
+    };
+  });
 }
 
 function hasPrice(value: string | null | undefined): boolean {

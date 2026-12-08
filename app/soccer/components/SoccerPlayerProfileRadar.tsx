@@ -981,14 +981,26 @@ export function SoccerPlayerProfileRadar({
       setFetchError(null);
       return;
     }
-    const softKey = `soccerPlayerProfile:v5:${playerId}|${teamId ?? ''}|${season ?? ''}|${timeframe}|${compare}`;
+    // v6: ignore soft hits that painted player stats with a blank Team/Position avg
+    // (common for UEFA/feeder clubs before roster peers resolved).
+    const softKey = `soccerPlayerProfile:v6:${playerId}|${teamId ?? ''}|${season ?? ''}|${timeframe}|${compare}`;
     let softHit = false;
     try {
       const raw = sessionStorage.getItem(softKey);
       if (raw) {
         const parsed = JSON.parse(raw) as { at?: number; data?: SoccerProfilePayload };
-        if (parsed?.data && parsed.at != null && Date.now() - Number(parsed.at) < 6 * 60 * 60 * 1000) {
-          setFetched(parsed.data);
+        const data = parsed?.data;
+        const sample = Number(data?.sampleGames ?? 0);
+        const compareN = Number(data?.compareCount ?? data?.teammateCount ?? 0);
+        const incompleteTeamCompare =
+          compare === 'team' && sample > 0 && compareN <= 0;
+        if (
+          data &&
+          parsed.at != null &&
+          Date.now() - Number(parsed.at) < 6 * 60 * 60 * 1000 &&
+          !incompleteTeamCompare
+        ) {
+          setFetched(data);
           setFetchError(null);
           setFetchLoading(false);
           softHit = true;
@@ -1006,7 +1018,7 @@ export function SoccerPlayerProfileRadar({
       playerId: String(playerId),
       timeframe,
       compare,
-      v: '5',
+      v: '6',
     });
     if (teamId != null && String(teamId).trim()) params.set('teamId', String(teamId));
     if (season != null && Number.isFinite(season)) params.set('season', String(season));

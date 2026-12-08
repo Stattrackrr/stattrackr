@@ -101,14 +101,91 @@ async function attachCachedNblList(
   };
 }
 
-/** Cache-only fill when the paint snapshot is missing soccer. */
+/**
+ * Cache-only soccer attach. Never rebuilds.
+ *
+ * Paint GETs must NOT swap in the full list (2k+ rows ≈ multi‑MB JSON and stalls the
+ * Node event loop for minutes). Client already background-hydrates
+ * `/api/soccer/player-props/list` after first paint.
+ *
+ * Paint path: keep paint props, attach canonical games, copy cup/UEFA marks onto rows.
+ * Full path (`?full=1`): use the canonical list props.
+ */
+function enrichSoccerPaintPropsCompetition(
+  props: NonNullable<CombinedPropsSnapshot['soccer']>['props'],
+  games: NonNullable<CombinedPropsSnapshot['soccer']>['games']
+): NonNullable<CombinedPropsSnapshot['soccer']>['props'] {
+  if (!props.length || !games.length) return props;
+  const byId = new Map<string, (typeof games)[number]>();
+  for (const game of games) {
+    const id = String(game.gameId || '').trim();
+    if (id) byId.set(id, game);
+  }
+  if (!byId.size) return props;
+  let changed = false;
+  const next = props.map((prop) => {
+    if (
+      prop.soccerCompetitionId ||
+      prop.soccerCompetitionKey ||
+      prop.soccerCompetitionName ||
+      prop.soccerCompetitionLogo
+    ) {
+      return prop;
+    }
+    const game = prop.gameId ? byId.get(String(prop.gameId)) : undefined;
+    if (
+      !game ||
+      !(
+        game.soccerCompetitionId ||
+        game.soccerCompetitionKey ||
+        game.soccerCompetitionName ||
+        game.soccerCompetitionLogo
+      )
+    ) {
+      return prop;
+    }
+    changed = true;
+    return {
+      ...prop,
+      soccerCompetitionKey: game.soccerCompetitionKey ?? null,
+      soccerCompetitionId: game.soccerCompetitionId ?? null,
+      soccerCompetitionName: game.soccerCompetitionName ?? null,
+      soccerCompetitionLogo: game.soccerCompetitionLogo ?? null,
+    };
+  });
+  return changed ? next : props;
+}
+
 async function attachCachedSoccerList(
-  snapshot: CombinedPropsSnapshot
+  snapshot: CombinedPropsSnapshot,
+  opts?: { preferFullList?: boolean }
 ): Promise<CombinedPropsSnapshot> {
   if (!SOCCER_PUBLIC_ENABLED) return snapshot;
-  if (sportSliceHasProps(snapshot.soccer)) return snapshot;
   const payload = await getSoccerPlayerPropsList();
+  const currentProps = Array.isArray(snapshot.soccer?.props) ? snapshot.soccer.props : [];
+  const currentLen = currentProps.length;
+  const listGames = Array.isArray(payload.games) ? payload.games : [];
+  const games = listGames.length > 0 ? listGames : snapshot.soccer?.games || [];
+
   if (!payload.data.length) {
+    if (currentLen > 0) {
+      return {
+        ...snapshot,
+        soccer: {
+          ...(snapshot.soccer || {
+            ok: true,
+            status: 200,
+            lastUpdated: null,
+            nextUpdate: null,
+            ingestMessage: null,
+            noSoccerOdds: false,
+            props: currentProps,
+          }),
+          games,
+          props: enrichSoccerPaintPropsCompetition(currentProps, games),
+        },
+      };
+    }
     return {
       ...snapshot,
       soccer: {
@@ -118,22 +195,28 @@ async function attachCachedSoccerList(
         nextUpdate: payload.nextUpdate ?? null,
         ingestMessage: payload.ingestMessage ?? null,
         noSoccerOdds: true,
-        games: payload.games || [],
+        games,
         props: [],
       },
     };
   }
+
+  const useFullList = opts?.preferFullList === true || currentLen === 0;
+  const props = useFullList
+    ? payload.data
+    : enrichSoccerPaintPropsCompetition(currentProps, games);
+
   return {
     ...snapshot,
     soccer: {
       ok: true,
       status: 200,
-      lastUpdated: payload.lastUpdated ?? null,
-      nextUpdate: payload.nextUpdate ?? null,
-      ingestMessage: payload.ingestMessage ?? null,
-      noSoccerOdds: Boolean(payload.noSoccerOdds) && payload.data.length === 0,
-      games: payload.games || [],
-      props: payload.data,
+      lastUpdated: payload.lastUpdated ?? snapshot.soccer?.lastUpdated ?? null,
+      nextUpdate: payload.nextUpdate ?? snapshot.soccer?.nextUpdate ?? null,
+      ingestMessage: payload.ingestMessage ?? snapshot.soccer?.ingestMessage ?? null,
+      noSoccerOdds: false,
+      games,
+      props,
     },
   };
 }
@@ -194,15 +277,19 @@ export async function GET(request: NextRequest) {
       : filterCombinedSnapshotAflEligibility(
           paintSnapshot || slimCombinedPropsSnapshotForClient(source)
         );
-    // Only hit sport list caches when the paint snapshot is missing that slice.
+    // Tennis/NBL/NBA: only when paint slice is empty.
+    // Soccer: always attach games + competition marks; full list only on ?full=1
+    // (or empty paint). Client background-hydrates the canonical list after paint.
     const needTennis = !sportSliceHasProps(painted.tennis);
     const needNbl = !sportSliceHasProps(painted.nbl);
-    const needSoccer = SOCCER_PUBLIC_ENABLED && !sportSliceHasProps(painted.soccer);
+    const needSoccer = SOCCER_PUBLIC_ENABLED;
     const needNba = NBA_PUBLIC_ENABLED && !sportSliceHasProps(painted.nba);
     const [withTennis, withNbl, withSoccer, withNba] = await Promise.all([
       needTennis ? attachCachedTennisSlice(painted) : Promise.resolve(painted),
       needNbl ? attachCachedNblList(painted) : Promise.resolve(painted),
-      needSoccer ? attachCachedSoccerList(painted) : Promise.resolve(painted),
+      needSoccer
+        ? attachCachedSoccerList(painted, { preferFullList: wantsFull })
+        : Promise.resolve(painted),
       needNba ? attachCachedNbaList(painted) : Promise.resolve(painted),
     ]);
     const merged: CombinedPropsSnapshot = {

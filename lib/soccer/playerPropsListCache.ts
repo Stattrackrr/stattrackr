@@ -7,7 +7,7 @@ import sharedCache from '@/lib/sharedCache';
 import type { CombinedAflGame, CombinedPlayerProp } from '@/lib/combinedPropsSnapshotTypes';
 
 /** Bump when list row shape changes (logos, position fields, …). */
-export const SOCCER_LIST_SCHEMA = 8;
+export const SOCCER_LIST_SCHEMA = 10;
 export const SOCCER_LIST_CACHE_KEY = 'soccer_player_props_list_v7';
 export const SOCCER_LIST_CACHE_TTL_SECONDS = 8 * 60 * 60;
 const SOCCER_LIST_LAST_GOOD_KEY = 'soccer_player_props_list_last_good_v7';

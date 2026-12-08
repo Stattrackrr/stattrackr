@@ -173,8 +173,8 @@ export function soccerAfDvpMatrixKey(
   seasonYear: number,
   timeframe: SoccerAfDvpTimeframe
 ): string {
-  // v2: includes fouls_committed (Fouls) in outfield Defence matrix.
-  return `${PREFIX}:dvp:v2:${leagueId}:${seasonYear}:${timeframe}`;
+  // v3: coarse AF D/F roles dual-attribute to Fullback+CB / Winger+Striker boards.
+  return `${PREFIX}:dvp:v3:${leagueId}:${seasonYear}:${timeframe}`;
 }
 
 export async function readSoccerAfDvpMatrix(
