@@ -106,8 +106,11 @@ export function prefetchSoccerDashboardFromProps(options: {
   }
 
   const urls: string[] = [
+    // Teams need feeders for injuries/ladder; roster stays product-sized here so
+    // props→dash clicks don't contend with a multi-league roster fanout. The
+    // soccer dashboard itself loads scope=with-feeders for teammates.
     '/api/soccer/af/roster?scope=all&minMatches=1',
-    '/api/soccer/af/teams?scope=all',
+    '/api/soccer/af/teams?scope=with-feeders',
   ];
   if (playerName && team) {
     const oddsParams = new URLSearchParams({ player: playerName, team });

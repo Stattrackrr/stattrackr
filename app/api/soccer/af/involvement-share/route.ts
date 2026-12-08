@@ -3,7 +3,7 @@ import { isAfPlayerId } from '@/lib/soccer/clubIds';
 import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
-  SOCCER_CLUB_LEAGUES,
+  soccerAllWarmDomestics,
 } from '@/lib/soccer/clubLeagues';
 import type { SoccerAfPlayerGameLog } from '@/lib/soccer/clubTypes';
 
@@ -112,7 +112,9 @@ export async function GET(request: NextRequest) {
   }
 
   const rosterById = new Map<string, { playerId: string; name: string }>();
-  for (const league of SOCCER_CLUB_LEAGUES.filter((l) => l.domestic)) {
+  // Product + UEFA feeder domestics — feeder clubs (Sturm Graz, PSV, …) must appear here
+  // or Advanced averages collapses to a solo 100% pie with an empty Teammate list.
+  for (const league of soccerAllWarmDomestics()) {
     const roster = await readSoccerAfRoster(league.leagueId, seasonYear);
     for (const p of roster?.players ?? []) {
       if (p.teamId !== teamId) continue;

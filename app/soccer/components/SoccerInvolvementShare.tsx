@@ -415,7 +415,7 @@ export function SoccerInvolvementShare({
       setLoadState('empty');
       return;
     }
-    const softKey = `soccerInvolvementShare:v2:${teamId}|${playerId || ''}|${avgWindow}|${activeTeammate || ''}|${withWithoutMode}`;
+    const softKey = `soccerInvolvementShare:v3:${teamId}|${playerId || ''}|${avgWindow}|${activeTeammate || ''}|${withWithoutMode}`;
     let softHit = false;
     try {
       const raw = localStorage.getItem(softKey) || sessionStorage.getItem(softKey);

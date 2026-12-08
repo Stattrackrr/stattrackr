@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { buildAfTeamHref, parseAfTeamId } from '@/lib/soccer/clubIds';
 import {
   currentSoccerClubSeasonYear,
+  resolveSoccerClubWarmLeagues,
   soccerClubLeagueById,
   soccerClubLeagueByKey,
-  SOCCER_CLUB_LEAGUES,
 } from '@/lib/soccer/clubLeagues';
 import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCache';
 import {
@@ -38,11 +38,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: `Unknown league: ${leagueParam}` }, { status: 400 });
     }
     leagueIds = [league.leagueId];
-  } else if (scope === 'big5' || scope === 'big-5') {
-    leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.big5).map((l) => l.leagueId);
   } else {
-    // Default: every domestic in SOCCER_CLUB_LEAGUES
-    leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic).map((l) => l.leagueId);
+    // Mirror /af/teams: all = product 12; with-feeders = product + UEFA feeders.
+    const leagues = resolveSoccerClubWarmLeagues(scope || 'all');
+    if (!leagues.length && scope) {
+      return NextResponse.json({ success: false, error: `Unknown scope: ${scope}` }, { status: 400 });
+    }
+    leagueIds = leagues.map((l) => l.leagueId);
   }
 
   const players: Array<{

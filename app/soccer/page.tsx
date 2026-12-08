@@ -32,8 +32,9 @@ import type { SoccerPlayerPropsChartSnapshot } from '@/app/soccer/components/soc
 import { isGoalkeeperPosition } from '@/app/soccer/components/soccerPlayerStatCatalog';
 import {
   currentSoccerClubSeasonYear,
+  isSoccerCupCompetitionId,
+  soccerAllWarmDomestics,
   soccerClubLeagueById,
-  SOCCER_CLUB_LEAGUES,
 } from '@/lib/soccer/clubLeagues';
 import { buildAfTeamHref, isAfPlayerId, parseAfTeamId } from '@/lib/soccer/clubIds';
 import {
@@ -445,6 +446,15 @@ export default function SoccerDashboardPage() {
     teamId: number | null;
   } | null>(null);
   const [opponentDomesticResolved, setOpponentDomesticResolved] = useState(false);
+  /**
+   * Player club → domestic when clubTeams miss (feeders) or props stamped a cup id.
+   * Injuries / ladder / Advanced averages context must never key off UEFA/cup comps.
+   */
+  const [playerDomestic, setPlayerDomestic] = useState<{
+    leagueId: number;
+    leagueName: string;
+    country: string | null;
+  } | null>(null);
   const [nextGameTipoff, setNextGameTipoff] = useState<Date | null>(null);
   const [isGameInProgress, setIsGameInProgress] = useState(false);
   const [countdown, setCountdown] = useState<{
@@ -863,7 +873,9 @@ export default function SoccerDashboardPage() {
     setRosterError(null);
     void (async () => {
       try {
-        const res = await fetch('/api/soccer/af/roster?scope=all&minMatches=1', { cache: 'default' });
+        const res = await fetch('/api/soccer/af/roster?scope=with-feeders&minMatches=1', {
+          cache: 'default',
+        });
         const data = (await res.json().catch(() => null)) as {
           success?: boolean;
           error?: string;
@@ -934,7 +946,7 @@ export default function SoccerDashboardPage() {
     setTeamsError(null);
     void (async () => {
       try {
-        const res = await fetch('/api/soccer/af/teams?scope=all', { cache: 'default' });
+        const res = await fetch('/api/soccer/af/teams?scope=with-feeders', { cache: 'default' });
         const data = (await res.json().catch(() => null)) as {
           success?: boolean;
           error?: string;
@@ -1381,31 +1393,39 @@ export default function SoccerDashboardPage() {
       selectedPlayer?.leagueId != null && Number.isFinite(selectedPlayer.leagueId) && selectedPlayer.leagueId > 0
         ? selectedPlayer.leagueId
         : null;
-    const leagueId =
-      (club?.leagueId != null && club.leagueId > 0 ? club.leagueId : null) ?? persistedLeagueId;
-    if (leagueId != null) {
-      const known = soccerClubLeagueById(leagueId) ?? SOCCER_CLUB_LEAGUES.find((l) => l.leagueId === leagueId);
+    const candidates = [
+      club?.leagueId != null && club.leagueId > 0 ? club.leagueId : null,
+      persistedLeagueId,
+      playerDomestic?.leagueId ?? null,
+    ];
+    for (const raw of candidates) {
+      if (raw == null || raw <= 0) continue;
+      // Cup / UEFA ids are not domestics — injuries + ladder APIs reject them.
+      if (isSoccerCupCompetitionId(raw)) continue;
+      const known = soccerClubLeagueById(raw);
+      if (!known) continue;
       return {
-        name: known?.name ?? club?.leagueName ?? 'League',
-        country: known?.country ?? null,
-        leagueId,
+        name: known.name,
+        country: known.country ?? null,
+        leagueId: known.leagueId,
       };
     }
-    const leagueName = String(club?.leagueName || '').trim();
+    const leagueName = String(club?.leagueName || playerDomestic?.leagueName || '').trim().toLowerCase();
     if (leagueName) {
-      const known = SOCCER_CLUB_LEAGUES.find(
-        (l) => l.name.toLowerCase() === leagueName.toLowerCase()
-      );
-      return {
-        name: known?.name ?? leagueName,
-        country: known?.country ?? null,
-        leagueId: known?.leagueId ?? null,
-      };
+      const known = soccerAllWarmDomestics().find((l) => l.name.toLowerCase() === leagueName);
+      if (known) {
+        return {
+          name: known.name,
+          country: known.country ?? null,
+          leagueId: known.leagueId,
+        };
+      }
     }
     // Never invent Premier League — wrong-league DVP + abort storms on refresh.
     return { name: null as string | null, country: null as string | null, leagueId: null as number | null };
   }, [
     clubTeams,
+    playerDomestic,
     selectedPlayer?.leagueId,
     selectedPlayer?.teamHref,
     selectedPlayer?.teamId,
@@ -1489,14 +1509,115 @@ export default function SoccerDashboardPage() {
   const showOpponentDefensePanels =
     !hasDisplayOpponent || !opponentDomesticResolved || opponentDomestic != null;
 
-  // Stamp leagueId onto the selected player once teams resolve (survives hard refresh).
+  // Stamp domestic leagueId onto the selected player once teams resolve (survives hard refresh).
   useEffect(() => {
     if (!selectedPlayer?.teamId || clubTeams.length === 0) return;
     const club = clubTeams.find((t) => t.teamId === selectedPlayer.teamId);
     const leagueId = club?.leagueId != null && club.leagueId > 0 ? club.leagueId : null;
-    if (leagueId == null || selectedPlayer.leagueId === leagueId) return;
+    if (leagueId == null || isSoccerCupCompetitionId(leagueId)) return;
+    if (!soccerClubLeagueById(leagueId)) return;
+    if (selectedPlayer.leagueId === leagueId) return;
     setSelectedPlayer((prev) => (prev ? { ...prev, leagueId } : prev));
   }, [clubTeams, selectedPlayer?.teamId, selectedPlayer?.leagueId]);
+
+  // Resolve player club → domestic when clubTeams miss or props stamped a cup id.
+  useEffect(() => {
+    const stampDomestic = (next: {
+      leagueId: number;
+      leagueName: string;
+      country: string | null;
+    }) => {
+      setPlayerDomestic((prev) =>
+        prev?.leagueId === next.leagueId &&
+        prev.leagueName === next.leagueName &&
+        prev.country === next.country
+          ? prev
+          : next
+      );
+    };
+    const teamId =
+      soccerPropsMode === 'player'
+        ? selectedPlayer?.teamId ?? parseAfTeamId(selectedPlayer?.teamHref) ?? null
+        : parseAfTeamId(selectedTeamHref) ??
+          clubTeams.find((t) => t.name === selectedTeam)?.teamId ??
+          null;
+    const teamName =
+      soccerPropsMode === 'player'
+        ? String(selectedPlayer?.team || '').trim()
+        : String(selectedTeam || '').trim();
+    const club = teamId != null ? clubTeams.find((t) => t.teamId === teamId) : null;
+    const localId = club?.leagueId != null && club.leagueId > 0 ? club.leagueId : null;
+    if (localId != null && !isSoccerCupCompetitionId(localId) && soccerClubLeagueById(localId)) {
+      const known = soccerClubLeagueById(localId)!;
+      stampDomestic({
+        leagueId: known.leagueId,
+        leagueName: known.name,
+        country: known.country ?? null,
+      });
+      return;
+    }
+    const persisted = selectedPlayer?.leagueId;
+    if (
+      persisted != null &&
+      persisted > 0 &&
+      !isSoccerCupCompetitionId(persisted) &&
+      soccerClubLeagueById(persisted)
+    ) {
+      const known = soccerClubLeagueById(persisted)!;
+      stampDomestic({
+        leagueId: known.leagueId,
+        leagueName: known.name,
+        country: known.country ?? null,
+      });
+      return;
+    }
+    if (teamId == null && !teamName) {
+      setPlayerDomestic(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const params = new URLSearchParams();
+        if (teamId != null) params.set('teamId', String(teamId));
+        if (teamName) params.set('teamName', teamName);
+        const res = await fetch(`/api/soccer/af/resolve-domestic?${params}`, { cache: 'default' });
+        const json = (await res.json().catch(() => null)) as {
+          found?: boolean;
+          leagueId?: number;
+          leagueName?: string;
+          country?: string | null;
+        } | null;
+        if (cancelled) return;
+        if (json?.found && json.leagueId != null && json.leagueId > 0) {
+          stampDomestic({
+            leagueId: json.leagueId,
+            leagueName: json.leagueName || 'League',
+            country: json.country ?? null,
+          });
+          setSelectedPlayer((prev) =>
+            prev && prev.leagueId !== json.leagueId ? { ...prev, leagueId: json.leagueId! } : prev
+          );
+        } else {
+          setPlayerDomestic(null);
+        }
+      } catch {
+        if (!cancelled) setPlayerDomestic(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    clubTeams,
+    selectedPlayer?.leagueId,
+    selectedPlayer?.team,
+    selectedPlayer?.teamHref,
+    selectedPlayer?.teamId,
+    selectedTeam,
+    selectedTeamHref,
+    soccerPropsMode,
+  ]);
 
   /** Pitch / situation cards for xgstats leagues (outfield). Keep slot while leagueId resolves. */
   const showXgstatsCards = useMemo(() => {

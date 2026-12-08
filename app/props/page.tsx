@@ -5124,7 +5124,9 @@ export default function NBALandingPage() {
               .slice(0, 40)
           );
         } else if (propsSport === 'soccer') {
-          const res = await fetch('/api/soccer/af/roster?scope=all&minMatches=1', { cache: 'default' });
+          const res = await fetch('/api/soccer/af/roster?scope=with-feeders&minMatches=1', {
+            cache: 'default',
+          });
           const data = await res.json();
           if (!res.ok) throw new Error(data?.error || 'Failed to load soccer players');
           const list = Array.isArray(data?.players) ? data.players : [];

@@ -3,9 +3,9 @@ import { afLoadInjuries } from '@/lib/soccer/apiFootball';
 import { readSoccerAfInjuries, writeSoccerAfInjuries } from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
+  soccerAllWarmDomestics,
   soccerClubLeagueById,
   soccerClubLeagueByKey,
-  SOCCER_CLUB_LEAGUES,
 } from '@/lib/soccer/clubLeagues';
 import type { SoccerAfInjuriesCache } from '@/lib/soccer/clubTypes';
 
@@ -109,7 +109,8 @@ export async function GET(request: NextRequest) {
   const cacheOnly = sp.get('cacheOnly') === '1';
 
   try {
-    let leagues = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic);
+    // Product + feeders — feeder clubs need their domestic injury cache addressable.
+    let leagues = soccerAllWarmDomestics();
     if (leagueParam) {
       const byKey = soccerClubLeagueByKey(leagueParam);
       const asId = Number.parseInt(leagueParam, 10);

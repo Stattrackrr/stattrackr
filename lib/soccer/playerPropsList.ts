@@ -631,70 +631,17 @@ function enrichSoccerPropsCompetitionFromGames(
 }
 
 /**
- * Re-stamp Defence from live Redis DVP/STE so the props badge matches the
- * Defense-tab SZN rank (list cache otherwise serves a baked, often-stale #).
+ * Cache reads stay cheap: return baked Defence ranks from the oddsnet refresh.
+ * Live re-stamp used to run on every `/props` paint (combined + soccer list) and
+ * routinely spent multiple seconds building domestic indexes / DVP matrices —
+ * including AF rebuilds on miss. Cron refresh already stamps ranks into Redis.
  */
-async function enrichSoccerPropsDvpFromLiveMatrix(
-  props: CombinedPlayerProp[]
-): Promise<CombinedPlayerProp[]> {
-  if (!props.length) return props;
-  try {
-    const domestic = await getSoccerDomesticTeamIndex();
-    const leagueIds = new Set<number>();
-    for (const prop of props) {
-      const oppLeague = resolveDomesticLeagueIdForTeam(domestic, null, prop.opponent);
-      if (oppLeague != null) leagueIds.add(oppLeague);
-      const playerLeague = Number(prop.soccerLeagueId);
-      if (Number.isFinite(playerLeague) && playerLeague > 0) leagueIds.add(playerLeague);
-    }
-    if (!leagueIds.size) return props;
-    const dvpIndex = await buildSoccerPropDvpIndex([...leagueIds]);
-    return props.map((prop) => {
-      const stat =
-        STAT_FROM_PROPS_TYPE[String(prop.statType || '').trim().toUpperCase()] ||
-        String(prop.statType || '')
-          .trim()
-          .toLowerCase()
-          .replace(/\s+/g, '_');
-      if (!stat) return prop;
-      const role =
-        (prop.soccerRole as ReturnType<SoccerPropDvpIndex['roleFor']> | null | undefined) ??
-        dvpIndex.roleFor(prop.soccerPosition);
-      const leagueId =
-        resolveDomesticLeagueIdForTeam(domestic, null, prop.opponent) ??
-        (Number(prop.soccerLeagueId) > 0 ? Number(prop.soccerLeagueId) : null);
-      const dvp = dvpIndex.lookup({
-        leagueId,
-        opponentName: prop.opponent,
-        role,
-        stat,
-      });
-      if (
-        dvp.dvpRating === prop.dvpRating &&
-        dvp.dvpStatValue === prop.dvpStatValue &&
-        dvp.dvpFieldSize === prop.dvpFieldSize
-      ) {
-        return prop;
-      }
-      return {
-        ...prop,
-        dvpRating: dvp.dvpRating,
-        dvpStatValue: dvp.dvpStatValue,
-        dvpFieldSize: dvp.dvpFieldSize,
-      };
-    });
-  } catch {
-    return props;
-  }
-}
-
 async function payloadFromCache(cached: SoccerListCachePayload): Promise<SoccerPlayerPropsListPayload> {
   const live = applyLiveAflPropsCutoff(
     Array.isArray(cached.data) ? cached.data : [],
     Array.isArray(cached.games) ? cached.games : []
   );
-  const withComp = enrichSoccerPropsCompetitionFromGames(live.props, live.games);
-  const props = await enrichSoccerPropsDvpFromLiveMatrix(withComp);
+  const props = enrichSoccerPropsCompetitionFromGames(live.props, live.games);
   const empty = props.length === 0;
   return {
     success: true,
@@ -868,7 +815,7 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
   ];
   const [logsByPlayer, dvpIndex, teamsByLeague] = await Promise.all([
     loadLogsByPlayer(candidates.map((c) => String(c.player.playerId))),
-    buildSoccerPropDvpIndex(leagueIds),
+    buildSoccerPropDvpIndex(leagueIds, { allowRebuild: true }),
     (async () => {
       const map = new Map<number, Array<{ teamId: number; name: string }>>();
       await Promise.all(
@@ -1005,7 +952,7 @@ export async function getSoccerPlayerPropsList(opts?: {
     const cached = await readSoccerPlayerPropsListCache();
     if (cached?.data?.length) {
       // Serve cached rows even across schema bumps — cron refresh upgrades the board.
-      // Defence ranks are re-stamped from live Redis DVP/STE on every read.
+      // Do not re-stamp Defence on read (that stalled combined + list paint ~5s).
       return payloadFromCache(cached);
     }
     return {

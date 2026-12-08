@@ -3,9 +3,14 @@ import { authorizeCronRequest } from '@/lib/cronAuth';
 import { readSoccerPlayerPropsListCache } from '@/lib/soccer/playerPropsListCache';
 import {
   currentSoccerClubSeasonYear,
+  isSoccerCupCompetitionId,
   soccerClubChartHistoryYears,
   soccerClubLeagueById,
 } from '@/lib/soccer/clubLeagues';
+import {
+  getSoccerDomesticTeamIndex,
+  resolveDomesticLeagueIdForTeam,
+} from '@/lib/soccer/clubDomesticResolve';
 import { soccerLeagueSupportsXgstats } from '@/lib/soccer/xgstats/leagues';
 import { isAfPlayerId } from '@/lib/soccer/clubIds';
 import { GET as rosterGET } from '@/app/api/soccer/af/roster/route';
@@ -106,21 +111,43 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  // Injuries / ladder only exist for warmed domestics (product + feeders). Map cup /
+  // UEFA props rows onto each club's domestic so feeder teams aren't skipped.
+  const domesticIndex = await getSoccerDomesticTeamIndex();
+  const domesticLeagues = new Set<number>();
+  for (const leagueId of leagues) {
+    if (leagueId > 0 && !isSoccerCupCompetitionId(leagueId) && soccerClubLeagueById(leagueId)) {
+      domesticLeagues.add(leagueId);
+    }
+  }
+  for (const [teamId, t] of teams) {
+    const resolved =
+      resolveDomesticLeagueIdForTeam(domesticIndex, teamId, t.name) ??
+      (t.leagueId != null &&
+      t.leagueId > 0 &&
+      !isSoccerCupCompetitionId(t.leagueId) &&
+      soccerClubLeagueById(t.leagueId)
+        ? t.leagueId
+        : null);
+    if (resolved != null) domesticLeagues.add(resolved);
+  }
+
   const years = soccerClubChartHistoryYears().join(',');
   const season = String(currentSoccerClubSeasonYear());
 
   const shared: Task[] = [
     {
       label: 'roster',
-      run: () => rosterGET(req('/api/soccer/af/roster', { scope: 'all', minMatches: '1' })),
+      run: () =>
+        rosterGET(req('/api/soccer/af/roster', { scope: 'with-feeders', minMatches: '1' })),
     },
     {
       label: 'teams',
-      run: () => teamsGET(req('/api/soccer/af/teams', { scope: 'all' })),
+      run: () => teamsGET(req('/api/soccer/af/teams', { scope: 'with-feeders' })),
     },
   ];
 
-  for (const leagueId of leagues) {
+  for (const leagueId of domesticLeagues) {
     const league = soccerClubLeagueById(leagueId);
     shared.push({
       label: `injuries ${league?.key || leagueId}`,

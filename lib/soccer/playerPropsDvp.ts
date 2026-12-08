@@ -180,8 +180,14 @@ function lookupSteGoalsAllowed(
 
 /**
  * Load season DVP matrices + STE goals-allowed boards for the leagues on the props slate.
+ * Request paths must pass `allowRebuild: false` — rebuilding from AF on a props GET
+ * is what made `/props` sit on the skeleton for multiple seconds.
  */
-export async function buildSoccerPropDvpIndex(leagueIds: number[]): Promise<SoccerPropDvpIndex> {
+export async function buildSoccerPropDvpIndex(
+  leagueIds: number[],
+  opts?: { allowRebuild?: boolean }
+): Promise<SoccerPropDvpIndex> {
+  const allowRebuild = opts?.allowRebuild === true;
   const unique = [...new Set(leagueIds.filter((id) => Number.isFinite(id) && id > 0))];
   const season = currentSoccerClubSeasonYear();
   const matrices = new Map<number, LeagueMatrix>();
@@ -194,9 +200,8 @@ export async function buildSoccerPropDvpIndex(leagueIds: number[]): Promise<Socc
           const league = soccerClubLeagueById(leagueId);
           for (const seasonYear of [season, season - 1]) {
             let cached = await readSoccerAfDvpMatrix(leagueId, seasonYear, 'season');
-            if (!cached?.opponentRows?.length) {
-              // Same rebuild path as /api/soccer/dvp — keep props Defence in sync
-              // for every domestic/feeder, not only leagues already warmed.
+            if (!cached?.opponentRows?.length && allowRebuild) {
+              // Cron / refresh only — never on the props paint request path.
               const built = await buildSoccerLeagueDvpMatrixFromAf({
                 leagueId,
                 seasonYear,
@@ -221,6 +226,7 @@ export async function buildSoccerPropDvpIndex(leagueIds: number[]): Promise<Socc
               };
               await writeSoccerAfDvpMatrix(cached);
             }
+            if (!cached?.opponentRows?.length) continue;
             matrices.set(leagueId, {
               leagueId,
               seasonYear,
