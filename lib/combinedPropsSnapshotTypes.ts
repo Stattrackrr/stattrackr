@@ -84,6 +84,11 @@ export type CombinedPlayerProp = {
   soccerLeagueLogo?: string | null;
   /** Short league label for SportMark title/fallback (e.g. Premier League). */
   soccerLeagueName?: string | null;
+  /** Cup / UEFA competition when the fixture is not a domestic league game. */
+  soccerCompetitionKey?: string | null;
+  soccerCompetitionId?: number | null;
+  soccerCompetitionName?: string | null;
+  soccerCompetitionLogo?: string | null;
   /** AF club team id — props→dashboard prefetch / next-game warm. */
   teamId?: string | null;
   /** Synthetic AF team href (`/af/team/{id}`) for soccer dashboard hydrate. */

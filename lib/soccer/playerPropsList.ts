@@ -431,6 +431,23 @@ function toCombinedRow(opts: {
     soccerLeagueId: opts.leagueId || null,
     soccerLeagueLogo: soccerLeagueLogoUrl(opts.leagueId),
     soccerLeagueName: soccerClubLeagueById(opts.leagueId)?.name || null,
+    ...(() => {
+      const cup = soccerCupByKey(opts.game.leagueKey);
+      if (!cup) {
+        return {
+          soccerCompetitionKey: null as string | null,
+          soccerCompetitionId: null as number | null,
+          soccerCompetitionName: null as string | null,
+          soccerCompetitionLogo: null as string | null,
+        };
+      }
+      return {
+        soccerCompetitionKey: cup.key,
+        soccerCompetitionId: cup.leagueId,
+        soccerCompetitionName: cup.name,
+        soccerCompetitionLogo: soccerLeagueLogoUrl(cup.leagueId),
+      };
+    })(),
     teamId:
       opts.player.teamId != null && Number.isFinite(opts.player.teamId)
         ? String(opts.player.teamId)
