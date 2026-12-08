@@ -1604,6 +1604,38 @@ function soccerPropMarkName(prop: {
   return league || undefined;
 }
 
+function soccerPropMarkFromGame(
+  prop: {
+    soccerLeagueLogo?: string | null;
+    soccerLeagueId?: number | string | null;
+    soccerLeagueName?: string | null;
+    soccerCompetitionLogo?: string | null;
+    soccerCompetitionId?: number | string | null;
+    soccerCompetitionName?: string | null;
+  },
+  game?: {
+    soccerLeagueLogo?: string | null;
+    soccerLeagueId?: number | string | null;
+    soccerLeagueName?: string | null;
+    soccerCompetitionLogo?: string | null;
+    soccerCompetitionId?: number | string | null;
+    soccerCompetitionName?: string | null;
+  } | null
+): { logo: string | null; name: string | undefined } {
+  const merged = {
+    soccerLeagueLogo: prop.soccerLeagueLogo ?? game?.soccerLeagueLogo ?? null,
+    soccerLeagueId: prop.soccerLeagueId ?? game?.soccerLeagueId ?? null,
+    soccerLeagueName: prop.soccerLeagueName ?? game?.soccerLeagueName ?? null,
+    soccerCompetitionLogo: prop.soccerCompetitionLogo ?? game?.soccerCompetitionLogo ?? null,
+    soccerCompetitionId: prop.soccerCompetitionId ?? game?.soccerCompetitionId ?? null,
+    soccerCompetitionName: prop.soccerCompetitionName ?? game?.soccerCompetitionName ?? null,
+  };
+  return {
+    logo: soccerPropLeagueLogo(merged),
+    name: soccerPropMarkName(merged),
+  };
+}
+
 function SportMark({
   sport,
   tour,
@@ -2153,7 +2185,7 @@ const PROPS_NEXT_SPORT_SURVEY_ENDS_AT = '2026-04-14T01:19:00.000Z';
 /** One-shot What's New on /props after Soccer launch + NBA radar. */
 const PROPS_WHATS_NEW_DISMISSED_KEY = 'props_whats_new_soccer_nba_radar_v1';
 /** Bump when default selection semantics change so stale narrow localStorage can't stick. */
-const SOCCER_FILTERS_LEAGUES_KEY = 'soccer_filters_leagues_v2';
+const SOCCER_FILTERS_LEAGUES_KEY = 'soccer_filters_leagues_v3';
 const SOCCER_FILTERS_PROP_TYPES_KEY = 'soccer_filters_propTypes_v2';
 const NBA_TEAM_ABBR_ALIASES: Record<string, string> = {
   WSH: 'WAS',
@@ -6800,6 +6832,9 @@ export default function NBALandingPage() {
 
   const soccerAvailableIdsRef = useRef<Set<number>>(new Set());
   const soccerAvailablePropTypesRef = useRef<Set<string>>(new Set());
+  /** Once the user toggles leagues, stop auto-adding newly hydrated competitions/domestics. */
+  const userModifiedSoccerLeaguesRef = useRef(false);
+  const soccerLeaguesHydratedRef = useRef(false);
 
   const persistSoccerLeagues = useCallback((next: Set<number>) => {
     try {
@@ -6837,6 +6872,7 @@ export default function NBALandingPage() {
 
   const toggleSoccerLeague = useCallback(
     (leagueId: number) => {
+      userModifiedSoccerLeaguesRef.current = true;
       setSelectedSoccerLeagueIds((prev) => {
         const next = new Set(prev);
         if (next.has(leagueId)) next.delete(leagueId);
@@ -6844,6 +6880,7 @@ export default function NBALandingPage() {
         // Keep at least one league selected so the board never goes blank by accident.
         if (next.size === 0 && availableSoccerLeagues.length > 0) {
           for (const league of availableSoccerLeagues) next.add(league.id);
+          userModifiedSoccerLeaguesRef.current = false;
         }
         persistSoccerLeagues(next);
         return next;
@@ -6854,6 +6891,7 @@ export default function NBALandingPage() {
   );
 
   const selectAllSoccerLeagues = useCallback(() => {
+    userModifiedSoccerLeaguesRef.current = false;
     const next = new Set(availableSoccerLeagues.map((l) => l.id));
     persistSoccerLeagues(next);
     setSelectedSoccerLeagueIds(next);
@@ -6866,6 +6904,14 @@ export default function NBALandingPage() {
     availableSoccerLeagues.length > 0 &&
     selectedSoccerLeagueIds.size < availableSoccerLeagues.length;
 
+  const soccerCompetitionIdSet = useMemo(() => {
+    const ids = new Set<number>();
+    for (const league of availableSoccerLeagues) {
+      if (league.kind === 'competition') ids.add(league.id);
+    }
+    return ids;
+  }, [availableSoccerLeagues]);
+
   const soccerRowMatchesLeagueFilter = useCallback(
     (row: {
       soccerLeagueId?: number | null;
@@ -6873,13 +6919,22 @@ export default function NBALandingPage() {
     }) => {
       if (!soccerLeagueFilterActive) return true;
       const competitionId = Number(row.soccerCompetitionId);
-      if (Number.isFinite(competitionId) && competitionId > 0 && selectedSoccerLeagueIds.has(competitionId)) {
-        return true;
-      }
+      const hasCompetition = Number.isFinite(competitionId) && competitionId > 0;
       const leagueId = Number(row.soccerLeagueId);
-      return Number.isFinite(leagueId) && leagueId > 0 && selectedSoccerLeagueIds.has(leagueId);
+      const hasLeague = Number.isFinite(leagueId) && leagueId > 0;
+
+      if (hasCompetition) {
+        // Cup/UEFA row: competition chip, or domestic chip for the player's league.
+        if (selectedSoccerLeagueIds.has(competitionId)) return true;
+        return hasLeague && selectedSoccerLeagueIds.has(leagueId);
+      }
+
+      // Domestic league row: never match just because a UEFA chip is selected.
+      if (!hasLeague) return false;
+      if (soccerCompetitionIdSet.has(leagueId)) return false;
+      return selectedSoccerLeagueIds.has(leagueId);
     },
-    [soccerLeagueFilterActive, selectedSoccerLeagueIds]
+    [soccerLeagueFilterActive, selectedSoccerLeagueIds, soccerCompetitionIdSet]
   );
 
   // AFL: games that have at least one prop, and filtered AFL props
@@ -7038,31 +7093,67 @@ export default function NBALandingPage() {
     });
   }, [propsSport, availableAflBookmakers, isSecondaryListMode]);
 
-  // Soccer: default / keep all leagues+competitions selected; auto-include newly appeared ids.
+  // Soccer: default all selected. After the user narrows the filter, never re-add leagues
+  // that hydrate later (that was putting Austrian Bundesliga back under "UEFA only").
   useEffect(() => {
-    if (!isSoccerPropsSport(propsSport)) return;
+    if (!isSoccerPropsSport(propsSport)) {
+      soccerLeaguesHydratedRef.current = false;
+      soccerAvailableIdsRef.current = new Set();
+      return;
+    }
     if (availableSoccerLeagues.length === 0) return;
     const availableIds = availableSoccerLeagues.map((l) => l.id);
     const availableSet = new Set(availableIds);
     const previousAvailable = soccerAvailableIdsRef.current;
     const newlyAppeared = availableIds.filter((id) => !previousAvailable.has(id));
     soccerAvailableIdsRef.current = availableSet;
-    let slateExpanded = newlyAppeared.length > 0;
+    let slateExpanded = false;
 
     setSelectedSoccerLeagueIds((prev) => {
+      if (!soccerLeaguesHydratedRef.current) {
+        soccerLeaguesHydratedRef.current = true;
+        if (prev.size === 0) {
+          userModifiedSoccerLeaguesRef.current = false;
+          const all = new Set(availableIds);
+          persistSoccerLeagues(all);
+          slateExpanded = true;
+          return all;
+        }
+        const restored = new Set(availableIds.filter((id) => prev.has(id)));
+        if (restored.size === 0) {
+          userModifiedSoccerLeaguesRef.current = false;
+          const all = new Set(availableIds);
+          persistSoccerLeagues(all);
+          slateExpanded = true;
+          return all;
+        }
+        // Saved partial selection (e.g. UEFA only) must stick.
+        userModifiedSoccerLeaguesRef.current = restored.size < availableIds.length;
+        if (restored.size !== prev.size) persistSoccerLeagues(restored);
+        return restored.size === prev.size && Array.from(restored).every((id) => prev.has(id))
+          ? prev
+          : restored;
+      }
+
       if (prev.size === 0) {
+        userModifiedSoccerLeaguesRef.current = false;
         const all = new Set(availableIds);
         persistSoccerLeagues(all);
         slateExpanded = true;
         return all;
       }
+
       const next = new Set(Array.from(prev).filter((id) => availableSet.has(id)));
-      for (const id of newlyAppeared) next.add(id);
-      // First paint often has 1 domestic before cups land — treat "had everything so far" as all-in.
-      if (previousAvailable.size > 0 && prev.size >= previousAvailable.size) {
+      if (!userModifiedSoccerLeaguesRef.current) {
+        // Still on default "all" — include anything newly hydrated.
         for (const id of availableIds) next.add(id);
+      } else {
+        // User narrowed (e.g. UEFA only) — never re-add Austrian/etc. as they hydrate.
+        void newlyAppeared;
       }
+
       if (next.size === 0) {
+        userModifiedSoccerLeaguesRef.current = false;
         const all = new Set(availableIds);
         persistSoccerLeagues(all);
         slateExpanded = true;
@@ -7075,7 +7166,6 @@ export default function NBALandingPage() {
       persistSoccerLeagues(next);
       return next;
     });
-    // Growing league/competition slate should re-open the games filter to match.
     if (slateExpanded) clearSoccerGameSelectionLock();
   }, [propsSport, availableSoccerLeagues, persistSoccerLeagues, clearSoccerGameSelectionLock]);
 
@@ -7114,7 +7204,7 @@ export default function NBALandingPage() {
     const newlyAppeared = availableAflPropTypes.filter((t) => !previousAvailable.has(t));
     soccerAvailablePropTypesRef.current = new Set(availableAflPropTypes);
 
-    // Soccer: prune gone + auto-include newly appeared markets (same pattern as leagues).
+    // Soccer: prune gone; only auto-include new markets when selection still covers everything so far.
     if (isSoccerPropsSport(propsSport)) {
       setSelectedPropTypes((prev) => {
         const availableSet = new Set(availableAflPropTypes);
@@ -7124,9 +7214,11 @@ export default function NBALandingPage() {
           return all;
         }
         const next = new Set(Array.from(prev).filter((t) => availableSet.has(t)));
-        for (const t of newlyAppeared) next.add(t);
-        if (previousAvailable.size > 0 && prev.size >= previousAvailable.size) {
-          for (const t of availableAflPropTypes) next.add(t);
+        const hadAllPrevious =
+          previousAvailable.size > 0 &&
+          Array.from(previousAvailable).every((t) => prev.has(t));
+        if (hadAllPrevious) {
+          for (const t of newlyAppeared) next.add(t);
         }
         if (next.size === 0) {
           const all = new Set(availableAflPropTypes);
@@ -12324,16 +12416,27 @@ export default function NBALandingPage() {
                                         ) : null}
                                         {(isCombinedMode || rowSport === 'soccer') && (
                                           <span className="flex-shrink-0">
+                                            {(() => {
+                                              const soccerMark =
+                                                rowSport === 'soccer'
+                                                  ? soccerPropMarkFromGame(
+                                                      prop,
+                                                      prop.gameId
+                                                        ? aflGames.find((g) => g.gameId === prop.gameId) ?? null
+                                                        : null
+                                                    )
+                                                  : null;
+                                              return (
                                             <SportMark
                                               sport={rowSport}
                                               tour={isTennisPropsSport(rowSport) ? prop.team : undefined}
-                                              leagueLogo={
-                                                rowSport === 'soccer' ? soccerPropLeagueLogo(prop) : undefined
-                                              }
-                                              leagueName={rowSport === 'soccer' ? soccerPropMarkName(prop) : undefined}
+                                              leagueLogo={soccerMark?.logo}
+                                              leagueName={soccerMark?.name}
                                               isDark={mounted && isDark}
                                               tiny
                                             />
+                                              );
+                                            })()}
                                           </span>
                                         )}
                                       </div>
@@ -12484,15 +12587,26 @@ export default function NBALandingPage() {
 
                                 {isCombinedMode && showCombinedDesktopSportColumn && (
                                   <td className="py-3 px-3">
+                                    {(() => {
+                                      const soccerMark =
+                                        rowSport === 'soccer'
+                                          ? soccerPropMarkFromGame(
+                                              prop,
+                                              prop.gameId
+                                                ? aflGames.find((g) => g.gameId === prop.gameId) ?? null
+                                                : null
+                                            )
+                                          : null;
+                                      return (
                                     <SportMark
                                       sport={rowSport}
                                       tour={isTennisPropsSport(rowSport) ? prop.team : undefined}
-                                      leagueLogo={
-                                        rowSport === 'soccer' ? soccerPropLeagueLogo(prop) : undefined
-                                      }
-                                      leagueName={rowSport === 'soccer' ? soccerPropMarkName(prop) : undefined}
+                                      leagueLogo={soccerMark?.logo}
+                                      leagueName={soccerMark?.name}
                                       isDark={mounted && isDark}
                                     />
+                                      );
+                                    })()}
                                   </td>
                                 )}
                                 
@@ -13899,16 +14013,27 @@ export default function NBALandingPage() {
                                         ) : null}
                                         {(isCombinedMode || rowSport === 'soccer') && (
                                           <span className="flex-shrink-0">
+                                            {(() => {
+                                              const soccerMark =
+                                                rowSport === 'soccer'
+                                                  ? soccerPropMarkFromGame(
+                                                      prop,
+                                                      prop.gameId
+                                                        ? aflGames.find((g) => g.gameId === prop.gameId) ?? null
+                                                        : null
+                                                    )
+                                                  : null;
+                                              return (
                                             <SportMark
                                               sport={rowSport}
                                               tour={isTennisPropsSport(rowSport) ? prop.team : undefined}
-                                              leagueLogo={
-                                                rowSport === 'soccer' ? soccerPropLeagueLogo(prop) : undefined
-                                              }
-                                              leagueName={rowSport === 'soccer' ? soccerPropMarkName(prop) : undefined}
+                                              leagueLogo={soccerMark?.logo}
+                                              leagueName={soccerMark?.name}
                                               isDark={mounted && isDark}
                                               tiny
                                             />
+                                              );
+                                            })()}
                                           </span>
                                         )}
                                       </div>
