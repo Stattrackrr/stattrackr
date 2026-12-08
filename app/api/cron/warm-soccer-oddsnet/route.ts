@@ -17,6 +17,7 @@ export const maxDuration = 300;
  * Default cadence: every 20 minutes, next 48h window across 12 domestics.
  *
  * Query: force=1 to bypass freshness skip
+ *        listOnly=1 rebake props list + combined soccer slice from existing odds board
  *        warmH2h=0 to skip historical board H2H fixture ingest
  *        h2hMaxFixtures=80  h2hMaxRequests=400
  */
@@ -29,8 +30,11 @@ export async function GET(request: NextRequest) {
   try {
     const sp = request.nextUrl.searchParams;
     const force = sp.get('force') === '1';
-    const warmH2h = sp.get('warmH2h') !== '0';
-    const result = await warmSoccerOddsNet({ force });
+    const listOnly = sp.get('listOnly') === '1' || sp.get('listOnly') === 'true';
+    const warmH2h = !listOnly && sp.get('warmH2h') !== '0';
+    const result = listOnly
+      ? { ok: true, skipped: true, reason: 'listOnly' as const }
+      : await warmSoccerOddsNet({ force });
 
     const h2h = warmH2h
       ? await warmSoccerBoardH2hHistory({
