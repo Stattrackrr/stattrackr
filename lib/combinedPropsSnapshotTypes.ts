@@ -99,11 +99,16 @@ export type CombinedAflGame = {
   commenceTime: string;
   homeTeamLogo?: string | null;
   awayTeamLogo?: string | null;
-  /** Soccer domestic league fields (props league filter / SportMark). */
+  /** Soccer domestic league fields (props league filter / SportMark / DVP). */
   soccerLeagueKey?: string | null;
   soccerLeagueId?: number | null;
   soccerLeagueLogo?: string | null;
   soccerLeagueName?: string | null;
+  /** Cup / UEFA competition when the fixture is not a domestic league game. */
+  soccerCompetitionKey?: string | null;
+  soccerCompetitionId?: number | null;
+  soccerCompetitionName?: string | null;
+  soccerCompetitionLogo?: string | null;
 };
 
 export type CombinedPropsSnapshot = {

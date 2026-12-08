@@ -6,7 +6,11 @@
 import { parseNblOddsApiNetSideLine, type OddsApiItem } from '@/lib/nbl/oddsApiNet';
 import type { NbaBookRow, NbaPlayerPropsByBook, NbaPropEntry, NbaPropLine } from '@/lib/nba/dash/oddsTypes';
 import { getBookmakerRegion } from '@/lib/bookmakers';
-import { SOCCER_CLUB_LEAGUES } from '@/lib/soccer/clubLeagues';
+import {
+  SOCCER_CLUB_LEAGUES,
+  SOCCER_CUP_COMPETITIONS,
+  soccerCupByKey,
+} from '@/lib/soccer/clubLeagues';
 
 const BASE = 'https://api.odds-api.net/v1';
 
@@ -33,12 +37,13 @@ export const SOCCER_ODDS_NET_BOOKS: readonly string[] = [
 const STORED_BOOK: Record<string, string> = { bet365: 'bet365_au' };
 const BOOKS = new Set(SOCCER_ODDS_NET_BOOKS);
 
-/** odds-api.net league query names for each club-league key. */
+/** odds-api.net league query names for each club-league / cup key. */
 export const SOCCER_ODDS_NET_LEAGUE_NAMES: Record<string, string> = {
   epl: 'EPL',
   'la-liga': 'La Liga',
   'serie-a': 'Serie A',
   bundesliga: 'Bundesliga',
+  'ligue-1': 'Ligue 1',
   championship: 'English Championship',
   'liga-portugal': 'Portuguese Primeira Liga',
   'belgian-pro-league': 'Belgian Pro League',
@@ -46,6 +51,18 @@ export const SOCCER_ODDS_NET_LEAGUE_NAMES: Record<string, string> = {
   mls: 'MLS',
   'a-league': 'A-League',
   'scottish-prem': 'Scotland Premiership',
+  // Cups / UEFA — only entries with a live odds-api.net league name.
+  'champions-league': 'UEFA Champions League',
+  'europa-league': 'UEFA Europa League',
+  'conference-league': 'UEFA Conference League',
+  'fa-cup': 'English FA Cup',
+  'efl-cup': 'EFL Cup',
+  'copa-del-rey': 'Copa del Rey',
+  'coppa-italia': 'Coppa Italia',
+  'dfb-pokal': 'DFB Pokal',
+  'scotland-league-cup': 'Scotland League Cup',
+  'scottish-league-cup': 'Scotland League Cup',
+  'australia-cup': 'Australia Cup',
 };
 
 /** odds-api.net metric → soccer chart canonical stat key. */
@@ -61,7 +78,8 @@ export const SOCCER_METRIC_TO_STAT: Record<string, string> = {
   'player cards': 'yellow_cards',
 };
 
-export const SOCCER_ODDS_NET_WINDOW_MS = 48 * 60 * 60 * 1000;
+/** Include tonight + tomorrow + midweek UEFA (UEL/UECL often sit ~48–72h out). */
+export const SOCCER_ODDS_NET_WINDOW_MS = 72 * 60 * 60 * 1000;
 /** Skip re-fetch inside this window — pair with Vercel every-20m soccer odds cron. */
 export const SOCCER_ODDS_NET_MIN_FRESH_MS = 18 * 60 * 1000;
 
@@ -175,12 +193,48 @@ function eventsFrom(payload: unknown): OddsNetEvent[] {
   return [];
 }
 
-export function soccerOddsNetLeagueEntries(): Array<{ key: string; oddsNetName: string; afName: string }> {
-  return SOCCER_CLUB_LEAGUES.filter((l) => l.domestic).map((l) => ({
+export function soccerOddsNetLeagueEntries(): Array<{
+  key: string;
+  oddsNetName: string;
+  afName: string;
+  kind: 'domestic' | 'cup';
+}> {
+  const domestics = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic && !l.feeder).map((l) => ({
     key: l.key,
     oddsNetName: SOCCER_ODDS_NET_LEAGUE_NAMES[l.key] || l.name,
     afName: l.name,
+    kind: 'domestic' as const,
   }));
+  const cups = SOCCER_CUP_COMPETITIONS.filter((c) => {
+    const name = c.oddsNetName || SOCCER_ODDS_NET_LEAGUE_NAMES[c.key];
+    return Boolean(name);
+  }).map((c) => ({
+    key: c.key,
+    oddsNetName: (c.oddsNetName || SOCCER_ODDS_NET_LEAGUE_NAMES[c.key]) as string,
+    afName: c.name,
+    kind: 'cup' as const,
+  }));
+  // De-dupe by oddsNetName (scottish-league-cup alias).
+  const seen = new Set<string>();
+  const out: Array<{ key: string; oddsNetName: string; afName: string; kind: 'domestic' | 'cup' }> = [];
+  for (const row of [...domestics, ...cups]) {
+    const k = row.oddsNetName.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(row);
+  }
+  return out;
+}
+
+export function isSoccerOddsNetCupLeagueKey(leagueKey: string | null | undefined): boolean {
+  const key = String(leagueKey || '')
+    .trim()
+    .toLowerCase();
+  if (!key) return false;
+  if (soccerCupByKey(key)) return true;
+  return SOCCER_CUP_COMPETITIONS.some(
+    (c) => (c.oddsNetName || SOCCER_ODDS_NET_LEAGUE_NAMES[c.key] || '').toLowerCase() === key
+  );
 }
 
 /** List upcoming events for one odds-api.net league within the 48h window. */
@@ -188,7 +242,9 @@ export async function listSoccerOddsNetEvents(
   leagueKey: string,
   nowMs = Date.now()
 ): Promise<{ events: SoccerOddsNetEvent[]; requests: number }> {
-  const oddsNetName = SOCCER_ODDS_NET_LEAGUE_NAMES[leagueKey];
+  const cup = soccerCupByKey(leagueKey);
+  const oddsNetName =
+    SOCCER_ODDS_NET_LEAGUE_NAMES[leagueKey] || cup?.oddsNetName || null;
   if (!oddsNetName || !apiKey()) return { events: [], requests: 0 };
   const payload = await getJson(`/events?sport=soccer&league=${encodeURIComponent(oddsNetName)}`);
   const requests = 1;

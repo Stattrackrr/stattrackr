@@ -19,15 +19,22 @@ import {
 import { buildAfTeamHref } from '@/lib/soccer/clubIds';
 import {
   currentSoccerClubSeasonYear,
-  SOCCER_CLUB_LEAGUES,
+  soccerAllWarmDomestics,
   soccerClubChartHistoryYears,
   soccerClubLeagueById,
+  soccerCupByKey,
   soccerLeagueLogoUrl,
 } from '@/lib/soccer/clubLeagues';
+import {
+  bothTeamsHaveDomesticCoverage,
+  getSoccerDomesticTeamIndex,
+  resolveDomesticLeagueIdForTeam,
+} from '@/lib/soccer/clubDomesticResolve';
 import { readSoccerAfPlayerLogs, readSoccerAfRoster, readSoccerAfTeams } from '@/lib/soccer/clubCache';
 import { preferFullSoccerPlayerName } from '@/lib/soccer/playerDisplayName';
 import type { SoccerAfPlayerGameLog, SoccerAfRosterPlayer } from '@/lib/soccer/clubTypes';
 import {
+  isSoccerOddsNetCupLeagueKey,
   normalizeSoccerOddsPlayerName,
   normalizeSoccerOddsTeamKey,
   soccerPlayerPropsByStat,
@@ -329,6 +336,8 @@ function toCombinedRow(opts: {
   stat: string;
   game: SoccerOddsNetGame;
   leagueId: number;
+  /** Opponent domestic league — DVP uses their league matrix, not a cup id. */
+  opponentLeagueId?: number;
   books: NbaBookRow[];
   logs: PlayerLogs;
   /** Odds-board name variants — often fuller than AF squad abbreviations. */
@@ -411,18 +420,17 @@ function toCombinedRow(opts: {
     seasonHitRate: season.hitRate,
     streak: streakOver(opts.logs.form, opts.stat, line),
     ...opts.dvpIndex.lookup({
-      leagueId: opts.leagueId,
+      leagueId: opts.opponentLeagueId ?? opts.leagueId,
       opponentName: opts.opponent,
       role,
       stat: opts.stat,
     }),
     soccerPosition: opts.player.position || null,
     soccerRole: role,
-    soccerLeagueKey: opts.game.leagueKey || soccerClubLeagueById(opts.leagueId)?.key || null,
+    soccerLeagueKey: soccerClubLeagueById(opts.leagueId)?.key || null,
     soccerLeagueId: opts.leagueId || null,
     soccerLeagueLogo: soccerLeagueLogoUrl(opts.leagueId),
-    soccerLeagueName:
-      opts.game.leagueName || soccerClubLeagueById(opts.leagueId)?.name || null,
+    soccerLeagueName: soccerClubLeagueById(opts.leagueId)?.name || null,
     teamId:
       opts.player.teamId != null && Number.isFinite(opts.player.teamId)
         ? String(opts.player.teamId)
@@ -481,7 +489,7 @@ async function loadDomesticRosters(season: number): Promise<{
   const seen = new Set<string>();
   const logoByTeam = new Map<string, string>();
   await Promise.all(
-    SOCCER_CLUB_LEAGUES.filter((l) => l.domestic).map(async (league) => {
+    soccerAllWarmDomestics().map(async (league) => {
       const [roster, teams] = await Promise.all([
         readSoccerAfRoster(league.leagueId, season),
         readSoccerAfTeams(league.leagueId, season),
@@ -582,7 +590,11 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
   if (!slate.length) return emptySoccerListPayload();
 
   const season = currentSoccerClubSeasonYear();
-  const { players: roster, logoByTeam } = await loadDomesticRosters(season);
+  const [rosterPack, domesticIndex] = await Promise.all([
+    loadDomesticRosters(season),
+    getSoccerDomesticTeamIndex(season),
+  ]);
+  const { players: roster, logoByTeam } = rosterPack;
   const rosterByName = new Map<string, RosterPlayer[]>();
   for (const p of roster) {
     const key = normalizeSoccerOddsPlayerName(p.name);
@@ -626,21 +638,45 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
     propNames: string[];
     team: string;
     opponent: string;
+    /** Player's domestic league (SportMark / nav — never a cup id). */
     leagueId: number;
+    /** Opponent's domestic league for DVP (how they defend in their own league). */
+    opponentLeagueId: number;
   };
   const candidatesByKey = new Map<string, Candidate>();
   const games: CombinedAflGame[] = [];
 
   for (const game of slate) {
+    const cupMeta = soccerCupByKey(game.leagueKey);
+    const isCup = Boolean(cupMeta) || isSoccerOddsNetCupLeagueKey(game.leagueKey);
+
+    // Cup / UEFA (and domestic) props require both sides in the warmed domestic set.
+    if (
+      !bothTeamsHaveDomesticCoverage(
+        domesticIndex,
+        { name: game.homeTeam },
+        { name: game.awayTeam }
+      )
+    ) {
+      continue;
+    }
+
+    const homeDomesticId = resolveDomesticLeagueIdForTeam(domesticIndex, null, game.homeTeam);
+    const awayDomesticId = resolveDomesticLeagueIdForTeam(domesticIndex, null, game.awayTeam);
+
+    const leagueIdFromKey = resolveSoccerLeagueId(game.leagueKey);
     const leagueId =
-      resolveSoccerLeagueId(game.leagueKey) ??
+      (!isCup ? leagueIdFromKey : null) ??
       (() => {
         const p = gamePlayers(game)
           .map((name) => matchPropPlayer(name, game))
           .find(Boolean);
-        return p?.leagueId ?? null;
+        return p?.leagueId ?? homeDomesticId ?? awayDomesticId ?? null;
       })();
     const leagueMeta = leagueId != null ? soccerClubLeagueById(leagueId) : undefined;
+    const competitionId = cupMeta?.leagueId ?? null;
+    const competitionName = cupMeta?.name || (isCup ? game.leagueName : null) || null;
+
     games.push({
       gameId: game.eventId,
       homeTeam: game.homeTeam,
@@ -648,10 +684,15 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
       commenceTime: game.commenceTime,
       homeTeamLogo: lookupTeamLogo(logoByTeam, game.homeTeam),
       awayTeamLogo: lookupTeamLogo(logoByTeam, game.awayTeam),
-      soccerLeagueKey: game.leagueKey || leagueMeta?.key || null,
+      // SportMark / DVP stay on domestic ids even for cup fixtures.
+      soccerLeagueKey: leagueMeta?.key || (!isCup ? game.leagueKey : null) || null,
       soccerLeagueId: leagueId,
       soccerLeagueLogo: soccerLeagueLogoUrl(leagueId),
-      soccerLeagueName: game.leagueName || leagueMeta?.name || null,
+      soccerLeagueName: leagueMeta?.name || (!isCup ? game.leagueName : null) || null,
+      soccerCompetitionKey: cupMeta?.key || (isCup ? game.leagueKey : null) || null,
+      soccerCompetitionId: competitionId,
+      soccerCompetitionName: competitionName,
+      soccerCompetitionLogo: soccerLeagueLogoUrl(competitionId),
     });
     if (leagueId == null) continue;
 
@@ -665,13 +706,21 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
         if (!existing.propNames.includes(propName)) existing.propNames.push(propName);
         continue;
       }
+      const playerDomestic =
+        resolveDomesticLeagueIdForTeam(domesticIndex, player.teamId, player.teamName) ||
+        player.leagueId ||
+        leagueId;
+      const opponentName = home ? game.awayTeam : game.homeTeam;
+      const opponentDomestic =
+        resolveDomesticLeagueIdForTeam(domesticIndex, null, opponentName) || playerDomestic;
       candidatesByKey.set(key, {
         game,
         player,
         propNames: [propName],
         team: home ? game.homeTeam : game.awayTeam,
-        opponent: home ? game.awayTeam : game.homeTeam,
-        leagueId: player.leagueId || leagueId,
+        opponent: opponentName,
+        leagueId: playerDomestic,
+        opponentLeagueId: opponentDomestic,
       });
     }
   }
@@ -683,7 +732,9 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
     rememberTeamLogo(logoByTeam, c.player.teamName, c.player.teamLogo, c.player.teamId);
   }
 
-  const leagueIds = [...new Set(candidates.map((c) => c.leagueId))];
+  const leagueIds = [
+    ...new Set(candidates.flatMap((c) => [c.leagueId, c.opponentLeagueId])),
+  ];
   const [logsByPlayer, dvpIndex, teamsByLeague] = await Promise.all([
     loadLogsByPlayer(candidates.map((c) => String(c.player.playerId))),
     buildSoccerPropDvpIndex(leagueIds),
@@ -717,8 +768,11 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
     game.awayTeamLogo = lookupTeamLogo(logoByTeam, game.awayTeam);
   }
 
-  const opponentIdFor = (leagueId: number, opponent: string): number | null => {
-    const fromTeams = resolveSoccerTeamIdByName(teamsByLeague.get(leagueId) ?? [], opponent);
+  const opponentIdFor = (opponentLeagueId: number, opponent: string): number | null => {
+    const fromTeams = resolveSoccerTeamIdByName(
+      teamsByLeague.get(opponentLeagueId) ?? [],
+      opponent
+    );
     if (fromTeams != null) return fromTeams;
     // Fallback: any roster player currently on that club.
     const hit = roster.find((p) => teamsMatch(p.teamName, opponent));
@@ -746,7 +800,7 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
   for (const c of candidates) {
     const byStat = mergeBooksByStat(c.game, c.propNames);
     const logs = logsByPlayer.get(String(c.player.playerId)) ?? noLogs;
-    const opponentId = opponentIdFor(c.leagueId, c.opponent);
+    const opponentId = opponentIdFor(c.opponentLeagueId, c.opponent);
     for (const stat of LIST_STATS) {
       const row = toCombinedRow({
         player: c.player,
@@ -756,6 +810,7 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
         stat,
         game: c.game,
         leagueId: c.leagueId,
+        opponentLeagueId: c.opponentLeagueId,
         books: byStat[stat] ?? [],
         logs,
         propNames: c.propNames,

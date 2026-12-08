@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { buildAfTeamHref } from '@/lib/soccer/clubIds';
 import {
   currentSoccerClubSeasonYear,
+  soccerAllWarmDomestics,
   soccerClubLeagueById,
   soccerClubLeagueByKey,
+  soccerFeederDomestics,
+  soccerProductDomestics,
   SOCCER_CLUB_LEAGUES,
 } from '@/lib/soccer/clubLeagues';
 import { readSoccerAfTeams } from '@/lib/soccer/clubCache';
@@ -28,7 +31,11 @@ export async function GET(request: NextRequest) {
     }
     leagueIds = [league.leagueId];
   } else if (scope === 'all' || scope === 'domestics' || scope === 'domestic' || !scope) {
-    leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.domestic).map((l) => l.leagueId);
+    leagueIds = soccerProductDomestics().map((l) => l.leagueId);
+  } else if (scope === 'with-feeders' || scope === 'domestics-and-feeders' || scope === 'dvp') {
+    leagueIds = soccerAllWarmDomestics().map((l) => l.leagueId);
+  } else if (scope === 'feeders' || scope === 'feeder') {
+    leagueIds = soccerFeederDomestics().map((l) => l.leagueId);
   } else if (scope === 'big5' || scope === 'big-5') {
     leagueIds = SOCCER_CLUB_LEAGUES.filter((l) => l.big5).map((l) => l.leagueId);
   } else {

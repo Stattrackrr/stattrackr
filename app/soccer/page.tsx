@@ -32,6 +32,7 @@ import type { SoccerPlayerPropsChartSnapshot } from '@/app/soccer/components/soc
 import { isGoalkeeperPosition } from '@/app/soccer/components/soccerPlayerStatCatalog';
 import {
   currentSoccerClubSeasonYear,
+  soccerClubLeagueById,
   SOCCER_CLUB_LEAGUES,
 } from '@/lib/soccer/clubLeagues';
 import { buildAfTeamHref, isAfPlayerId, parseAfTeamId } from '@/lib/soccer/clubIds';
@@ -436,6 +437,14 @@ export default function SoccerDashboardPage() {
   const clearTeammateFilter = useCallback(() => setTeammateFilterName(null), []);
   const [displayOpponent, setDisplayOpponent] = useState<string | null>(null);
   const [matchupOpponentLogo, setMatchupOpponentLogo] = useState<string | null>(null);
+  /** Opponent's warmed domestic league — cup/UEFA Defense reuses this (never a cup DVP). */
+  const [opponentDomestic, setOpponentDomestic] = useState<{
+    leagueId: number;
+    leagueName: string;
+    country: string | null;
+    teamId: number | null;
+  } | null>(null);
+  const [opponentDomesticResolved, setOpponentDomesticResolved] = useState(false);
   const [nextGameTipoff, setNextGameTipoff] = useState<Date | null>(null);
   const [isGameInProgress, setIsGameInProgress] = useState(false);
   const [countdown, setCountdown] = useState<{
@@ -1375,7 +1384,7 @@ export default function SoccerDashboardPage() {
     const leagueId =
       (club?.leagueId != null && club.leagueId > 0 ? club.leagueId : null) ?? persistedLeagueId;
     if (leagueId != null) {
-      const known = SOCCER_CLUB_LEAGUES.find((l) => l.leagueId === leagueId);
+      const known = soccerClubLeagueById(leagueId) ?? SOCCER_CLUB_LEAGUES.find((l) => l.leagueId === leagueId);
       return {
         name: known?.name ?? club?.leagueName ?? 'League',
         country: known?.country ?? null,
@@ -1404,6 +1413,86 @@ export default function SoccerDashboardPage() {
     selectedTeamHref,
     soccerPropsMode,
   ]);
+
+  // Resolve opponent → domestic league so cup/UEFA Defense uses their league DVP/STE.
+  useEffect(() => {
+    const opponent = String(displayOpponent || '').trim();
+    if (!opponent || opponent === '—') {
+      setOpponentDomestic(null);
+      setOpponentDomesticResolved(true);
+      return;
+    }
+    let cancelled = false;
+    setOpponentDomesticResolved(false);
+    // Fast path: opponent already in product clubTeams list.
+    const local = clubTeams.find((t) => t.name.toLowerCase() === opponent.toLowerCase());
+    if (local?.leagueId != null && local.leagueId > 0) {
+      const known = soccerClubLeagueById(local.leagueId);
+      setOpponentDomestic({
+        leagueId: local.leagueId,
+        leagueName: known?.name ?? local.leagueName ?? 'League',
+        country: known?.country ?? null,
+        teamId: local.teamId ?? null,
+      });
+      setOpponentDomesticResolved(true);
+      return;
+    }
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/soccer/af/resolve-domestic?teamName=${encodeURIComponent(opponent)}`,
+          { cache: 'default' }
+        );
+        const json = (await res.json().catch(() => null)) as {
+          found?: boolean;
+          leagueId?: number;
+          leagueName?: string;
+          country?: string | null;
+          teamId?: number | null;
+        } | null;
+        if (cancelled) return;
+        if (json?.found && json.leagueId != null && json.leagueId > 0) {
+          setOpponentDomestic({
+            leagueId: json.leagueId,
+            leagueName: json.leagueName || 'League',
+            country: json.country ?? null,
+            teamId: json.teamId ?? null,
+          });
+        } else {
+          setOpponentDomestic(null);
+        }
+      } catch {
+        if (!cancelled) setOpponentDomestic(null);
+      } finally {
+        if (!cancelled) setOpponentDomesticResolved(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [clubTeams, displayOpponent]);
+
+  /** Defense / STE cards: opponent's domestic when known (cup-safe); else player's. */
+  const opponentDefenseCompetition = useMemo(() => {
+    if (opponentDomestic?.leagueId != null) {
+      return {
+        name: opponentDomestic.leagueName,
+        country: opponentDomestic.country,
+        leagueId: opponentDomestic.leagueId,
+      };
+    }
+    return defenseCompetition;
+  }, [defenseCompetition, opponentDomestic]);
+
+  const hasDisplayOpponent = Boolean(displayOpponent) && displayOpponent !== '—';
+  // Hide Defense only after we know the cup opponent is outside warmed domestics.
+  const showOpponentDefensePanels =
+    !hasDisplayOpponent || !opponentDomesticResolved || opponentDomestic != null;
+
+  const sameDomesticMatchup =
+    defenseCompetition.leagueId != null &&
+    opponentDomestic?.leagueId != null &&
+    defenseCompetition.leagueId === opponentDomestic.leagueId;
 
   // Stamp leagueId onto the selected player once teams resolve (survives hard refresh).
   useEffect(() => {
@@ -1612,48 +1701,66 @@ export default function SoccerDashboardPage() {
   <>
       {soccerPropsMode === 'player' && soccerRightTabsVisited.has('dvp') && (
         <div className={soccerRightTab === 'dvp' ? 'w-full' : 'hidden'}>
-          <SoccerDvpPanel
-            isDark={placeholderDark}
-            nextCompetitionName={defenseCompetition.name}
-            nextCompetitionCountry={defenseCompetition.country}
-            leagueId={defenseCompetition.leagueId}
-            opponentName={displayOpponent}
-            opponentHref={null}
-            opponentLogoUrl={matchupOpponentLogo}
-            playerPosition={selectedPlayer?.position ?? null}
-            playerId={selectedPlayer?.playerId ?? null}
-            emptyTextClass="text-gray-500 dark:text-gray-400"
-            showSkeleton={false}
-          />
+          {showOpponentDefensePanels ? (
+            <SoccerDvpPanel
+              isDark={placeholderDark}
+              nextCompetitionName={opponentDefenseCompetition.name}
+              nextCompetitionCountry={opponentDefenseCompetition.country}
+              leagueId={opponentDefenseCompetition.leagueId}
+              opponentName={displayOpponent}
+              opponentHref={null}
+              opponentLogoUrl={matchupOpponentLogo}
+              playerPosition={selectedPlayer?.position ?? null}
+              playerId={selectedPlayer?.playerId ?? null}
+              emptyTextClass="text-gray-500 dark:text-gray-400"
+              showSkeleton={false}
+            />
+          ) : (
+            <div className={`px-2 py-6 text-center text-sm ${minH || ''} text-gray-500 dark:text-gray-400`}>
+              Defense stats unavailable — opponent is outside warmed domestic leagues.
+            </div>
+          )}
         </div>
       )}
       {soccerRightTabsVisited.has('breakdown') && (
         <div className={soccerRightTab === 'breakdown' ? 'w-full' : 'hidden'}>
-          <SoccerOpponentBreakdownCard
-            isDark={placeholderDark}
-            playerName={
-              soccerPropsMode === 'team' ? matchupLeft : selectedPlayer?.name ?? null
-            }
-            lastOpponent={displayOpponent}
-            leagueId={defenseCompetition.leagueId}
-            seasonYear={steSeasonYear}
-          />
+          {showOpponentDefensePanels ? (
+            <SoccerOpponentBreakdownCard
+              isDark={placeholderDark}
+              playerName={
+                soccerPropsMode === 'team' ? matchupLeft : selectedPlayer?.name ?? null
+              }
+              lastOpponent={displayOpponent}
+              leagueId={opponentDefenseCompetition.leagueId}
+              seasonYear={steSeasonYear}
+            />
+          ) : (
+            <div className="px-2 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+              Opponent breakdown unavailable for this matchup.
+            </div>
+          )}
         </div>
       )}
       {soccerRightTabsVisited.has('team_matchup') && (
         <div className={soccerRightTab === 'team_matchup' ? 'w-full' : 'hidden'}>
-          <SoccerTeamMatchupCard
-            isDark={placeholderDark}
-            teamName={matchupLeft}
-            opponentName={displayOpponent}
-            leagueId={defenseCompetition.leagueId}
-            seasonYear={steSeasonYear}
-            resolveTeamLogo={(name) => {
-              if (name === matchupLeft) return matchupLeftLogo;
-              if (name === displayOpponent) return matchupOpponentLogo;
-              return clubTeams.find((t) => t.name === name)?.logo ?? null;
-            }}
-          />
+          {sameDomesticMatchup ? (
+            <SoccerTeamMatchupCard
+              isDark={placeholderDark}
+              teamName={matchupLeft}
+              opponentName={displayOpponent}
+              leagueId={defenseCompetition.leagueId}
+              seasonYear={steSeasonYear}
+              resolveTeamLogo={(name) => {
+                if (name === matchupLeft) return matchupLeftLogo;
+                if (name === displayOpponent) return matchupOpponentLogo;
+                return clubTeams.find((t) => t.name === name)?.logo ?? null;
+              }}
+            />
+          ) : (
+            <div className="px-2 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+              Team matchup needs both clubs in the same domestic league.
+            </div>
+          )}
         </div>
       )}
     </>

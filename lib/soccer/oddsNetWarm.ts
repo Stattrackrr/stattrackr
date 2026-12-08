@@ -1,5 +1,5 @@
 /**
- * Warm soccer odds-api.net player props for the 12 domestics (next 48h, ~every 20m).
+ * Warm soccer odds-api.net player props for the 12 domestics + cup/UEFA boards (next 48h, ~every 20m).
  */
 
 import {

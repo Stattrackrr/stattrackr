@@ -39,9 +39,12 @@ import { flattenAfStandings, mapAfStandingsToRows } from '@/lib/soccer/standings
 import {
   currentSoccerClubSeasonYear,
   resolveSoccerClubWarmLeagues,
+  resolveSoccerCupWarmCompetitions,
+  soccerAllWarmDomestics,
   soccerClubChartHistoryYears,
   soccerClubLeagueByKey,
   type SoccerClubLeague,
+  type SoccerCupCompetition,
 } from '@/lib/soccer/clubLeagues';
 import { mapAfPlayerBlockToCatalogStats, mapAfTeamStatRows } from '@/lib/soccer/clubStatMap';
 import type {
@@ -196,8 +199,17 @@ async function warmOneFixture(params: {
   season: number;
   includeTeamStats: boolean;
   rosterAccumulator: Map<string, SoccerAfRosterPlayer>;
+  /** Cups merge player logs + team results only — never write a cup roster. */
+  updateRoster?: boolean;
 }): Promise<{ playersTouched: number; playerRows: number }> {
-  const { fixture, league, season, includeTeamStats, rosterAccumulator } = params;
+  const {
+    fixture,
+    league,
+    season,
+    includeTeamStats,
+    rosterAccumulator,
+    updateRoster = true,
+  } = params;
   const teams = await afLoadFixturePlayers(fixture.fixture.id);
   const playerRows = teams.reduce((sum, block) => sum + (block.players?.length ?? 0), 0);
   let playersTouched = 0;
@@ -231,6 +243,8 @@ async function warmOneFixture(params: {
       }
       await mergeSoccerAfPlayerLogs(playerId, playerRow.player.name, playerRow.player.photo || null, [game]);
       playersTouched += 1;
+
+      if (!updateRoster) continue;
 
       const existing = rosterAccumulator.get(playerId);
       if (existing) {
@@ -676,6 +690,198 @@ export async function warmSoccerAfChartHistory(
     scope: options.scope || 'all',
     yearsBack: soccerClubChartHistoryYears().length,
   });
+}
+
+export type SoccerAfCupWarmOptions = {
+  /** all | uefa | domestic-cups | cup key | cup id */
+  scope?: string | null;
+  seasons?: number[] | null;
+  season?: number | null;
+  yearsBack?: number | null;
+  maxFixtures?: number;
+  maxRequests?: number;
+  includeTeamStats?: boolean;
+  force?: boolean;
+  resetWarmed?: boolean;
+};
+
+/**
+ * Warm cup / UEFA fixtures into the same player-log keys as domestics (dedupe by fixtureId).
+ * Only fixtures that touch a warmed product/feeder club are ingested — no cup DVP/roster.
+ */
+export async function warmSoccerAfCupCache(
+  options: SoccerAfCupWarmOptions = {}
+): Promise<SoccerAfWarmResult> {
+  const started = Date.now();
+  resetApiFootballRequestCount();
+  const scope = String(options.scope || 'all').trim() || 'all';
+  const seasons = resolveWarmSeasons(options);
+  const currentSeason = currentSoccerClubSeasonYear();
+  const primarySeason = seasons[0] ?? currentSeason;
+  const maxFixtures = Math.max(1, Math.min(500, options.maxFixtures ?? 80));
+  const maxRequests = Math.max(0, options.maxRequests ?? 400);
+  const includeTeamStats = options.includeTeamStats !== false;
+  const force = options.force === true;
+  const resetWarmed = options.resetWarmed === true;
+  const cups = resolveSoccerCupWarmCompetitions(scope);
+
+  const coveredTeamIds = new Set<number>();
+  for (const season of seasons) {
+    for (const league of soccerAllWarmDomestics()) {
+      const teams = await readSoccerAfTeams(league.leagueId, season);
+      for (const team of teams?.teams ?? []) {
+        const id = Number(team.teamId);
+        if (Number.isFinite(id) && id > 0) coveredTeamIds.add(id);
+      }
+    }
+  }
+
+  const slotCount = Math.max(1, cups.length * seasons.length);
+  const perSlotCap = force ? maxFixtures : Math.max(1, Math.ceil(maxFixtures / slotCount));
+  let fixturesBudget = force ? maxFixtures * slotCount : maxFixtures;
+  const results: SoccerAfWarmLeagueResult[] = [];
+  const seasonOrder = [...seasons].sort((a, b) => b - a);
+
+  type CupSlot = { cup: SoccerCupCompetition; season: number; warmedCount: number };
+  const slots: CupSlot[] = [];
+  for (const season of seasons) {
+    for (const cup of cups) {
+      const warmed = await readSoccerAfWarmedFixtures(cup.leagueId, season);
+      slots.push({
+        cup,
+        season,
+        warmedCount: warmed?.fixtureIds?.length ?? 0,
+      });
+    }
+  }
+  slots.sort((a, b) => {
+    if (force) {
+      if (a.season !== b.season) return b.season - a.season;
+      return a.cup.key.localeCompare(b.cup.key);
+    }
+    if (a.warmedCount !== b.warmedCount) return a.warmedCount - b.warmedCount;
+    // Prefer UEFA before domestic cups when equally empty.
+    if (a.cup.kind !== b.cup.kind) return a.cup.kind === 'uefa' ? -1 : 1;
+    return b.season - a.season;
+  });
+
+  for (const { cup, season } of slots) {
+    const leagueResult: SoccerAfWarmLeagueResult = {
+      leagueId: cup.leagueId,
+      key: cup.key,
+      name: cup.name,
+      season,
+      finishedFixtures: 0,
+      alreadyWarmed: 0,
+      warmedThisRun: 0,
+      playersTouched: 0,
+      skippedQuota: false,
+    };
+
+    if (maxRequests > 0 && getApiFootballRequestCount() >= maxRequests) {
+      leagueResult.skippedQuota = true;
+      results.push(leagueResult);
+      continue;
+    }
+    if (fixturesBudget <= 0) {
+      leagueResult.skippedQuota = true;
+      results.push(leagueResult);
+      continue;
+    }
+
+    // Synthetic league row so warmOneFixture can write teamstats under the cup id.
+    const cupAsLeague: SoccerClubLeague = {
+      key: cup.key,
+      leagueId: cup.leagueId,
+      name: cup.name,
+      country: cup.country,
+      big5: false,
+      domestic: false,
+    };
+
+    try {
+      const warmed = (await readSoccerAfWarmedFixtures(cup.leagueId, season)) ?? {
+        fetchedAt: new Date().toISOString(),
+        leagueId: cup.leagueId,
+        season,
+        fixtureIds: [],
+      };
+      const warmedSet = new Set(resetWarmed ? [] : warmed.fixtureIds);
+      if (resetWarmed) {
+        await writeSoccerAfWarmedFixtures({
+          fetchedAt: new Date().toISOString(),
+          leagueId: cup.leagueId,
+          season,
+          fixtureIds: [],
+        });
+      }
+      leagueResult.alreadyWarmed = warmedSet.size;
+
+      const fixtures = await afLoadFixtures(cup.leagueId, season);
+      const finished = fixtures
+        .filter((f) => isFinishedAfStatus(f.fixture.status.short))
+        .filter(
+          (f) =>
+            coveredTeamIds.has(f.teams.home.id) || coveredTeamIds.has(f.teams.away.id)
+        )
+        .sort((a, b) => (b.fixture.timestamp || 0) - (a.fixture.timestamp || 0));
+      leagueResult.finishedFixtures = finished.length;
+
+      const pending = finished.filter((f) => !warmedSet.has(f.fixture.id));
+      const rosterAccumulator = new Map<string, SoccerAfRosterPlayer>();
+      const leagueBudget = Math.min(perSlotCap, fixturesBudget);
+
+      for (const fixture of pending) {
+        if (leagueResult.warmedThisRun >= leagueBudget) {
+          if (pending.length > leagueResult.warmedThisRun) leagueResult.skippedQuota = true;
+          break;
+        }
+        if (fixturesBudget <= 0) {
+          leagueResult.skippedQuota = true;
+          break;
+        }
+        if (maxRequests > 0 && getApiFootballRequestCount() >= maxRequests) {
+          leagueResult.skippedQuota = true;
+          break;
+        }
+        const { playersTouched, playerRows } = await warmOneFixture({
+          fixture,
+          league: cupAsLeague,
+          season,
+          includeTeamStats,
+          rosterAccumulator,
+          updateRoster: false,
+        });
+        if (playerRows > 0) {
+          warmedSet.add(fixture.fixture.id);
+        }
+        fixturesBudget -= 1;
+        leagueResult.warmedThisRun += 1;
+        leagueResult.playersTouched += playersTouched;
+      }
+
+      await writeSoccerAfWarmedFixtures({
+        fetchedAt: new Date().toISOString(),
+        leagueId: cup.leagueId,
+        season,
+        fixtureIds: [...warmedSet],
+      });
+    } catch (err) {
+      leagueResult.error = err instanceof Error ? err.message : String(err);
+    }
+
+    results.push(leagueResult);
+  }
+
+  return {
+    ok: results.every((r) => !r.error),
+    season: primarySeason,
+    seasons: seasonOrder,
+    scope: `cups:${scope}`,
+    requestCount: getApiFootballRequestCount(),
+    leagues: results,
+    elapsedMs: Date.now() - started,
+  };
 }
 
 function teamResultHasStats(
