@@ -72,7 +72,17 @@ export function normalizeSoccerOpponentKey(value: string | null | undefined): st
     [/\bssc napoli\b|\bnapoli\b/, 'napoli'],
     [/\bhellas verona\b|\bverona\b/, 'verona'],
     // Germany
-    [/\bbayern(?:\s+munich|\s+munchen|\s+m[uü]nchen)?\b|\bfc bayern\b/, 'bayern'],
+    [/\bbayern(?:\s+munich|\s+munchen|\s+m[uü]nchen)?\b|\bfc bayern(?:\s+munich|\s+munchen|\s+m[uü]nchen)?\b/, 'bayern'],
+    [/\bcomo(?:\s+1907)?\b/, 'como'],
+    [/\bclub brugge(?:\s+kv)?\b|\bbrugge\b/, 'club brugge'],
+    [/\bgalatasaray(?:\s+sk)?\b/, 'galatasaray'],
+    [/\bfenerbahce(?:\s+sk)?\b|\bfenerbahçe\b/, 'fenerbahce'],
+    [/\baek athens\b|\baek\b/, 'aek athens'],
+    [/\bslavia prague\b|\bsk slavia praha\b|\bslavia praha\b/, 'slavia prague'],
+    [/\bvfb stuttgart\b|\bstuttgart\b/, 'stuttgart'],
+    [/\breal betis(?:\s+balompie)?\b|\bbetis\b/, 'real betis'],
+    [/\blask(?:\s+linz)?\b/, 'lask'],
+    [/\bbodo\/?glimt\b|\bbodø\/?glimt\b/, 'bodo glimt'],
     [/\bborussia dortmund\b|\bdortmund\b/, 'dortmund'],
     [/\bbayer(?:\s+04)?\s+leverkusen\b|\bleverkusen\b/, 'leverkusen'],
     [/\bborussia m[oö]?nchengladbach\b|\bm['’]?gladbach\b|\bmonchengladbach\b|\bgladbach\b/, 'gladbach'],
@@ -132,7 +142,11 @@ export function soccerTeamsMatch(
   if (!ka || !kb) return false;
   if (ka === kb) return true;
   // Avoid ultra-short false positives ("united", "city") via includes alone.
-  if (ka.length >= 4 && kb.length >= 4 && (ka.includes(kb) || kb.includes(ka))) return true;
+  // Require the shorter key to be meaningful (>= 6) so "city" never matches
+  // Melbourne City / Manchester City / Norwich City by substring.
+  const shorter = ka.length <= kb.length ? ka : kb;
+  const longer = ka.length <= kb.length ? kb : ka;
+  if (shorter.length >= 6 && longer.includes(shorter)) return true;
   return false;
 }
 
