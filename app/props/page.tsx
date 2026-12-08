@@ -7587,9 +7587,14 @@ export default function NBALandingPage() {
       if (!userModifiedSoccerLeaguesRef.current) {
         // Still on default "all" — include anything newly hydrated.
         for (const id of availableIds) next.add(id);
-      } else {
-        // User narrowed / cleared — never re-add leagues as they hydrate.
-        void newlyAppeared;
+      } else if (newlyAppeared.length > 0 && prev.size > 0) {
+        // User narrowed domestics — still auto-include newly hydrated cup/UEFA
+        // competition chips (UCL/UEL/etc.) so today's Champions League slate
+        // isn't invisible after a prior domestics-only filter save.
+        for (const id of newlyAppeared) {
+          const opt = availableSoccerLeagues.find((l) => l.id === id);
+          if (opt?.kind === 'competition') next.add(id);
+        }
       }
 
       if (next.size === 0) {

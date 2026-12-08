@@ -277,12 +277,24 @@ function paintSoccerSlice(
     ? previousPaint!.soccer!.props
     : [];
   // Ballooning soccer onto paint freezes /props; client hydrates the full list after paint.
-  const props =
+  // When capping, still merge in props for gameIds that only exist on the new slate
+  // (otherwise today's UCL fixtures vanish from combined paint until full hydrate).
+  let propsSource = nextProps;
+  if (
     nextProps.length > PAINT_SOCCER_PROP_SOFT_CAP &&
     prevProps.length > 0 &&
     prevProps.length <= PAINT_SOCCER_PROP_SOFT_CAP
-      ? enrichSoccerPropsCompetitionFromGames(prevProps, games)
-      : enrichSoccerPropsCompetitionFromGames(nextProps, games);
+  ) {
+    const prevGameIds = new Set(
+      prevProps.map((p) => String(p.gameId || '').trim()).filter(Boolean)
+    );
+    const freshCupProps = nextProps.filter((p) => {
+      const id = String(p.gameId || '').trim();
+      return Boolean(id && !prevGameIds.has(id));
+    });
+    propsSource = freshCupProps.length ? [...prevProps, ...freshCupProps] : prevProps;
+  }
+  const props = enrichSoccerPropsCompetitionFromGames(propsSource, games);
   return {
     ...next,
     games,
