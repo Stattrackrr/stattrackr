@@ -11,7 +11,8 @@ export const maxDuration = 300;
  * Rebuilds Redis matrices from AF player logs.
  *
  * Query:
- *   scope=all|big5|<league-key>
+ *   scope=all|with-feeders|big5|<league-key>
+ *   (scope=all expands to with-feeders so UEFA opponents get Defence ranks)
  *   yearsBack=2 | seasons=2026,2025
  *   force=1
  */
@@ -28,7 +29,12 @@ export async function GET(request: NextRequest) {
     .filter((n) => Number.isFinite(n) && n >= 2015);
   const yearsBackRaw = sp.get('yearsBack');
   const force = sp.get('force') === '1' || sp.get('force') === 'true';
-  const scope = sp.get('scope') || 'all';
+  const scopeRaw = sp.get('scope') || 'all';
+  const scopeLower = String(scopeRaw).trim().toLowerCase();
+  const scope =
+    scopeLower === 'all' || scopeLower === 'domestics' || scopeLower === 'domestic'
+      ? 'with-feeders'
+      : scopeRaw;
   const yearsBack = !seasonsRaw.length
     ? yearsBackRaw
       ? Number.parseInt(String(yearsBackRaw), 10)

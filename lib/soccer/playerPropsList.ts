@@ -97,6 +97,10 @@ const PROPS_STAT_TYPE: Record<string, string> = {
   yellow_cards: 'CARDS',
 };
 
+const STAT_FROM_PROPS_TYPE: Record<string, string> = Object.fromEntries(
+  Object.entries(PROPS_STAT_TYPE).map(([stat, label]) => [label, stat])
+);
+
 export type SoccerPlayerPropsListPayload = {
   success: boolean;
   listSchema?: number;
@@ -626,12 +630,71 @@ function enrichSoccerPropsCompetitionFromGames(
   return changed ? next : props;
 }
 
-function payloadFromCache(cached: SoccerListCachePayload): SoccerPlayerPropsListPayload {
+/**
+ * Re-stamp Defence from live Redis DVP/STE so the props badge matches the
+ * Defense-tab SZN rank (list cache otherwise serves a baked, often-stale #).
+ */
+async function enrichSoccerPropsDvpFromLiveMatrix(
+  props: CombinedPlayerProp[]
+): Promise<CombinedPlayerProp[]> {
+  if (!props.length) return props;
+  try {
+    const domestic = await getSoccerDomesticTeamIndex();
+    const leagueIds = new Set<number>();
+    for (const prop of props) {
+      const oppLeague = resolveDomesticLeagueIdForTeam(domestic, null, prop.opponent);
+      if (oppLeague != null) leagueIds.add(oppLeague);
+      const playerLeague = Number(prop.soccerLeagueId);
+      if (Number.isFinite(playerLeague) && playerLeague > 0) leagueIds.add(playerLeague);
+    }
+    if (!leagueIds.size) return props;
+    const dvpIndex = await buildSoccerPropDvpIndex([...leagueIds]);
+    return props.map((prop) => {
+      const stat =
+        STAT_FROM_PROPS_TYPE[String(prop.statType || '').trim().toUpperCase()] ||
+        String(prop.statType || '')
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, '_');
+      if (!stat) return prop;
+      const role =
+        (prop.soccerRole as ReturnType<SoccerPropDvpIndex['roleFor']> | null | undefined) ??
+        dvpIndex.roleFor(prop.soccerPosition);
+      const leagueId =
+        resolveDomesticLeagueIdForTeam(domestic, null, prop.opponent) ??
+        (Number(prop.soccerLeagueId) > 0 ? Number(prop.soccerLeagueId) : null);
+      const dvp = dvpIndex.lookup({
+        leagueId,
+        opponentName: prop.opponent,
+        role,
+        stat,
+      });
+      if (
+        dvp.dvpRating === prop.dvpRating &&
+        dvp.dvpStatValue === prop.dvpStatValue &&
+        dvp.dvpFieldSize === prop.dvpFieldSize
+      ) {
+        return prop;
+      }
+      return {
+        ...prop,
+        dvpRating: dvp.dvpRating,
+        dvpStatValue: dvp.dvpStatValue,
+        dvpFieldSize: dvp.dvpFieldSize,
+      };
+    });
+  } catch {
+    return props;
+  }
+}
+
+async function payloadFromCache(cached: SoccerListCachePayload): Promise<SoccerPlayerPropsListPayload> {
   const live = applyLiveAflPropsCutoff(
     Array.isArray(cached.data) ? cached.data : [],
     Array.isArray(cached.games) ? cached.games : []
   );
-  const props = enrichSoccerPropsCompetitionFromGames(live.props, live.games);
+  const withComp = enrichSoccerPropsCompetitionFromGames(live.props, live.games);
+  const props = await enrichSoccerPropsDvpFromLiveMatrix(withComp);
   const empty = props.length === 0;
   return {
     success: true,
@@ -942,6 +1005,7 @@ export async function getSoccerPlayerPropsList(opts?: {
     const cached = await readSoccerPlayerPropsListCache();
     if (cached?.data?.length) {
       // Serve cached rows even across schema bumps — cron refresh upgrades the board.
+      // Defence ranks are re-stamped from live Redis DVP/STE on every read.
       return payloadFromCache(cached);
     }
     return {

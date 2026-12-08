@@ -3,13 +3,21 @@
  * Goals uses Opponent Breakdown season goals-allowed (STE) ranks.
  */
 
-import { readSoccerAfDvpMatrix, readSoccerAfSteStats } from '@/lib/soccer/clubCache';
+import {
+  readSoccerAfDvpMatrix,
+  readSoccerAfSteStats,
+  writeSoccerAfDvpMatrix,
+} from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
   soccerClubLeagueById,
   soccerClubLeagueByKey,
 } from '@/lib/soccer/clubLeagues';
-import type { SoccerDvpMetricRow, SoccerDvpRoleId } from '@/lib/soccerDvp';
+import {
+  buildSoccerLeagueDvpMatrixFromAf,
+  type SoccerDvpMetricRow,
+  type SoccerDvpRoleId,
+} from '@/lib/soccerDvp';
 import { normalizeSoccerOpponentKey, soccerTeamsMatch } from '@/lib/soccer/teamNameMatch';
 import {
   resolveSoccerSteTeamCode,
@@ -183,9 +191,36 @@ export async function buildSoccerPropDvpIndex(leagueIds: number[]): Promise<Socc
     unique.map(async (leagueId) => {
       await Promise.all([
         (async () => {
+          const league = soccerClubLeagueById(leagueId);
           for (const seasonYear of [season, season - 1]) {
-            const cached = await readSoccerAfDvpMatrix(leagueId, seasonYear, 'season');
-            if (!cached?.opponentRows?.length) continue;
+            let cached = await readSoccerAfDvpMatrix(leagueId, seasonYear, 'season');
+            if (!cached?.opponentRows?.length) {
+              // Same rebuild path as /api/soccer/dvp — keep props Defence in sync
+              // for every domestic/feeder, not only leagues already warmed.
+              const built = await buildSoccerLeagueDvpMatrixFromAf({
+                leagueId,
+                seasonYear,
+                timeframe: 'season',
+                competitionName: league?.name || 'League',
+                competitionCountry: league?.country || null,
+              });
+              if (!built.opponentRows.length) continue;
+              cached = {
+                fetchedAt: new Date().toISOString(),
+                leagueId,
+                seasonYear,
+                timeframe: 'season',
+                competitionName: league?.name || 'League',
+                competitionCountry: league?.country || null,
+                competitionLabel: built.competitionLabel,
+                opponentsSampled: built.opponentsSampled,
+                opponents: built.opponents,
+                roles: built.roles,
+                opponentRows: built.opponentRows,
+                note: built.note,
+              };
+              await writeSoccerAfDvpMatrix(cached);
+            }
             matrices.set(leagueId, {
               leagueId,
               seasonYear,
