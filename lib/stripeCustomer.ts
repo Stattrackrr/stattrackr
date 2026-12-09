@@ -70,6 +70,7 @@ function isUsableCustomer(
 /**
  * Collect every Stripe customer that belongs to this app user.
  * Prefers known ID, then email matches, then metadata.supabase_user_id search.
+ * Stripe lookups run in parallel — sequential round-trips were multi-second on checkout.
  */
 export async function listCustomersForUser(
   stripe: Stripe,
@@ -77,42 +78,42 @@ export async function listCustomersForUser(
 ): Promise<Stripe.Customer[]> {
   const byId = new Map<string, Stripe.Customer>();
 
-  if (identity.knownCustomerId) {
-    try {
-      const customer = await stripe.customers.retrieve(identity.knownCustomerId);
-      if (isUsableCustomer(customer)) {
-        byId.set(customer.id, customer);
-      }
-    } catch (error: any) {
-      if (error?.code !== 'resource_missing') {
-        console.warn('[stripeCustomer] Failed to retrieve known customer:', error?.message || error);
-      }
-    }
-  }
+  const knownPromise = identity.knownCustomerId
+    ? stripe.customers.retrieve(identity.knownCustomerId).then(
+        (customer) => {
+          if (isUsableCustomer(customer)) byId.set(customer.id, customer);
+        },
+        (error: any) => {
+          if (error?.code !== 'resource_missing') {
+            console.warn(
+              '[stripeCustomer] Failed to retrieve known customer:',
+              error?.message || error
+            );
+          }
+        }
+      )
+    : Promise.resolve();
 
-  if (identity.email) {
-    const listed = await stripe.customers.list({
-      email: identity.email,
-      limit: 100,
-    });
-    for (const customer of listed.data) {
-      byId.set(customer.id, customer);
-    }
-  }
+  const emailPromise = identity.email
+    ? stripe.customers.list({ email: identity.email, limit: 100 }).then((listed) => {
+        for (const customer of listed.data) byId.set(customer.id, customer);
+      })
+    : Promise.resolve();
 
-  try {
-    const searched = await stripe.customers.search({
+  const searchPromise = stripe.customers
+    .search({
       query: `metadata['supabase_user_id']:'${identity.userId}'`,
       limit: 100,
+    })
+    .then((searched) => {
+      for (const customer of searched.data) byId.set(customer.id, customer);
+    })
+    .catch((error: any) => {
+      // Search API may be unavailable in some Stripe setups; email/known ID still work.
+      console.warn('[stripeCustomer] Customer search unavailable:', error?.message || error);
     });
-    for (const customer of searched.data) {
-      byId.set(customer.id, customer);
-    }
-  } catch (error: any) {
-    // Search API may be unavailable in some Stripe setups; email/known ID still work.
-    console.warn('[stripeCustomer] Customer search unavailable:', error?.message || error);
-  }
 
+  await Promise.all([knownPromise, emailPromise, searchPromise]);
   return Array.from(byId.values());
 }
 
@@ -120,20 +121,101 @@ export async function listSubscriptionsForCustomers(
   stripe: Stripe,
   customerIds: string[]
 ): Promise<SubscriptionWithCustomer[]> {
-  const entries: SubscriptionWithCustomer[] = [];
+  if (customerIds.length === 0) return [];
 
-  for (const customerId of customerIds) {
-    const subscriptions = await stripe.subscriptions.list({
-      customer: customerId,
-      status: 'all',
-      limit: 100,
-    });
-    for (const subscription of subscriptions.data) {
+  const lists = await Promise.all(
+    customerIds.map((customerId) =>
+      stripe.subscriptions.list({
+        customer: customerId,
+        status: 'all',
+        limit: 100,
+      })
+    )
+  );
+
+  const entries: SubscriptionWithCustomer[] = [];
+  for (let i = 0; i < customerIds.length; i++) {
+    const customerId = customerIds[i];
+    for (const subscription of lists[i].data) {
       entries.push({ subscription, customerId });
     }
   }
-
   return entries;
+}
+
+/**
+ * Checkout hot path: reuse known customer or create one. Skips email/search discovery
+ * (that full scan belongs on reconcile / portal, not blocking Stripe redirect).
+ */
+export async function ensureStripeCustomerForCheckout(
+  stripe: Stripe,
+  supabase: SupabaseClient,
+  identity: UserStripeIdentity
+): Promise<string> {
+  if (identity.knownCustomerId) {
+    try {
+      const customer = await stripe.customers.retrieve(identity.knownCustomerId);
+      if (isUsableCustomer(customer)) return customer.id;
+    } catch (error: any) {
+      if (error?.code !== 'resource_missing') throw error;
+    }
+  }
+
+  // One cheap email lookup before create — avoids obvious duplicates without the slow search.
+  if (identity.email) {
+    const listed = await stripe.customers.list({ email: identity.email, limit: 1 });
+    const existing = listed.data[0];
+    if (existing && isUsableCustomer(existing)) {
+      if (existing.id !== identity.knownCustomerId) {
+        const { error } = await supabase
+          .from('profiles')
+          .update({ stripe_customer_id: existing.id })
+          .eq('id', identity.userId);
+        if (error) {
+          console.error('[stripeCustomer] Failed to persist stripe_customer_id:', error);
+        }
+      }
+      return existing.id;
+    }
+  }
+
+  const customer = await stripe.customers.create(
+    {
+      email: identity.email || undefined,
+      metadata: {
+        supabase_user_id: identity.userId,
+      },
+    },
+    {
+      idempotencyKey: `stattrackr_customer_${identity.userId}`,
+    }
+  );
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({ stripe_customer_id: customer.id })
+    .eq('id', identity.userId);
+  if (error) {
+    console.error('[stripeCustomer] Failed to persist stripe_customer_id:', error);
+  }
+
+  return customer.id;
+}
+
+/** Single Stripe call to block duplicate checkout when the profile is stale. */
+export async function findEntitlingSubscriptionForCustomer(
+  stripe: Stripe,
+  customerId: string
+): Promise<Stripe.Subscription | null> {
+  const subscriptions = await stripe.subscriptions.list({
+    customer: customerId,
+    status: 'all',
+    limit: 20,
+  });
+  const entitling = subscriptions.data.find((subscription) =>
+    isEntitlingStatus(subscription.status)
+  );
+  return entitling ?? null;
 }
 
 export function profileUpdatesFromBestSubscription(

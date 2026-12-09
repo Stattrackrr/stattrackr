@@ -229,6 +229,26 @@ export async function afLoadTeamLastFixtures(teamId: number, last = 20): Promise
   return Array.isArray(rows) ? rows : [];
 }
 
+/** Prior meetings between two clubs across competitions (`h2h=33-34`). */
+export async function afLoadHeadToHead(
+  teamIdA: number,
+  teamIdB: number,
+  opts?: { last?: number; status?: string }
+): Promise<AfFixture[]> {
+  const a = Math.trunc(Number(teamIdA));
+  const b = Math.trunc(Number(teamIdB));
+  if (!Number.isFinite(a) || a <= 0 || !Number.isFinite(b) || b <= 0 || a === b) return [];
+  const params: Record<string, string | number> = {
+    h2h: `${Math.min(a, b)}-${Math.max(a, b)}`,
+  };
+  if (opts?.last != null && Number.isFinite(opts.last) && opts.last > 0) {
+    params.last = Math.min(50, Math.floor(opts.last));
+  }
+  if (opts?.status) params.status = opts.status;
+  const rows = await apiFootballFetch<AfFixture[]>('/fixtures/headtohead', params);
+  return Array.isArray(rows) ? rows : [];
+}
+
 export type AfLineupPlayer = {
   player: {
     id: number;

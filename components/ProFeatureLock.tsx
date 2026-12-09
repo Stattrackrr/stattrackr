@@ -7,7 +7,13 @@ import { Check, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { type BillingCycle } from '@/lib/stripe';
 import type { FreePlayerPick } from '@/lib/freePlayers';
-import { startProCheckout } from '@/lib/entryIntent';
+import {
+  clearEntryIntent,
+  createProCheckoutSession,
+  startProCheckout,
+  type EntryBillingCycle,
+} from '@/lib/entryIntent';
+import { trackMetaEvent } from '@/lib/metaPixel';
 
 const PLANS: { cycle: BillingCycle; label: string; price: string; cadence: string; note: string }[] = [
   { cycle: 'monthly', label: 'Monthly', price: '$20', cadence: '/month', note: 'Billed monthly' },
@@ -183,11 +189,18 @@ function LockedFeature({ children }: { children: React.ReactNode }) {
   );
 }
 
+const CHECKOUT_VALUES: Record<EntryBillingCycle, number> = {
+  monthly: 20,
+  semiannual: 100,
+  annual: 180,
+};
+
 function UpgradePrompt({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [prefetchedUrl, setPrefetchedUrl] = useState<string | null>(null);
   const selected = PLANS.find((plan) => plan.cycle === cycle) ?? PLANS[0];
 
   useEffect(() => {
@@ -198,11 +211,54 @@ function UpgradePrompt({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // Warm Stripe Checkout while the user picks a plan so Subscribe redirects immediately.
+  useEffect(() => {
+    let cancelled = false;
+    setPrefetchedUrl(null);
+
+    (async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session || cancelled) return;
+
+        const result = await createProCheckoutSession(session.access_token, cycle);
+        if (cancelled) return;
+        if (result.alreadySubscribed) {
+          router.replace('/props?sport=all');
+          return;
+        }
+        setPrefetchedUrl(result.url);
+      } catch {
+        // Prefetch is best-effort; click path still creates a session.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cycle, router]);
+
   const startTrial = async () => {
     setError(null);
     setLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      if (prefetchedUrl) {
+        trackMetaEvent('InitiateCheckout', {
+          currency: 'AUD',
+          value: CHECKOUT_VALUES[cycle],
+          content_name: 'Pro',
+          billing_cycle: cycle,
+        });
+        clearEntryIntent();
+        window.location.href = prefetchedUrl;
+        return;
+      }
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) {
         router.replace('/home');
         return;

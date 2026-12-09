@@ -15,7 +15,7 @@ import {
 import type { User } from '@supabase/supabase-js';
 import { StatTrackrSplash } from '@/components/StatTrackrSplash';
 import HomeQuizLanding, { HomeCouponStrip } from '@/components/HomeQuizLanding';
-import { NBA_PUBLIC_ENABLED } from '@/lib/nbaConstants';
+import { NBA_PUBLIC_ENABLED, SOCCER_PUBLIC_ENABLED } from '@/lib/nbaConstants';
 import { readEntryIntent, redirectForEntryIntent, setEntryIntent, startProCheckout } from '@/lib/entryIntent';
 import { readReferralCode, saveReferralCode } from '@/lib/referral/storage';
 import { isChristmasSaleActive } from '@/lib/christmasSale';
@@ -360,6 +360,9 @@ export default function HomePage() {
       void fetch('/api/nba/player-props', { cache: 'force-cache' }).catch(() => {});
     }
     void fetch('/api/afl/player-props/list', { cache: 'force-cache' }).catch(() => {});
+    if (SOCCER_PUBLIC_ENABLED) {
+      void fetch('/api/soccer/player-props/list', { cache: 'force-cache' }).catch(() => {});
+    }
   };
 
   const goToProps = () => {
@@ -377,6 +380,9 @@ export default function HomePage() {
     }
   };
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'semiannual' | 'annual'>('monthly');
+  const [checkoutLoadingCycle, setCheckoutLoadingCycle] = useState<
+    'monthly' | 'semiannual' | 'annual' | null
+  >(null);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [referralDiscountPercent, setReferralDiscountPercent] = useState<number | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -698,18 +704,26 @@ export default function HomePage() {
     return true;
   };
 
-  const handleSelectPlan = async (planName: string, billingCycle: 'monthly' | 'semiannual' | 'annual') => {
+  const handleSelectPlan = async (
+    _planName: string,
+    selectedCycle: 'monthly' | 'semiannual' | 'annual'
+  ) => {
+    if (checkoutLoadingCycle) return;
+    setCheckoutLoadingCycle(selectedCycle);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) {
-        setEntryIntent('pro', billingCycle);
+        setEntryIntent('pro', selectedCycle);
         router.push('/login?signup=1&redirect=/home');
         return;
       }
 
-      await startProCheckout(session.access_token, billingCycle);
+      await startProCheckout(session.access_token, selectedCycle);
     } catch (error: any) {
       console.error('Checkout error:', error);
+      setCheckoutLoadingCycle(null);
       alert(error.message || 'Failed to start checkout. Please try again.');
     }
   };
@@ -724,6 +738,7 @@ export default function HomePage() {
         'All statistics NBA',
         'All statistics AFL',
         'All statistics NBL',
+        'All statistics Soccer',
         'All statistics ATP',
         'All statistics WTA',
         'Tools board: arb, EV, middles, bonus flips',
@@ -773,6 +788,21 @@ export default function HomePage() {
       )}
       {user && (
     <div className="min-h-screen bg-[#050d1a] text-white">
+      {checkoutLoadingCycle ? (
+        <div
+          className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#0c1730]/95 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-black/40 backdrop-blur-sm">
+            <span
+              className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-white/25 border-t-white"
+              aria-hidden
+            />
+            Opening secure checkout…
+          </div>
+        </div>
+      ) : null}
       {isChristmasSaleActive() ? (
         <div className="fixed left-0 right-0 top-0 z-[60]">
           <HomeCouponStrip onClick={() => scrollToSection('pricing')} />
@@ -1108,7 +1138,7 @@ export default function HomePage() {
           </div>
           <div className="md:hidden space-y-3">
             {[
-              { icon: Medal, feature: 'Sports', pro: 'NBA, AFL, NBL, ATP, WTA', free: 'NBA, AFL, NBL, ATP, WTA', freeOk: true },
+              { icon: Medal, feature: 'Sports', pro: 'NBA, AFL, NBL, Soccer, ATP, WTA', free: 'NBA, AFL, NBL, Soccer, ATP, WTA', freeOk: true },
               { icon: LayoutGrid, feature: 'Props board', pro: 'Full board', free: '1 prop per sport' },
               { icon: LineChart, feature: 'Advanced stats for every sport', pro: 'Included', free: 'Some locked' },
               { icon: Wrench, feature: 'Tools board', pro: 'Arb, EV, middles, bonus', free: 'Locked' },
@@ -1153,7 +1183,7 @@ export default function HomePage() {
                 </div>
                 <div className="px-5 py-5 text-center text-sm font-medium text-gray-400">Free</div>
                 {[
-                  { icon: Medal, feature: 'Sports', pro: 'NBA, AFL, NBL, ATP, WTA', free: 'NBA, AFL, NBL, ATP, WTA', freeOk: true },
+                  { icon: Medal, feature: 'Sports', pro: 'NBA, AFL, NBL, Soccer, ATP, WTA', free: 'NBA, AFL, NBL, Soccer, ATP, WTA', freeOk: true },
                   { icon: LayoutGrid, feature: 'Props board', pro: 'Full board', free: '1 prop per sport' },
                   { icon: LineChart, feature: 'Advanced stats for every sport', pro: 'Included', free: 'Some locked' },
                   { icon: Wrench, feature: 'Tools board', pro: 'Arb, EV, middles, bonus', free: 'Locked' },
@@ -1263,6 +1293,8 @@ export default function HomePage() {
                   active={billingCycle === 'monthly'}
                   hiddenOnMobileWhenInactive
                   cta={plan.cta}
+                  loading={checkoutLoadingCycle === 'monthly'}
+                  disabled={checkoutLoadingCycle != null}
                   onSelect={() => handleSelectPlan(plan.name, 'monthly')}
                 />
                 <HomeProPricingCard
@@ -1271,6 +1303,8 @@ export default function HomePage() {
                   active={billingCycle === 'semiannual'}
                   hiddenOnMobileWhenInactive
                   cta={plan.cta}
+                  loading={checkoutLoadingCycle === 'semiannual'}
+                  disabled={checkoutLoadingCycle != null}
                   onSelect={() => handleSelectPlan(plan.name, 'semiannual')}
                 />
                 <HomeProPricingCard
@@ -1279,6 +1313,8 @@ export default function HomePage() {
                   active={billingCycle === 'annual'}
                   hiddenOnMobileWhenInactive
                   cta={plan.cta}
+                  loading={checkoutLoadingCycle === 'annual'}
+                  disabled={checkoutLoadingCycle != null}
                   onSelect={() => handleSelectPlan(plan.name, 'annual')}
                 />
               </React.Fragment>
@@ -1298,7 +1334,7 @@ export default function HomePage() {
               { q: 'Can I cancel anytime?', a: 'Yes. You can cancel your subscription at any time. There are no cancellation fees and no unnecessary hurdles.' },
               { q: 'Is mobile supported?', a: 'Yes. StatTrackr works across phone, tablet, and desktop. The full feature set and data are available on mobile, so you can research on the go.' },
               { q: 'How do I contact support?', a: <>Email us at <a href="mailto:Support@Stattrackr.co" className="text-purple-400 hover:text-purple-300 underline">Support@Stattrackr.co</a>. We typically respond within 24 hours.</> },
-              { q: 'What sports are available?', a: 'We cover NBA, AFL, NBL, ATP, and WTA, with full stats, props, and research tools. We\'re always adding more and will announce new sports when they\'re ready.' },
+              { q: 'What sports are available?', a: 'We cover NBA, AFL, NBL, Soccer, ATP, and WTA, with full stats, props, and research tools. We\'re always adding more and will announce new sports when they\'re ready.' },
               { q: 'Are the top-ranked props the best picks?', a: 'No. The ranking is based on line value and odds sourced from bookmakers, not our recommendations. We provide the data and tools; how you interpret them is entirely up to you. Use the filters and dashboard to draw your own conclusions.' },
             ].map((faq, i) => (
               <div
@@ -1338,6 +1374,7 @@ export default function HomePage() {
               {[
                 { src: '/images/afl-logo.png', alt: 'AFL', className: 'h-24 sm:h-36 w-auto' },
                 { src: '/images/nbl-logo.png', alt: 'NBL', className: 'h-14 sm:h-20 w-auto mix-blend-screen' },
+                { src: '/images/soccer-logo.png', alt: 'Soccer', className: 'h-14 sm:h-20 w-auto mix-blend-screen' },
               ].map((sport) => (
                 <Image
                   key={sport.alt}
@@ -1429,6 +1466,7 @@ export default function HomePage() {
                 </li>
                 <li><button onClick={() => router.push('/afl')} className="hover:text-white transition-colors">AFL Research</button></li>
                 <li><button onClick={() => router.push('/nbl')} className="hover:text-white transition-colors">NBL Research</button></li>
+                <li><button onClick={() => router.push('/soccer')} className="hover:text-white transition-colors">Soccer Research</button></li>
                 <li><button onClick={() => router.push('/tennis')} className="hover:text-white transition-colors">ATP & WTA</button></li>
               </ul>
             </div>

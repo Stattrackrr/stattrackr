@@ -5,8 +5,9 @@ import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@supabase/supabase-js';
 import { getStripe, PRICE_IDS } from '@/lib/stripe';
 import {
-  reconcileUserSubscription,
-  resolveOrCreateStripeCustomer,
+  ensureStripeCustomerForCheckout,
+  findEntitlingSubscriptionForCustomer,
+  isEntitlingStatus,
 } from '@/lib/stripeCustomer';
 import { REFERRAL_COUPON_IDS } from '@/lib/referral/constants';
 import { findReferrerByCode, normalizeReferralCode } from '@/lib/referral/codes';
@@ -59,9 +60,10 @@ export async function POST(request: NextRequest) {
     const stripe = getStripe();
     const serviceSupabase = getServiceSupabase();
 
+    // Load profile once — avoid the old full Stripe reconcile before redirect.
     const { data: profile, error: profileError } = await serviceSupabase
       .from('profiles')
-      .select('stripe_customer_id')
+      .select('stripe_customer_id, subscription_status, subscription_tier')
       .eq('id', user.id)
       .single();
 
@@ -69,21 +71,12 @@ export async function POST(request: NextRequest) {
       console.error('[Checkout] Error fetching profile:', profileError);
     }
 
-    const identity = {
-      userId: user.id,
-      email: user.email,
-      knownCustomerId: profile?.stripe_customer_id,
-    };
-
-    const reconciled = await reconcileUserSubscription(serviceSupabase, identity, {
-      stripe,
-      cancelDuplicates: true,
-      persist: true,
-    });
-
-    if (reconciled.entitling) {
+    if (
+      isEntitlingStatus(profile?.subscription_status) &&
+      profile?.subscription_tier === 'pro'
+    ) {
       console.log(
-        `[Checkout] User ${user.id} already has entitling subscription ${reconciled.subscription?.id}; blocking duplicate checkout`
+        `[Checkout] User ${user.id} already entitling in profile (status=${profile.subscription_status}); blocking duplicate checkout`
       );
       return NextResponse.json(
         {
@@ -91,19 +84,49 @@ export async function POST(request: NextRequest) {
             'You already have an active subscription. Access has been restored on your account.',
           alreadySubscribed: true,
           subscription: {
-            status: reconciled.subscription?.status,
-            customerId: reconciled.customerId,
-            subscriptionId: reconciled.subscription?.id,
+            status: profile.subscription_status,
+            customerId: profile.stripe_customer_id,
           },
         },
         { status: 409 }
       );
     }
 
-    const { customerId } = await resolveOrCreateStripeCustomer(stripe, serviceSupabase, {
-      ...identity,
-      knownCustomerId: reconciled.customerId || identity.knownCustomerId,
+    const customerId = await ensureStripeCustomerForCheckout(stripe, serviceSupabase, {
+      userId: user.id,
+      email: user.email,
+      knownCustomerId: profile?.stripe_customer_id,
     });
+
+    // One Stripe list call — catches stale profiles without the multi-second reconcile.
+    const liveEntitling = await findEntitlingSubscriptionForCustomer(stripe, customerId);
+    if (liveEntitling) {
+      console.log(
+        `[Checkout] User ${user.id} already has entitling subscription ${liveEntitling.id}; blocking duplicate checkout`
+      );
+      await serviceSupabase
+        .from('profiles')
+        .update({
+          stripe_customer_id: customerId,
+          stripe_subscription_id: liveEntitling.id,
+          subscription_status: liveEntitling.status,
+          subscription_tier: 'pro',
+        })
+        .eq('id', user.id);
+      return NextResponse.json(
+        {
+          error:
+            'You already have an active subscription. Access has been restored on your account.',
+          alreadySubscribed: true,
+          subscription: {
+            status: liveEntitling.status,
+            customerId,
+            subscriptionId: liveEntitling.id,
+          },
+        },
+        { status: 409 }
+      );
+    }
 
     const referralCode = normalizeReferralCode(rawReferralCode);
     let referrerUserId: string | null = null;

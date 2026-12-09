@@ -37,6 +37,8 @@ export function HomeProPricingCard({
   hiddenOnMobileWhenInactive,
   onSelect,
   cta = 'Subscribe',
+  loading = false,
+  disabled = false,
 }: {
   cycle: HomeBillingCycle;
   features: string[];
@@ -44,6 +46,8 @@ export function HomeProPricingCard({
   hiddenOnMobileWhenInactive?: boolean;
   onSelect: () => void;
   cta?: string;
+  loading?: boolean;
+  disabled?: boolean;
 }) {
   const sale = isChristmasSaleActive();
   const meta = CYCLE_META[cycle];
@@ -138,11 +142,23 @@ export function HomeProPricingCard({
         <button
           type="button"
           onClick={onSelect}
-          className={`w-full rounded-lg py-3 font-semibold text-white transition-colors ${
+          disabled={disabled || loading}
+          aria-busy={loading}
+          className={`inline-flex w-full items-center justify-center gap-2 rounded-lg py-3 font-semibold text-white transition-colors disabled:cursor-wait disabled:opacity-80 ${
             sale ? 'bg-red-600 hover:bg-red-500' : 'bg-purple-600 hover:bg-purple-700'
           }`}
         >
-          {cta}
+          {loading ? (
+            <>
+              <span
+                className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                aria-hidden
+              />
+              Taking you to Stripe…
+            </>
+          ) : (
+            cta
+          )}
         </button>
       </div>
     </div>

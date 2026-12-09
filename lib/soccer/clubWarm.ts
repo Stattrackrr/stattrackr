@@ -7,6 +7,7 @@ import {
   afLoadFixturePlayers,
   afLoadFixtures,
   afLoadFixtureStatistics,
+  afLoadHeadToHead,
   afLoadInjuries,
   afLoadSquad,
   afLoadStandings,
@@ -18,6 +19,10 @@ import {
   type AfFixture,
   type AfFixturePlayersTeam,
 } from '@/lib/soccer/apiFootball';
+import {
+  getSoccerDomesticTeamIndex,
+  resolveDomesticLeagueIdForTeam,
+} from '@/lib/soccer/clubDomesticResolve';
 import {
   mergeSoccerAfPlayerLogs,
   mergeSoccerAfTeamResult,
@@ -42,7 +47,9 @@ import {
   resolveSoccerCupWarmCompetitions,
   soccerAllWarmDomestics,
   soccerClubChartHistoryYears,
+  soccerClubLeagueById,
   soccerClubLeagueByKey,
+  soccerCupById,
   type SoccerClubLeague,
   type SoccerCupCompetition,
 } from '@/lib/soccer/clubLeagues';
@@ -1286,20 +1293,51 @@ export type SoccerBoardH2hWarmResult = {
   elapsedMs: number;
 };
 
+function syntheticLeagueForH2hFixture(fixture: AfFixture): SoccerClubLeague {
+  const leagueId = Number(fixture.league?.id) || 0;
+  const domestic = soccerClubLeagueById(leagueId);
+  if (domestic) return domestic;
+  const cup = soccerCupById(leagueId);
+  if (cup) {
+    return {
+      key: cup.key,
+      leagueId: cup.leagueId,
+      name: cup.name,
+      country: cup.country,
+      big5: false,
+      domestic: false,
+    };
+  }
+  return {
+    key: `af-${leagueId || 'unknown'}`,
+    leagueId: leagueId || 0,
+    name: String(fixture.league?.name || 'Competition'),
+    country: String(fixture.league?.country || ''),
+    big5: false,
+    domestic: false,
+  };
+}
+
 /**
  * Warm historical fixtures between clubs currently on the odds board.
- * Current domestic seasons are usually fully warmed; prior seasons are sparse,
- * so props-page H2H is empty until those head-to-head games are ingested.
+ * Uses AF `/fixtures/headtohead` so UEFA / cup board games get prior meetings —
+ * the old domestic-league scan skipped every Champions/Europa/Conference pair.
  */
 export async function warmSoccerBoardH2hHistory(options: {
   maxFixtures?: number;
   maxRequests?: number;
   yearsBack?: number | null;
+  /** Max prior meetings to pull per board matchup (AF `last=`). */
+  lastPerMatchup?: number | null;
 } = {}): Promise<SoccerBoardH2hWarmResult> {
   const started = Date.now();
   resetApiFootballRequestCount();
   const maxFixtures = Math.max(1, Math.min(400, options.maxFixtures ?? 80));
   const maxRequests = Math.max(0, options.maxRequests ?? 400);
+  const lastPerMatchup = Math.max(
+    3,
+    Math.min(30, Math.floor(options.lastPerMatchup ?? 15))
+  );
   const years =
     options.yearsBack != null && Number.isFinite(options.yearsBack) && options.yearsBack > 0
       ? Array.from(
@@ -1307,28 +1345,57 @@ export async function warmSoccerBoardH2hHistory(options: {
           (_, i) => currentSoccerClubSeasonYear() - i
         )
       : soccerClubChartHistoryYears();
+  const yearSet = new Set(years);
+  const current = currentSoccerClubSeasonYear();
 
   const board = await readSoccerOddsNetBoard();
   const slate = (board?.games ?? []).filter(
     (g) => g.playerProps && Object.keys(g.playerProps).length && g.homeTeam && g.awayTeam
   );
 
-  type Pair = {
-    league: SoccerClubLeague;
-    homeName: string;
-    awayName: string;
-  };
-  const pairs: Pair[] = [];
+  const domesticIndex = await getSoccerDomesticTeamIndex();
+  type IdPair = { homeId: number; awayId: number; homeName: string; awayName: string };
+  const pairs: IdPair[] = [];
   const seenPair = new Set<string>();
+
   for (const game of slate) {
-    const league = soccerClubLeagueByKey(String(game.leagueKey || '').trim());
-    if (!league) continue;
-    const a = String(game.homeTeam);
-    const b = String(game.awayTeam);
-    const key = `${league.leagueId}:${[a, b].map((n) => n.toLowerCase()).sort().join('|')}`;
+    const homeName = String(game.homeTeam || '').trim();
+    const awayName = String(game.awayTeam || '').trim();
+    if (!homeName || !awayName) continue;
+
+    // Prefer domestic-index resolution so UEFA board names still map to AF club ids.
+    let homeId: number | null = null;
+    let awayId: number | null = null;
+    const homeLeagueId = resolveDomesticLeagueIdForTeam(domesticIndex, null, homeName);
+    const awayLeagueId = resolveDomesticLeagueIdForTeam(domesticIndex, null, awayName);
+    if (homeLeagueId != null) {
+      const teams = (await readSoccerAfTeams(homeLeagueId, current))?.teams ?? [];
+      homeId = resolveSoccerTeamIdByName(teams, homeName);
+    }
+    if (awayLeagueId != null) {
+      const teams = (await readSoccerAfTeams(awayLeagueId, current))?.teams ?? [];
+      awayId = resolveSoccerTeamIdByName(teams, awayName);
+    }
+
+    // Domestic leagueKey fallback when index miss (Championship etc.).
+    if (homeId == null || awayId == null) {
+      const league = soccerClubLeagueByKey(String(game.leagueKey || '').trim());
+      if (league) {
+        try {
+          const teams = await ensureTeamsCache(league, current);
+          homeId ??= resolveSoccerTeamIdByName(teams, homeName);
+          awayId ??= resolveSoccerTeamIdByName(teams, awayName);
+        } catch {
+          // keep nulls
+        }
+      }
+    }
+    if (homeId == null || awayId == null || homeId === awayId) continue;
+
+    const key = [homeId, awayId].sort((a, b) => a - b).join('-');
     if (seenPair.has(key)) continue;
     seenPair.add(key);
-    pairs.push({ league, homeName: a, awayName: b });
+    pairs.push({ homeId, awayId, homeName, awayName });
   }
 
   let candidateFixtures = 0;
@@ -1336,129 +1403,126 @@ export async function warmSoccerBoardH2hHistory(options: {
   let warmedThisRun = 0;
   let playersTouched = 0;
   let skippedQuota = false;
+  const warmedByLeagueSeason = new Map<string, Set<number>>();
+  const rosterByLeagueSeason = new Map<string, Map<string, SoccerAfRosterPlayer>>();
 
-  // Prefer prior seasons first (current season is usually complete for big5).
-  const seasonOrder = [...years].sort((a, b) => a - b);
-  const current = currentSoccerClubSeasonYear();
+  const cacheKey = (leagueId: number, season: number) => `${leagueId}:${season}`;
 
-  outer: for (const season of seasonOrder) {
-    // Group pairs by league for one fixtures pull each.
-    const byLeague = new Map<number, { league: SoccerClubLeague; pairs: Pair[] }>();
-    for (const pair of pairs) {
-      const cur = byLeague.get(pair.league.leagueId);
-      if (cur) cur.pairs.push(pair);
-      else byLeague.set(pair.league.leagueId, { league: pair.league, pairs: [pair] });
+  const ensureWarmedSet = async (leagueId: number, season: number) => {
+    const key = cacheKey(leagueId, season);
+    let set = warmedByLeagueSeason.get(key);
+    if (set) return set;
+    const cached = await readSoccerAfWarmedFixtures(leagueId, season);
+    set = new Set(cached?.fixtureIds ?? []);
+    warmedByLeagueSeason.set(key, set);
+    return set;
+  };
+
+  const ensureRosterAcc = async (league: SoccerClubLeague, season: number) => {
+    if (!league.domestic) return null;
+    const key = cacheKey(league.leagueId, season);
+    let acc = rosterByLeagueSeason.get(key);
+    if (acc) return acc;
+    acc = new Map();
+    const existing = await readSoccerAfRoster(league.leagueId, season);
+    if (existing?.players) {
+      for (const p of existing.players) acc.set(p.playerId, { ...p });
+    }
+    rosterByLeagueSeason.set(key, acc);
+    return acc;
+  };
+
+  outer: for (const pair of pairs) {
+    if (maxRequests > 0 && getApiFootballRequestCount() >= maxRequests) {
+      skippedQuota = true;
+      break;
+    }
+    if (warmedThisRun >= maxFixtures) {
+      skippedQuota = true;
+      break;
     }
 
-    for (const { league, pairs: leaguePairs } of byLeague.values()) {
-      if (maxRequests > 0 && getApiFootballRequestCount() >= maxRequests) {
-        skippedQuota = true;
-        break outer;
-      }
+    let fixtures: AfFixture[] = [];
+    try {
+      fixtures = await afLoadHeadToHead(pair.homeId, pair.awayId, {
+        last: lastPerMatchup,
+        status: 'FT-AET-PEN',
+      });
+    } catch {
+      continue;
+    }
+
+    const pending = fixtures
+      .filter((f) => isFinishedAfStatus(f.fixture.status.short))
+      .filter((f) => yearSet.has(Number(f.league?.season)))
+      .sort((a, b) => (b.fixture.timestamp || 0) - (a.fixture.timestamp || 0));
+
+    candidateFixtures += pending.length;
+
+    for (const fixture of pending) {
       if (warmedThisRun >= maxFixtures) {
         skippedQuota = true;
         break outer;
       }
+      if (maxRequests > 0 && getApiFootballRequestCount() >= maxRequests) {
+        skippedQuota = true;
+        break outer;
+      }
 
-      let teams: SoccerAfTeamRow[] = [];
-      try {
-        teams = await ensureTeamsCache(league, season);
-      } catch {
+      const league = syntheticLeagueForH2hFixture(fixture);
+      const season = Number(fixture.league?.season) || current;
+      if (!league.leagueId) continue;
+      const warmedSet = await ensureWarmedSet(league.leagueId, season);
+      if (warmedSet.has(fixture.fixture.id)) {
+        alreadyWarmed += 1;
         continue;
       }
 
-      const idPairs: Array<{ homeId: number; awayId: number }> = [];
-      for (const pair of leaguePairs) {
-        const homeId = resolveSoccerTeamIdByName(teams, pair.homeName);
-        const awayId = resolveSoccerTeamIdByName(teams, pair.awayName);
-        if (homeId == null || awayId == null) continue;
-        idPairs.push({ homeId, awayId });
-      }
-      if (!idPairs.length) continue;
+      const rosterAccumulator =
+        (await ensureRosterAcc(league, season)) ?? new Map<string, SoccerAfRosterPlayer>();
 
-      let fixtures: AfFixture[] = [];
       try {
-        fixtures = await afLoadFixtures(league.leagueId, season);
-      } catch {
-        continue;
-      }
-
-      const warmed = (await readSoccerAfWarmedFixtures(league.leagueId, season)) ?? {
-        fetchedAt: new Date().toISOString(),
-        leagueId: league.leagueId,
-        season,
-        fixtureIds: [] as number[],
-      };
-      const warmedSet = new Set(warmed.fixtureIds);
-      const rosterAccumulator = new Map<string, SoccerAfRosterPlayer>();
-      const existingRoster = await readSoccerAfRoster(league.leagueId, season);
-      if (existingRoster?.players) {
-        for (const p of existingRoster.players) rosterAccumulator.set(p.playerId, { ...p });
-      }
-
-      const h2hPending = fixtures
-        .filter((f) => isFinishedAfStatus(f.fixture.status.short))
-        .filter((f) => {
-          const hid = f.teams.home.id;
-          const aid = f.teams.away.id;
-          return idPairs.some(
-            (p) =>
-              (hid === p.homeId && aid === p.awayId) || (hid === p.awayId && aid === p.homeId)
-          );
-        })
-        // Newest first within the matchup history.
-        .sort((a, b) => (b.fixture.timestamp || 0) - (a.fixture.timestamp || 0));
-
-      candidateFixtures += h2hPending.length;
-
-      for (const fixture of h2hPending) {
-        if (warmedSet.has(fixture.fixture.id)) {
-          alreadyWarmed += 1;
-          continue;
-        }
-        if (warmedThisRun >= maxFixtures) {
-          skippedQuota = true;
-          break outer;
-        }
-        if (maxRequests > 0 && getApiFootballRequestCount() >= maxRequests) {
-          skippedQuota = true;
-          break outer;
-        }
-        try {
-          const touched = await warmOneFixture({
-            fixture,
-            league,
-            season,
-            // Skip team stats here — player logs are what props H2H needs.
-            includeTeamStats: season === current,
-            rosterAccumulator,
-          });
-          if (touched.playerRows > 0) {
-            warmedSet.add(fixture.fixture.id);
-          }
-          warmedThisRun += 1;
-          playersTouched += touched.playersTouched;
-        } catch {
-          // keep going on other H2H fixtures
-        }
-      }
-
-      await writeSoccerAfWarmedFixtures({
-        fetchedAt: new Date().toISOString(),
-        leagueId: league.leagueId,
-        season,
-        fixtureIds: [...warmedSet],
-      });
-      if (rosterAccumulator.size > 0) {
-        await writeSoccerAfRoster({
-          fetchedAt: new Date().toISOString(),
-          leagueId: league.leagueId,
+        const touched = await warmOneFixture({
+          fixture,
+          league,
           season,
-          players: [...rosterAccumulator.values()].sort(
-            (a, b) => b.matchCount - a.matchCount || a.name.localeCompare(b.name)
-          ),
+          includeTeamStats: season === current && Boolean(league.domestic),
+          rosterAccumulator,
+          updateRoster: Boolean(league.domestic),
         });
+        if (touched.playerRows > 0) {
+          warmedSet.add(fixture.fixture.id);
+        }
+        warmedThisRun += 1;
+        playersTouched += touched.playersTouched;
+      } catch {
+        // keep going on other H2H fixtures
       }
+    }
+  }
+
+  for (const [key, set] of warmedByLeagueSeason) {
+    const [leagueIdRaw, seasonRaw] = key.split(':');
+    const leagueId = Number(leagueIdRaw);
+    const season = Number(seasonRaw);
+    if (!Number.isFinite(leagueId) || !Number.isFinite(season)) continue;
+    await writeSoccerAfWarmedFixtures({
+      fetchedAt: new Date().toISOString(),
+      leagueId,
+      season,
+      fixtureIds: [...set],
+    });
+    const rosterAcc = rosterByLeagueSeason.get(key);
+    const league = soccerClubLeagueById(leagueId);
+    if (rosterAcc && league?.domestic && rosterAcc.size > 0) {
+      await writeSoccerAfRoster({
+        fetchedAt: new Date().toISOString(),
+        leagueId,
+        season,
+        players: [...rosterAcc.values()].sort(
+          (a, b) => b.matchCount - a.matchCount || a.name.localeCompare(b.name)
+        ),
+      });
     }
   }
 

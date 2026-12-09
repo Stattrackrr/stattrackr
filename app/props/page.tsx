@@ -104,6 +104,7 @@ import {
   soccerDashboardHref,
 } from '@/lib/propsDashboardLinks';
 import { saveFreePlayerPicks } from '@/lib/freePlayers';
+import { openProUpgrade } from '@/components/ProFeatureLock';
 import { tennisFlagUrl } from '@/lib/tennis/flags';
 import { tennisIdentityMatch } from '@/lib/tennis/oddsApi';
 import { tennisEventPlaceLabel, tennisTourLabel } from '@/lib/tennis/chartStats';
@@ -9558,6 +9559,21 @@ export default function NBALandingPage() {
     return next;
   }, [displaySortedProps, freePropsPreview]);
 
+  /** Full board size Pro would see for the active sport tab (free preview is capped). */
+  const freePremiumPropsCount = useMemo(() => {
+    if (!freePropsPreview) return 0;
+    if (propsSport === 'nba') return displaySortedProps.length;
+    if (isSecondaryListMode) return displaySortedAflProps.length;
+    return displaySortedCombinedProps.length;
+  }, [
+    freePropsPreview,
+    propsSport,
+    isSecondaryListMode,
+    displaySortedProps.length,
+    displaySortedAflProps.length,
+    displaySortedCombinedProps.length,
+  ]);
+
   useEffect(() => {
     if (!freePropsPreview) return;
     const visible =
@@ -15072,46 +15088,96 @@ export default function NBALandingPage() {
                           );
                         })}
                       </div>
-                      
-                      {/* Pagination controls - Shared for desktop and mobile */}
-                      <div className="flex items-center justify-between mt-6 px-2 pb-24 sm:pb-4">
-                        <div className={`text-sm ${mounted && isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                          {isSecondaryListMode
-                            ? `Showing ${(aflPage - 1) * ITEMS_PER_PAGE + 1} - ${Math.min(aflPage * ITEMS_PER_PAGE, rankedAflProps.length)} of ${displaySortedAflProps.length}`
-                            : propsSport === 'combined'
-                              ? `Showing ${(combinedPage - 1) * ITEMS_PER_PAGE + 1} - ${Math.min(combinedPage * ITEMS_PER_PAGE, rankedCombinedProps.length)} of ${rankedCombinedProps.length}`
-                              : `Showing ${(currentPageSafe - 1) * pageSize + 1} - ${Math.min(currentPageSafe * pageSize, rankedNbaProps.length)} of ${displaySortedProps.length}`}
+
+                      {freePropsPreview && freePremiumPropsCount > 0 ? (
+                        <div
+                          className={`mt-5 mb-24 sm:mb-4 border-t px-1 pt-5 ${
+                            mounted && isDark ? 'border-white/10' : 'border-gray-200'
+                          }`}
+                        >
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                            <div className="min-w-0">
+                              <p
+                                className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${
+                                  mounted && isDark ? 'text-gray-500' : 'text-gray-400'
+                                }`}
+                              >
+                                Free preview
+                              </p>
+                              <p
+                                className={`mt-1 text-sm leading-snug ${
+                                  mounted && isDark ? 'text-gray-200' : 'text-gray-800'
+                                }`}
+                              >
+                                Showing {activePaginatedProps.length.toLocaleString()} of{' '}
+                                {freePremiumPropsCount.toLocaleString()} props
+                              </p>
+                              <p
+                                className={`mt-0.5 text-sm ${
+                                  mounted && isDark ? 'text-gray-500' : 'text-gray-500'
+                                }`}
+                              >
+                                Unlock the full board with Premium
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => openProUpgrade()}
+                              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#0a1224] transition-opacity hover:opacity-90"
+                            >
+                              Unlock {freePremiumPropsCount.toLocaleString()} props
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setCurrentPage(Math.max(1, activeCurrentPage - 1))}
-                            disabled={activeCurrentPage === 1}
-                            className={`px-3 py-1 rounded border text-sm ${
-                              (activeCurrentPage === 1)
-                                ? mounted && isDark ? 'text-gray-500 border-gray-700 cursor-not-allowed' : 'text-gray-400 border-gray-200 cursor-not-allowed'
-                                : mounted && isDark ? 'text-gray-200 border-gray-600 hover:bg-gray-700' : 'text-gray-700 border-gray-300 hover:bg-gray-50'
-                            }`}
-                          >
-                            Prev
-                          </button>
-                          <span className={`text-sm ${mounted && isDark ? 'text-gray-200' : 'text-gray-700'}`}>
-                            Page {activeCurrentPage} / {activeTotalPages}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setCurrentPage(Math.min(activeTotalPages, activeCurrentPage + 1))}
-                            disabled={activeCurrentPage === activeTotalPages}
-                            className={`px-3 py-1 rounded border text-sm ${
-                              (activeCurrentPage === activeTotalPages)
-                                ? mounted && isDark ? 'text-gray-500 border-gray-700 cursor-not-allowed' : 'text-gray-400 border-gray-200 cursor-not-allowed'
-                                : mounted && isDark ? 'text-gray-200 border-gray-600 hover:bg-gray-700' : 'text-gray-700 border-gray-300 hover:bg-gray-50'
-                            }`}
-                          >
-                            Next
-                          </button>
+                      ) : (
+                        /* Pagination controls - Shared for desktop and mobile */
+                        <div className="flex items-center justify-between mt-6 px-2 pb-24 sm:pb-4">
+                          <div className={`text-sm ${mounted && isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                            {isSecondaryListMode
+                              ? `Showing ${(aflPage - 1) * ITEMS_PER_PAGE + 1} - ${Math.min(aflPage * ITEMS_PER_PAGE, rankedAflProps.length)} of ${displaySortedAflProps.length}`
+                              : propsSport === 'combined'
+                                ? `Showing ${(combinedPage - 1) * ITEMS_PER_PAGE + 1} - ${Math.min(combinedPage * ITEMS_PER_PAGE, rankedCombinedProps.length)} of ${rankedCombinedProps.length}`
+                                : `Showing ${(currentPageSafe - 1) * pageSize + 1} - ${Math.min(currentPageSafe * pageSize, rankedNbaProps.length)} of ${displaySortedProps.length}`}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setCurrentPage(Math.max(1, activeCurrentPage - 1))}
+                              disabled={activeCurrentPage === 1}
+                              className={`px-3 py-1 rounded border text-sm ${
+                                activeCurrentPage === 1
+                                  ? mounted && isDark
+                                    ? 'text-gray-500 border-gray-700 cursor-not-allowed'
+                                    : 'text-gray-400 border-gray-200 cursor-not-allowed'
+                                  : mounted && isDark
+                                    ? 'text-gray-200 border-gray-600 hover:bg-gray-700'
+                                    : 'text-gray-700 border-gray-300 hover:bg-gray-50'
+                              }`}
+                            >
+                              Prev
+                            </button>
+                            <span className={`text-sm ${mounted && isDark ? 'text-gray-200' : 'text-gray-700'}`}>
+                              Page {activeCurrentPage} / {activeTotalPages}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setCurrentPage(Math.min(activeTotalPages, activeCurrentPage + 1))}
+                              disabled={activeCurrentPage === activeTotalPages}
+                              className={`px-3 py-1 rounded border text-sm ${
+                                activeCurrentPage === activeTotalPages
+                                  ? mounted && isDark
+                                    ? 'text-gray-500 border-gray-700 cursor-not-allowed'
+                                    : 'text-gray-400 border-gray-200 cursor-not-allowed'
+                                  : mounted && isDark
+                                    ? 'text-gray-200 border-gray-600 hover:bg-gray-700'
+                                    : 'text-gray-700 border-gray-300 hover:bg-gray-50'
+                              }`}
+                            >
+                              Next
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </>
                   )}
                   

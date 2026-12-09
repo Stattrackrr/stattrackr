@@ -63,11 +63,16 @@ export function setEntryIntent(intent: EntryIntent, billingCycle?: EntryBillingC
   }
 }
 
-export async function startProCheckout(
+export type ProCheckoutResult =
+  | { alreadySubscribed: true }
+  | { alreadySubscribed?: false; url: string };
+
+/** Create a Stripe Checkout session without redirecting. Safe to prefetch. */
+export async function createProCheckoutSession(
   accessToken: string,
   billingCycle: EntryBillingCycle,
   referralCode?: string | null
-) {
+): Promise<ProCheckoutResult> {
   const code = referralCode?.trim() || readReferralCode();
 
   const response = await fetch('/api/checkout', {
@@ -86,13 +91,27 @@ export async function startProCheckout(
   const data = await response.json().catch(() => ({}));
 
   if (response.status === 409 && data.alreadySubscribed) {
-    clearEntryIntent();
-    window.location.replace(PROPS_HREF);
-    return;
+    return { alreadySubscribed: true };
   }
 
   if (!response.ok || typeof data.url !== 'string' || !data.url) {
     throw new Error(data.error || 'Failed to start checkout. Please try again.');
+  }
+
+  return { url: data.url };
+}
+
+export async function startProCheckout(
+  accessToken: string,
+  billingCycle: EntryBillingCycle,
+  referralCode?: string | null
+) {
+  const result = await createProCheckoutSession(accessToken, billingCycle, referralCode);
+
+  if (result.alreadySubscribed) {
+    clearEntryIntent();
+    window.location.replace(PROPS_HREF);
+    return;
   }
 
   // "Clicked through to Stripe" — fires on our domain before the redirect so Meta can see it.
@@ -104,7 +123,7 @@ export async function startProCheckout(
   });
 
   clearEntryIntent();
-  window.location.href = data.url;
+  window.location.href = result.url;
 }
 
 /**

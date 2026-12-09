@@ -191,6 +191,7 @@ const PLAN_FEATURES = [
   'All statistics NBA',
   'All statistics AFL',
   'All statistics NBL',
+  'All statistics Soccer',
   'All statistics ATP',
   'All statistics WTA',
   'Tools board: arb, EV, middles, bonus flips',
@@ -199,7 +200,13 @@ const PLAN_FEATURES = [
 ];
 
 const COMPARE_ROWS: { icon: typeof Medal; feature: string; pro: string; free: string; freeOk?: boolean }[] = [
-  { icon: Medal, feature: 'Sports', pro: 'NBA, AFL, NBL, ATP, WTA', free: 'NBA, AFL, NBL, ATP, WTA', freeOk: true },
+  {
+    icon: Medal,
+    feature: 'Sports',
+    pro: 'NBA, AFL, NBL, Soccer, ATP, WTA',
+    free: 'NBA, AFL, NBL, Soccer, ATP, WTA',
+    freeOk: true,
+  },
   { icon: LayoutGrid, feature: 'Props board', pro: 'Full board', free: '1 prop per sport' },
   { icon: LineChart, feature: 'Advanced stats for every sport', pro: 'Included', free: 'Some locked' },
   { icon: Wrench, feature: 'Tools board', pro: 'Arb, EV, middles, bonus', free: 'Locked' },
@@ -227,7 +234,7 @@ function PageContinue({
       <section className="border-y border-white/10 bg-[#0a1929]">
         <div className="mx-auto grid max-w-6xl gap-6 px-6 py-7 sm:grid-cols-3 sm:gap-10 sm:px-10">
           {[
-            ['5+ sports', 'NBA, AFL, NBL, ATP, and WTA.'],
+            ['6 sports', 'NBA, AFL, NBL, Soccer, ATP, and WTA.'],
             ['Player props', 'Ranked by the matchup.'],
             ['Statistics', 'The most in-depth in Australia.'],
           ].map(([title, body]) => (
@@ -459,6 +466,7 @@ function PageContinue({
               <Image src="/images/nba-logo.png" alt="NBA" width={80} height={160} className="h-16 w-7 object-cover object-center mix-blend-screen sm:h-24 sm:w-11" />
               <Image src="/images/afl-logo.png" alt="AFL" width={160} height={160} className="h-24 w-auto object-contain sm:h-36" />
               <Image src="/images/nbl-logo.png" alt="NBL" width={160} height={160} className="h-14 w-auto object-contain mix-blend-screen sm:h-20" />
+              <Image src="/images/soccer-logo.png" alt="Soccer" width={160} height={160} className="h-14 w-auto object-contain mix-blend-screen sm:h-20" />
               <span className="inline-flex h-10 w-24 items-center justify-center overflow-hidden sm:h-14 sm:w-32">
                 <Image src="/images/atp-logo.webp" alt="ATP" width={200} height={80} className="h-[220%] w-auto max-w-none object-cover" />
               </span>
@@ -509,6 +517,7 @@ function PageContinue({
                 </li>
                 <li><a href="/afl" className="transition-colors hover:text-white">AFL Research</a></li>
                 <li><a href="/nbl" className="transition-colors hover:text-white">NBL Research</a></li>
+                <li><a href="/soccer" className="transition-colors hover:text-white">Soccer Research</a></li>
                 <li><a href="/tennis" className="transition-colors hover:text-white">ATP & WTA</a></li>
               </ul>
             </div>
