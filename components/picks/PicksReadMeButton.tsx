@@ -107,7 +107,7 @@ export function PicksReadMeButton() {
           setIndex(0);
           setOpen(true);
         }}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-600 dark:bg-transparent dark:text-gray-200 dark:hover:bg-gray-800"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#222B3D] bg-transparent px-2.5 py-1 text-xs font-medium text-[#8E98AD] transition-colors hover:border-[#2E3950] hover:text-[#F1F3F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5CF6]"
       >
         <Info className="h-3.5 w-3.5" />
         Read me

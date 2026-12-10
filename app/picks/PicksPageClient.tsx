@@ -85,7 +85,7 @@ export default function PicksPageClient() {
   };
 
   return (
-    <div className="dashboard-container fixed inset-0 min-h-0 overflow-hidden bg-gray-50 text-gray-900 transition-colors dark:bg-[#050d1a] dark:text-white">
+    <div className="dashboard-container fixed inset-0 min-h-0 overflow-hidden bg-gray-50 text-gray-900 transition-colors dark:bg-[#0B101B] dark:text-[#F1F3F8]">
       <style jsx global>{`
         .dashboard-container {
           --sidebar-margin: 0px;
@@ -153,19 +153,19 @@ export default function PicksPageClient() {
           <div className="dashboard-container flex h-full min-h-0 w-full flex-col px-1.5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2 sm:px-3 sm:pt-4 lg:px-3 lg:pb-4">
             {viewer.loading ? (
               <section className="flex min-h-0 flex-1 flex-col sm:h-[calc(100dvh-9rem)] lg:h-[calc(100vh-1rem)] lg:max-w-[1480px] lg:pr-3">
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent dark:bg-transparent lg:h-full lg:rounded-3xl lg:border lg:border-gray-200 lg:bg-white lg:shadow-sm dark:lg:border-gray-700 dark:lg:bg-[#0f1a2b]">
-                  <div className="border-b border-gray-200 px-2 py-3 dark:border-gray-700 sm:px-5 sm:py-4">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent dark:bg-transparent lg:h-full lg:rounded-lg lg:border lg:border-gray-200 lg:bg-white dark:lg:border-[#222B3D] dark:lg:bg-[#121927]">
+                  <div className="border-b border-gray-200 px-2 py-3 dark:border-[#222B3D] sm:px-5 sm:py-4">
                     <div className="flex flex-col gap-1.5">
                       <BackToPropsButton className="mb-1" />
                       <div>
-                        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Picks</h2>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                        <h2 className="text-lg font-semibold text-gray-900 dark:text-[#F1F3F8]">Picks</h2>
+                        <p className="text-sm text-gray-500 dark:text-[#8E98AD]">
                           Picks from Stattrackr AI, posted, tracked and graded automatically.
                         </p>
                       </div>
                     </div>
                   </div>
-                  <div className="chat-scrollbar relative z-0 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain px-5 py-4">
+                  <div className="chat-scrollbar relative z-0 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain bg-transparent px-5 py-4 dark:bg-[#0B101B]">
                     <AiPicksFeedSkeleton />
                   </div>
                 </div>
@@ -198,28 +198,28 @@ export default function PicksPageClient() {
               </div>
             ) : (
               <section className="flex min-h-0 flex-1 flex-col sm:h-[calc(100dvh-9rem)] lg:h-[calc(100vh-1rem)] lg:max-w-[1480px] lg:pr-3">
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent dark:bg-transparent lg:h-full lg:rounded-3xl lg:border lg:border-gray-200 lg:bg-white lg:shadow-sm dark:lg:border-gray-700 dark:lg:bg-[#0f1a2b]">
-                  <div className="border-b border-gray-200 px-2 py-3 dark:border-gray-700 sm:px-5 sm:py-4">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent dark:bg-transparent lg:h-full lg:rounded-lg lg:border lg:border-gray-200 lg:bg-white dark:lg:border-[#222B3D] dark:lg:bg-[#121927]">
+                  <div className="border-b border-gray-200 px-2 py-3 dark:border-[#222B3D] sm:px-5 sm:py-4">
                     <div className="flex flex-col gap-1.5">
                       <BackToPropsButton className="mb-1" />
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Picks</h2>
+                            <h2 className="text-lg font-semibold text-gray-900 dark:text-[#F1F3F8]">Picks</h2>
                             {viewer.isAdmin && onlineCount ? (
                               <span
-                                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#222B3D] px-2 py-0.5 text-xs font-medium text-[#4ADE80]"
                                 title="People on StatTrackr right now"
                               >
                                 <span className="relative flex h-2 w-2">
-                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ADE80] opacity-75" />
+                                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ADE80]" />
                                 </span>
                                 {onlineCount} online
                               </span>
                             ) : null}
                           </div>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                          <p className="text-sm text-gray-500 dark:text-[#8E98AD]">
                             Picks from Stattrackr AI, posted, tracked and graded automatically.
                           </p>
                         </div>
@@ -230,7 +230,7 @@ export default function PicksPageClient() {
                             <button
                               type="button"
                               onClick={() => setShowRecordModal(true)}
-                              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/25 dark:text-emerald-200"
+                              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#222B3D] bg-transparent px-2.5 py-1 text-xs font-medium text-[#8E98AD] transition-colors hover:border-[#2E3950] hover:text-[#F1F3F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5CF6]"
                             >
                               <BarChart3 className="h-3.5 w-3.5" />
                               View record
@@ -241,7 +241,7 @@ export default function PicksPageClient() {
                     </div>
                   </div>
 
-                  <div className="chat-scrollbar relative z-0 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain px-5 py-4">
+                  <div className="chat-scrollbar relative z-0 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain bg-transparent px-5 py-4 dark:bg-[#0B101B]">
                     {locked ? <AiPicksLearningPanel /> : <AiPicksFeed />}
                   </div>
                 </div>

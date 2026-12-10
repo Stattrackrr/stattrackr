@@ -11,7 +11,7 @@ import {
 } from '@/lib/push/client';
 
 const pill =
-  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors';
+  'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#222B3D] bg-transparent px-2.5 py-1 text-xs font-medium text-[#8E98AD] transition-colors hover:border-[#2E3950] hover:text-[#F1F3F8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5CF6]';
 
 export function PickAlertsButton() {
   const [state, setState] = useState<PickAlertsState>('loading');
@@ -60,7 +60,7 @@ export function PickAlertsButton() {
   if (state === 'needs-home-screen') {
     return (
       <span
-        className={`${pill} border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-300`}
+        className={pill}
         title="On iPhone, tap Share, then Add to Home Screen, and open StatTrackr from the icon."
       >
         <Bell className="h-3.5 w-3.5" />
@@ -72,7 +72,7 @@ export function PickAlertsButton() {
   if (state === 'denied') {
     return (
       <span
-        className={`${pill} border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400`}
+        className={pill}
         title="Notifications are blocked. Allow them for StatTrackr in your phone or browser settings."
       >
         <BellOff className="h-3.5 w-3.5" />
@@ -88,7 +88,7 @@ export function PickAlertsButton() {
           type="button"
           disabled={busy}
           onClick={() => void run(enablePickAlerts)}
-          className={`${pill} border-purple-400/50 bg-purple-500/15 text-purple-700 hover:bg-purple-500/25 dark:text-purple-200`}
+          className={pill}
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bell className="h-3.5 w-3.5" />}
           Turn on pick alerts
@@ -106,13 +106,13 @@ export function PickAlertsButton() {
         type="button"
         disabled={busy}
         onClick={() => setMenuOpen((open) => !open)}
-        className={`${pill} border-purple-400/50 bg-purple-500/15 text-purple-700 hover:bg-purple-500/25 dark:text-purple-200`}
+        className={pill}
       >
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BellRing className="h-3.5 w-3.5" />}
         Alerts on
       </button>
       {menuOpen ? (
-        <div className="absolute right-0 z-20 mt-1.5 w-44 overflow-hidden rounded-xl border border-gray-200 bg-white text-sm shadow-lg dark:border-gray-700 dark:bg-[#0f1a2b]">
+        <div className="absolute right-0 z-20 mt-1.5 w-44 overflow-hidden rounded-lg border border-[#222B3D] bg-[#121927] text-sm">
           <button
             type="button"
             onClick={async () => {
@@ -122,7 +122,7 @@ export function PickAlertsButton() {
               setBusy(false);
               setNote(ok ? 'Test alert sent.' : 'Test alert failed. Try turning alerts off and on.');
             }}
-            className="block w-full px-3 py-2 text-left text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
+            className="block w-full px-3 py-2 text-left text-[#F1F3F8] hover:bg-white/5"
           >
             Send test alert
           </button>
@@ -132,14 +132,14 @@ export function PickAlertsButton() {
               setMenuOpen(false);
               void run(disablePickAlerts);
             }}
-            className="block w-full px-3 py-2 text-left text-rose-600 hover:bg-gray-100 dark:text-rose-400 dark:hover:bg-gray-800"
+            className="block w-full px-3 py-2 text-left text-[#F87171] hover:bg-white/5"
           >
             Turn off alerts
           </button>
         </div>
       ) : null}
       {note ? (
-        <p className="absolute right-0 mt-1.5 whitespace-nowrap text-[11px] text-gray-500 dark:text-gray-400">{note}</p>
+        <p className="absolute right-0 mt-1.5 whitespace-nowrap text-xs text-[#8E98AD]">{note}</p>
       ) : null}
     </div>
   );
