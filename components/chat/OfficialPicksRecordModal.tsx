@@ -128,7 +128,6 @@ export function OfficialPicksRecordModal({
 
   const stats = useMemo(() => computePickRecordStats(bets), [bets]);
   const chartData = useMemo(() => computePickChartData(bets), [bets]);
-  const xAxisConfig = useMemo(() => computePickXAxisConfig(chartData), [chartData]);
   const calendarData = useMemo(() => computePickCalendarData({ bets, calendarView }), [bets, calendarView]);
 
   const handleResultChange = async (betId: string, result: OfficialPickResult) => {
@@ -252,7 +251,6 @@ export function OfficialPicksRecordModal({
               <RecordModalBody
                 stats={stats}
                 chartData={chartData}
-                xAxisConfig={xAxisConfig}
                 isDark={isDark}
                 calendarView={calendarView}
                 setCalendarView={setCalendarView}
@@ -280,7 +278,6 @@ export function OfficialPicksRecordModal({
 type RecordModalBodyProps = {
   stats: PickRecordStats;
   chartData: ReturnType<typeof computePickChartData>;
-  xAxisConfig: ReturnType<typeof computePickXAxisConfig>;
   isDark: boolean;
   calendarView: 'day' | 'week' | 'month' | 'year';
   setCalendarView: (view: 'day' | 'week' | 'month' | 'year') => void;
@@ -296,6 +293,21 @@ type RecordModalBodyProps = {
   onDeleteBet: (betId: string) => void;
   onAddBet: (event: FormEvent) => void;
 };
+
+type ChartWindow = 50 | 100 | 200 | 'all';
+
+const CHART_WINDOW_OPTIONS: Array<{ id: ChartWindow; label: string }> = [
+  { id: 50, label: 'Last 50' },
+  { id: 100, label: 'Last 100' },
+  { id: 200, label: 'Last 200' },
+  { id: 'all', label: 'All' },
+];
+
+/** Keep the most recent N points so bars stay readable on long records. */
+function sliceChartWindow(data: PickChartPoint[], window: ChartWindow): PickChartPoint[] {
+  if (window === 'all' || data.length <= window) return data;
+  return data.slice(-window);
+}
 
 const UnitsPnlChart = memo(function UnitsPnlChart({
   chartData,
@@ -318,13 +330,16 @@ const UnitsPnlChart = memo(function UnitsPnlChart({
   const chartMargin = compactChart
     ? { top: 8, right: 4, left: -4, bottom: 0 }
     : { top: 8, right: 4, left: 4, bottom: 4 };
+  const barCount = Math.max(1, chartData.length);
+  const maxBarSize = barCount <= 60 ? 18 : barCount <= 120 ? 10 : barCount <= 220 ? 6 : undefined;
+  const categoryGap = barCount <= 60 ? '18%' : barCount <= 120 ? '12%' : compactChart ? '6%' : '8%';
 
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart
         data={chartData}
         margin={chartMargin}
-        barCategoryGap={compactChart ? '8%' : '12%'}
+        barCategoryGap={categoryGap}
         style={{ outline: 'none' }}
       >
         <XAxis
@@ -368,12 +383,18 @@ const UnitsPnlChart = memo(function UnitsPnlChart({
           }}
         />
         <ReferenceLine y={0} stroke={isDark ? '#6b7280' : '#9ca3af'} strokeDasharray="3 3" />
-        <Bar dataKey="profit" radius={[4, 4, 0, 0]} isAnimationActive={false} activeBar={false}>
+        <Bar
+          dataKey="profit"
+          radius={[3, 3, 0, 0]}
+          isAnimationActive={false}
+          activeBar={false}
+          maxBarSize={maxBarSize}
+        >
           {chartData.map((entry, index) => (
             <Cell
               key={`bar-${index}`}
               fill={entry.profit >= 0 ? '#22c55e' : '#ef4444'}
-              fillOpacity={index === 0 ? 0 : 1}
+              fillOpacity={index === 0 && entry.bet === 0 ? 0 : 1}
             />
           ))}
         </Bar>
@@ -386,7 +407,6 @@ function RecordModalBody(props: RecordModalBodyProps) {
   const {
     stats,
     chartData,
-    xAxisConfig,
     isDark,
     calendarView,
     setCalendarView,
@@ -404,7 +424,20 @@ function RecordModalBody(props: RecordModalBodyProps) {
   } = props;
 
   const [compactChart, setCompactChart] = useState(false);
+  const settledCount = Math.max(0, chartData.length - 1);
+  const [chartWindow, setChartWindow] = useState<ChartWindow>(() =>
+    settledCount > 100 ? 100 : settledCount > 50 ? 50 : 'all'
+  );
   const latestPeriodRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleChartData = useMemo(
+    () => sliceChartWindow(chartData, chartWindow),
+    [chartData, chartWindow]
+  );
+  const visibleXAxis = useMemo(
+    () => computePickXAxisConfig(visibleChartData),
+    [visibleChartData]
+  );
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)');
@@ -443,12 +476,42 @@ function RecordModalBody(props: RecordModalBodyProps) {
       </div>
 
       <div className="picks-record-chart mb-3 rounded-xl border border-gray-200 bg-slate-50 p-2 dark:border-gray-700 dark:bg-[#0a1929] sm:mb-4 sm:p-4">
-        <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-white sm:mb-3 sm:text-base">Units P&L Over Time</h3>
+        <div className="mb-2 flex flex-col gap-2 sm:mb-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-white sm:text-base">Units P&L Over Time</h3>
+          <div
+            role="group"
+            aria-label="Chart range"
+            className="inline-flex flex-wrap gap-1 rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-600 dark:bg-[#0f1a2b]"
+          >
+            {CHART_WINDOW_OPTIONS.map((option) => {
+              const active = chartWindow === option.id;
+              return (
+                <button
+                  key={String(option.id)}
+                  type="button"
+                  onClick={() => setChartWindow(option.id)}
+                  className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                    active
+                      ? 'bg-purple-600 text-white'
+                      : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="h-48 w-full outline-none sm:h-56" tabIndex={-1}>
-          {chartData.length <= 1 ? (
+          {visibleChartData.length <= 1 ? (
             <p className="flex h-full items-center justify-center text-sm text-gray-500 dark:text-gray-400">No settled picks yet.</p>
           ) : (
-            <UnitsPnlChart chartData={chartData} ticks={xAxisConfig.ticks} isDark={isDark} compactChart={compactChart} />
+            <UnitsPnlChart
+              chartData={visibleChartData}
+              ticks={visibleXAxis.ticks}
+              isDark={isDark}
+              compactChart={compactChart}
+            />
           )}
         </div>
         <style jsx global>{`
