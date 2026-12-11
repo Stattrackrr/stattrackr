@@ -498,16 +498,17 @@ export default function LeftSidebar({
         left: 'clamp(0px, calc((100vw - var(--app-max, 2000px)) / 2), 9999px)'
       }}
     >
-      {/* Logo at top */}
-      <div className="p-4 border-b border-gray-200 dark:border-gray-700 text-black dark:text-white">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Link href="/home" className="cursor-pointer hover:opacity-80 transition-opacity">
+      {/* Logo at top — extra top pad so the Santa hat isn't clipped */}
+      <div className="overflow-visible px-4 pb-4 pt-5 border-b border-gray-200 dark:border-gray-700 text-black dark:text-white">
+        <div className="flex items-center justify-between gap-2 overflow-visible">
+          <div className="flex items-center gap-2 overflow-visible">
+            <Link href="/home" className="cursor-pointer hover:opacity-80 transition-opacity overflow-visible">
               <StatTrackrLogoWithText 
                 logoSize="w-12 h-12" 
                 textSize="text-2xl" 
                 isDark={isDark}
                 textGradient
+                santaHat
               />
             </Link>
           </div>
