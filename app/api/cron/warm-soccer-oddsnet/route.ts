@@ -36,6 +36,32 @@ export async function GET(request: NextRequest) {
       ? { ok: true, skipped: true, reason: 'listOnly' as const }
       : await warmSoccerOddsNet({ force });
 
+    // Rebake the props list + combined slice BEFORE H2H history warm.
+    // H2H can eat the whole 300s budget; previously that left the list on a
+    // stale slate that live-cutoff to 0 props even when oddsnet was healthy.
+    const list = await getSoccerPlayerPropsList({ refresh: true }).catch((err) => ({
+      success: false,
+      propsCount: 0,
+      data: [] as CombinedPlayerProp[],
+      games: [] as CombinedAflGame[],
+      lastUpdated: null as string | null,
+      nextUpdate: null as string | null,
+      ingestMessage: null as string | null,
+      noSoccerOdds: true,
+      error: err instanceof Error ? err.message : String(err),
+    }));
+    let combinedSoccer = 0;
+    if ('data' in list && Array.isArray(list.data) && list.data.length > 0) {
+      combinedSoccer = await upsertCombinedSnapshotSoccerFromList({
+        data: list.data as CombinedPlayerProp[],
+        games: Array.isArray(list.games) ? (list.games as CombinedAflGame[]) : [],
+        lastUpdated: list.lastUpdated ?? null,
+        nextUpdate: list.nextUpdate ?? null,
+        ingestMessage: list.ingestMessage ?? null,
+        noSoccerOdds: Boolean(list.noSoccerOdds),
+      }).catch(() => 0);
+    }
+
     const h2h = warmH2h
       ? await warmSoccerBoardH2hHistory({
           maxFixtures: sp.get('h2hMaxFixtures')
@@ -61,28 +87,6 @@ export async function GET(request: NextRequest) {
         }))
       : null;
 
-    const list = await getSoccerPlayerPropsList({ refresh: true }).catch((err) => ({
-      success: false,
-      propsCount: 0,
-      data: [] as CombinedPlayerProp[],
-      games: [] as CombinedAflGame[],
-      lastUpdated: null as string | null,
-      nextUpdate: null as string | null,
-      ingestMessage: null as string | null,
-      noSoccerOdds: true,
-      error: err instanceof Error ? err.message : String(err),
-    }));
-    let combinedSoccer = 0;
-    if ('data' in list && Array.isArray(list.data) && list.data.length > 0) {
-      combinedSoccer = await upsertCombinedSnapshotSoccerFromList({
-        data: list.data as CombinedPlayerProp[],
-        games: Array.isArray(list.games) ? (list.games as CombinedAflGame[]) : [],
-        lastUpdated: list.lastUpdated ?? null,
-        nextUpdate: list.nextUpdate ?? null,
-        ingestMessage: list.ingestMessage ?? null,
-        noSoccerOdds: Boolean(list.noSoccerOdds),
-      }).catch(() => 0);
-    }
     return NextResponse.json({
       success: result.ok,
       ...result,

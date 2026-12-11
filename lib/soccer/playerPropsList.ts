@@ -673,18 +673,58 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
     getSoccerDomesticTeamIndex(season),
   ]);
   const { players: roster, logoByTeam } = rosterPack;
-  const rosterByName = new Map<string, RosterPlayer[]>();
-  for (const p of roster) {
-    const key = normalizeSoccerOddsPlayerName(p.name);
-    rosterByName.set(key, [...(rosterByName.get(key) ?? []), p]);
-  }
 
-  const onGame = (p: RosterPlayer, game: SoccerOddsNetGame) =>
-    teamsMatch(p.teamName, game.homeTeam) || teamsMatch(p.teamName, game.awayTeam);
+  // Pre-normalize roster once. Matching used to scan the full 10k+ roster for every
+  // odds name × fuzzy last-name fallback, which hung the cron past maxDuration and
+  // left the props list stuck on a stale Dec slate (live cutoff → 0 props).
+  type RosterIndexEntry = { player: RosterPlayer; parts: string[]; last: string };
+  const rosterEntries: RosterIndexEntry[] = roster.map((player) => {
+    const parts = normalizeSoccerOddsPlayerName(player.name).split(' ').filter(Boolean);
+    return { player, parts, last: parts.at(-1) || '' };
+  });
 
-  const matchPropPlayer = (propName: string, game: SoccerOddsNetGame): RosterPlayer | null => {
+  type GameRosterIndex = {
+    byName: Map<string, RosterPlayer[]>;
+    byLast: Map<string, RosterPlayer[]>;
+  };
+
+  /** Cache fuzzy team matches — 10k roster × N games without this was ~30s alone. */
+  const teamMatchCache = new Map<string, boolean>();
+  const teamsMatchCached = (a: string, b: string) => {
+    const key = `${a}\0${b}`;
+    const hit = teamMatchCache.get(key);
+    if (hit != null) return hit;
+    const ok = teamsMatch(a, b);
+    teamMatchCache.set(key, ok);
+    return ok;
+  };
+
+  const gameRosterIndex = (game: SoccerOddsNetGame): GameRosterIndex => {
+    const byName = new Map<string, RosterPlayer[]>();
+    const byLast = new Map<string, RosterPlayer[]>();
+    for (const entry of rosterEntries) {
+      const team = entry.player.teamName;
+      if (!teamsMatchCached(team, game.homeTeam) && !teamsMatchCached(team, game.awayTeam)) {
+        continue;
+      }
+      const key = entry.parts.join(' ');
+      if (key) {
+        const list = byName.get(key);
+        if (list) list.push(entry.player);
+        else byName.set(key, [entry.player]);
+      }
+      if (entry.last.length >= 4) {
+        const list = byLast.get(entry.last);
+        if (list) list.push(entry.player);
+        else byLast.set(entry.last, [entry.player]);
+      }
+    }
+    return { byName, byLast };
+  };
+
+  const matchPropPlayer = (propName: string, index: GameRosterIndex): RosterPlayer | null => {
     const key = normalizeSoccerOddsPlayerName(propName);
-    const exact = (rosterByName.get(key) ?? []).find((p) => onGame(p, game)) ?? null;
+    const exact = index.byName.get(key)?.[0] ?? null;
     if (exact) return exact;
 
     const parts = key.split(' ').filter(Boolean);
@@ -692,12 +732,8 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
     const first = parts.length >= 2 ? parts[0] : '';
     if (!last || last.length < 4) return null;
 
-    const lastHits = roster.filter((p) => {
-      if (!onGame(p, game)) return false;
-      const n = normalizeSoccerOddsPlayerName(p.name).split(' ').filter(Boolean);
-      return n.at(-1) === last;
-    });
-    if (lastHits.length === 1) return lastHits[0];
+    const lastHits = index.byLast.get(last) ?? [];
+    if (lastHits.length === 1) return lastHits[0]!;
     if (first && lastHits.length > 1) {
       return (
         lastHits.find((p) => {
@@ -741,15 +777,21 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
 
     const homeDomesticId = resolveDomesticLeagueIdForTeam(domesticIndex, null, game.homeTeam);
     const awayDomesticId = resolveDomesticLeagueIdForTeam(domesticIndex, null, game.awayTeam);
+    const rosterIndex = gameRosterIndex(game);
 
     const leagueIdFromKey = resolveSoccerLeagueId(game.leagueKey);
+    // Prefer domestic coverage ids for cups — avoid scanning every odds name just to
+    // pick a leagueId (that path alone used to dominate rebuild time).
     const leagueId =
       (!isCup ? leagueIdFromKey : null) ??
+      homeDomesticId ??
+      awayDomesticId ??
       (() => {
-        const p = gamePlayers(game)
-          .map((name) => matchPropPlayer(name, game))
-          .find(Boolean);
-        return p?.leagueId ?? homeDomesticId ?? awayDomesticId ?? null;
+        for (const name of gamePlayers(game)) {
+          const p = matchPropPlayer(name, rosterIndex);
+          if (p?.leagueId) return p.leagueId;
+        }
+        return null;
       })();
     const leagueMeta = leagueId != null ? soccerClubLeagueById(leagueId) : undefined;
     const competitionId = cupMeta?.leagueId ?? null;
@@ -775,7 +817,7 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
     if (leagueId == null) continue;
 
     for (const propName of gamePlayers(game)) {
-      const player = matchPropPlayer(propName, game);
+      const player = matchPropPlayer(propName, rosterIndex);
       if (!player) continue;
       const home = teamsMatch(player.teamName, game.homeTeam);
       const key = `${String(player.playerId)}|${game.eventId}`;
