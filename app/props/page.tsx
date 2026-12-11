@@ -2271,9 +2271,44 @@ type NextSportSurveyOption = (typeof NEXT_SPORT_SURVEY_OPTIONS)[number];
 const PROPS_NEXT_SPORT_SURVEY_ENDS_AT = '2026-04-14T01:19:00.000Z';
 /** One-shot What's New on /props after Soccer launch + NBA radar. */
 const PROPS_WHATS_NEW_DISMISSED_KEY = 'props_whats_new_soccer_nba_radar_v1';
-/** Bump when default selection semantics change so stale narrow localStorage can't stick. */
-const SOCCER_FILTERS_LEAGUES_KEY = 'soccer_filters_leagues_v3';
+/**
+ * Soccer league filter persistence. v4 stores `{ userModified, ids }` so a prior
+ * default-all snapshot (when only a few leagues were on the slate) cannot lock
+ * later domestics out and look like the user unselected them.
+ * Legacy `soccer_filters_leagues_v3` bare ID arrays are ignored → default all.
+ */
+const SOCCER_FILTERS_LEAGUES_KEY = 'soccer_filters_leagues_v4';
+const SOCCER_FILTERS_LEAGUES_LEGACY_KEY = 'soccer_filters_leagues_v3';
 const SOCCER_FILTERS_PROP_TYPES_KEY = 'soccer_filters_propTypes_v2';
+
+type SoccerLeaguesFilterPersist = {
+  userModified: boolean;
+  ids: number[];
+};
+
+function readSoccerLeaguesFilterPersist(): SoccerLeaguesFilterPersist | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(SOCCER_FILTERS_LEAGUES_KEY);
+    if (!raw) {
+      // Drop sticky v3 ID lists once — they were written as "default all" without intent.
+      localStorage.removeItem(SOCCER_FILTERS_LEAGUES_LEGACY_KEY);
+      return null;
+    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const row = parsed as { userModified?: unknown; ids?: unknown };
+    if (!Array.isArray(row.ids)) return null;
+    return {
+      userModified: row.userModified === true,
+      ids: row.ids
+        .map((id) => Number(id))
+        .filter((id) => Number.isFinite(id) && id > 0),
+    };
+  } catch {
+    return null;
+  }
+}
 const NBA_TEAM_ABBR_ALIASES: Record<string, string> = {
   WSH: 'WAS',
   GS: 'GSW',
@@ -3619,20 +3654,11 @@ export default function NBALandingPage() {
   const [selectedPropTypes, setSelectedPropTypes] = useState<Set<string>>(savedFilters.propTypes);
   const [selectedGames, setSelectedGames] = useState<Set<number>>(savedFilters.games);
   const [selectedSoccerLeagueIds, setSelectedSoccerLeagueIds] = useState<Set<number>>(() => {
-    if (typeof window === 'undefined') return new Set();
-    try {
-      const raw = localStorage.getItem(SOCCER_FILTERS_LEAGUES_KEY);
-      if (!raw) return new Set();
-      const parsed = JSON.parse(raw) as unknown;
-      if (!Array.isArray(parsed)) return new Set();
-      return new Set(
-        parsed
-          .map((id) => Number(id))
-          .filter((id) => Number.isFinite(id) && id > 0)
-      );
-    } catch {
-      return new Set();
-    }
+    const saved = readSoccerLeaguesFilterPersist();
+    // Only restore a concrete ID set when the user explicitly narrowed/cleared.
+    // Default-all stays empty here so hydrate expands to whatever is on the slate.
+    if (!saved?.userModified) return new Set();
+    return new Set(saved.ids);
   });
   const [bookmakerDropdownOpen, setBookmakerDropdownOpen] = useState(false);
   const [propTypeDropdownOpen, setPropTypeDropdownOpen] = useState(false);
@@ -7246,26 +7272,19 @@ export default function NBALandingPage() {
   const soccerAvailableIdsRef = useRef<Set<number>>(new Set());
   const soccerAvailablePropTypesRef = useRef<Set<string>>(new Set());
   /** Once the user toggles leagues, stop auto-adding newly hydrated competitions/domestics. */
-  const userModifiedSoccerLeaguesRef = useRef(false);
+  const userModifiedSoccerLeaguesRef = useRef(
+    readSoccerLeaguesFilterPersist()?.userModified === true
+  );
   const soccerLeaguesHydratedRef = useRef(false);
 
-  // Honor an explicit Clear all persisted as `[]` (don't expand back to all on load).
-  useEffect(() => {
+  const persistSoccerLeagues = useCallback((next: Set<number>, userModified: boolean) => {
     try {
-      const raw = localStorage.getItem(SOCCER_FILTERS_LEAGUES_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as unknown;
-      if (Array.isArray(parsed) && parsed.length === 0) {
-        userModifiedSoccerLeaguesRef.current = true;
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const persistSoccerLeagues = useCallback((next: Set<number>) => {
-    try {
-      localStorage.setItem(SOCCER_FILTERS_LEAGUES_KEY, JSON.stringify(Array.from(next)));
+      const payload: SoccerLeaguesFilterPersist = {
+        userModified,
+        ids: Array.from(next),
+      };
+      localStorage.setItem(SOCCER_FILTERS_LEAGUES_KEY, JSON.stringify(payload));
+      localStorage.removeItem(SOCCER_FILTERS_LEAGUES_LEGACY_KEY);
     } catch {
       // ignore quota / private mode
     }
@@ -7304,18 +7323,25 @@ export default function NBALandingPage() {
         const next = new Set(prev);
         if (next.has(leagueId)) next.delete(leagueId);
         else next.add(leagueId);
-        persistSoccerLeagues(next);
+        // If every available chip is selected again, treat as default (expand later slate).
+        const allSelected =
+          availableSoccerLeagues.length > 0 &&
+          next.size === availableSoccerLeagues.length &&
+          availableSoccerLeagues.every((l) => next.has(l.id));
+        userModifiedSoccerLeaguesRef.current = !allSelected;
+        persistSoccerLeagues(next, !allSelected);
         return next;
       });
       clearSoccerGameSelectionLock();
     },
-    [clearSoccerGameSelectionLock, persistSoccerLeagues]
+    [availableSoccerLeagues, clearSoccerGameSelectionLock, persistSoccerLeagues]
   );
 
   const selectAllSoccerLeagues = useCallback(() => {
-    userModifiedSoccerLeaguesRef.current = true;
+    // Select all = back to default — keep expanding as new leagues hydrate.
+    userModifiedSoccerLeaguesRef.current = false;
     const next = new Set(availableSoccerLeagues.map((l) => l.id));
-    persistSoccerLeagues(next);
+    persistSoccerLeagues(next, false);
     setSelectedSoccerLeagueIds(next);
     clearSoccerGameSelectionLock();
   }, [availableSoccerLeagues, clearSoccerGameSelectionLock, persistSoccerLeagues]);
@@ -7324,7 +7350,7 @@ export default function NBALandingPage() {
   const clearAllSoccerLeagues = useCallback(() => {
     userModifiedSoccerLeaguesRef.current = true;
     const next = new Set<number>();
-    persistSoccerLeagues(next);
+    persistSoccerLeagues(next, true);
     setSelectedSoccerLeagueIds(next);
     clearSoccerGameSelectionLock();
   }, [clearSoccerGameSelectionLock, persistSoccerLeagues]);
@@ -7529,6 +7555,7 @@ export default function NBALandingPage() {
 
   // Soccer: default all selected. After the user narrows the filter, never re-add leagues
   // that hydrate later (that was putting Austrian Bundesliga back under "UEFA only").
+  // userModified is persisted explicitly — never infer it from a stale ID subset.
   useEffect(() => {
     if (!isSoccerPropsSport(propsSport)) {
       soccerLeaguesHydratedRef.current = false;
@@ -7549,27 +7576,24 @@ export default function NBALandingPage() {
         // First paint: empty means "not restored yet" → default all. Explicit Clear all
         // sets userModified so an empty saved set can stick (same as Clear all games).
         if (prev.size === 0 && !userModifiedSoccerLeaguesRef.current) {
-          userModifiedSoccerLeaguesRef.current = false;
           const all = new Set(availableIds);
-          persistSoccerLeagues(all);
+          persistSoccerLeagues(all, false);
           slateExpanded = true;
           return all;
         }
         if (prev.size === 0 && userModifiedSoccerLeaguesRef.current) {
+          persistSoccerLeagues(prev, true);
           return prev;
         }
         const restored = new Set(availableIds.filter((id) => prev.has(id)));
         if (restored.size === 0 && !userModifiedSoccerLeaguesRef.current) {
-          userModifiedSoccerLeaguesRef.current = false;
           const all = new Set(availableIds);
-          persistSoccerLeagues(all);
+          persistSoccerLeagues(all, false);
           slateExpanded = true;
           return all;
         }
-        // Saved partial / cleared selection must stick.
-        userModifiedSoccerLeaguesRef.current =
-          userModifiedSoccerLeaguesRef.current || restored.size < availableIds.length;
-        if (restored.size !== prev.size) persistSoccerLeagues(restored);
+        // Honored user narrow/clear only — do not flip userModified from subset size.
+        persistSoccerLeagues(restored, userModifiedSoccerLeaguesRef.current);
         return restored.size === prev.size && Array.from(restored).every((id) => prev.has(id))
           ? prev
           : restored;
@@ -7579,9 +7603,8 @@ export default function NBALandingPage() {
       // when the user has not touched the control.
       if (prev.size === 0) {
         if (userModifiedSoccerLeaguesRef.current) return prev;
-        userModifiedSoccerLeaguesRef.current = false;
         const all = new Set(availableIds);
-        persistSoccerLeagues(all);
+        persistSoccerLeagues(all, false);
         slateExpanded = true;
         return all;
       }
@@ -7602,9 +7625,8 @@ export default function NBALandingPage() {
 
       if (next.size === 0) {
         if (userModifiedSoccerLeaguesRef.current) return prev.size === 0 ? prev : next;
-        userModifiedSoccerLeaguesRef.current = false;
         const all = new Set(availableIds);
-        persistSoccerLeagues(all);
+        persistSoccerLeagues(all, false);
         slateExpanded = true;
         return all;
       }
@@ -7612,7 +7634,7 @@ export default function NBALandingPage() {
         next.size === prev.size && Array.from(next).every((id) => prev.has(id));
       if (unchanged) return prev;
       if (next.size > prev.size) slateExpanded = true;
-      persistSoccerLeagues(next);
+      persistSoccerLeagues(next, userModifiedSoccerLeaguesRef.current);
       return next;
     });
     if (slateExpanded) clearSoccerGameSelectionLock();
