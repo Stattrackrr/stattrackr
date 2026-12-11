@@ -329,6 +329,30 @@ html.dark body {
   }
 }
 
+@keyframes stSplashSnow {
+  0% {
+    transform: translate3d(0, -14vh, 0) rotate(0deg);
+    opacity: 0.65;
+  }
+  92% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(var(--st-snow-drift, 16px), 112vh, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.st-splash-snow {
+  position: absolute;
+  top: -10%;
+  color: rgba(241, 245, 249, 0.82);
+  animation-name: stSplashSnow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
 .st-splash-enter {
   animation: stSplashEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -370,6 +394,7 @@ html.dark body {
   .st-splash-glow,
   .st-splash-title,
   .st-splash-dot,
+  .st-splash-snow,
   .st-ask-logo,
   .st-ask-logo-glow,
   .quiz-card-in,

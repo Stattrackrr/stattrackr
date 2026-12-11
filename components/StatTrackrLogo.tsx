@@ -1,10 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
-/** Festive hat perched on the mark — desktop sidebar only. */
+/** Festive hat perched on the mark. */
 function SantaHat() {
+  const uid = useId().replace(/:/g, "");
+  const red = `st-santa-red-${uid}`;
+  const shine = `st-santa-shine-${uid}`;
+  const fur = `st-santa-fur-${uid}`;
+  const pom = `st-santa-pom-${uid}`;
+
   return (
     <svg
       aria-hidden
@@ -19,21 +25,21 @@ function SantaHat() {
       }}
     >
       <defs>
-        <linearGradient id="st-santa-red" x1="20%" y1="0%" x2="80%" y2="100%">
+        <linearGradient id={red} x1="20%" y1="0%" x2="80%" y2="100%">
           <stop offset="0%" stopColor="#FF4D5E" />
           <stop offset="42%" stopColor="#E11D2E" />
           <stop offset="100%" stopColor="#9F1239" />
         </linearGradient>
-        <linearGradient id="st-santa-shine" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={shine} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.55" />
           <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
-        <radialGradient id="st-santa-fur" cx="35%" cy="30%" r="70%">
+        <radialGradient id={fur} cx="35%" cy="30%" r="70%">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="55%" stopColor="#F1F5F9" />
           <stop offset="100%" stopColor="#CBD5E1" />
         </radialGradient>
-        <radialGradient id="st-santa-pom" cx="35%" cy="30%" r="65%">
+        <radialGradient id={pom} cx="35%" cy="30%" r="65%">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="60%" stopColor="#F8FAFC" />
           <stop offset="100%" stopColor="#E2E8F0" />
@@ -52,7 +58,7 @@ function SantaHat() {
            C96 44 86 48 78 50
            C68 52 58 58 52 66
            C42 70 30 70 22 62 Z"
-        fill="url(#st-santa-red)"
+        fill={`url(#${red})`}
       />
       {/* Cloth fold / shine */}
       <path
@@ -61,7 +67,7 @@ function SantaHat() {
            C66 18 72 22 74 28
            C70 36 62 44 54 52
            C46 58 38 60 34 56 Z"
-        fill="url(#st-santa-shine)"
+        fill={`url(#${shine})`}
       />
 
       {/* Curved fur brim that hugs the circular mark */}
@@ -71,7 +77,7 @@ function SantaHat() {
            C68 48 82 56 88 66
            C80 74 64 78 48 76
            C30 74 16 68 14 58 Z"
-        fill="url(#st-santa-fur)"
+        fill={`url(#${fur})`}
       />
       {/* Brim highlight rib */}
       <path
@@ -85,7 +91,7 @@ function SantaHat() {
       />
 
       {/* Pompon */}
-      <circle cx="104" cy="34" r="11" fill="url(#st-santa-pom)" />
+      <circle cx="104" cy="34" r="11" fill={`url(#${pom})`} />
       <circle cx="100" cy="30" r="3.2" fill="#FFFFFF" opacity="0.85" />
     </svg>
   );
@@ -98,7 +104,7 @@ export function StatTrackrLogo({
 }: {
   className?: string;
   onReady?: () => void;
-  /** Tiny Santa hat on top of the mark (left sidebar desktop). */
+  /** Tiny Santa hat on top of the mark. */
   santaHat?: boolean;
 }) {
   const handleReady = () => {
