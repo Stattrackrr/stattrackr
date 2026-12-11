@@ -54,6 +54,14 @@ export default function NavigationLoader() {
       setIsVisible(false);
       setProgress(0);
     }, 220);
+    // Soft navigations at browser zoom ≠ 100% can leave text soft until hard refresh.
+    // Nudge a one-frame compositor reset on the document root after the route settles.
+    window.requestAnimationFrame(() => {
+      const root = document.documentElement;
+      root.style.transform = 'translateZ(0)';
+      void root.offsetHeight;
+      root.style.removeProperty('transform');
+    });
   };
 
   // Animate progress while navigating (never reaches 100 until stop()).

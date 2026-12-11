@@ -90,34 +90,25 @@ html.dark body {
 }
 
 /* Props ↔ Tools — veil lift + content settle (instant nav, no leave lag). */
+/*
+ * Board enter: opacity-only. translate3d/will-change on the whole board promoted a
+ * compositor layer that stays soft/blurry at non-100% browser zoom (e.g. 110%)
+ * until a hard refresh — classic Chromium subpixel bug.
+ */
 @keyframes board-shell-veil-lift {
   0% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -10%, 0);
   }
 }
-@keyframes board-shell-enter-to-tools {
+@keyframes board-shell-enter-fade {
   0% {
     opacity: 0;
-    transform: translate3d(14px, 22px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-@keyframes board-shell-enter-to-props {
-  0% {
-    opacity: 0;
-    transform: translate3d(-14px, 22px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 .board-shell-veil {
@@ -132,18 +123,14 @@ html.dark body {
       color-mix(in srgb, var(--brand-bg) 35%, transparent) 42%,
       transparent 72%
     );
-  animation: board-shell-veil-lift 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: board-shell-veil-lift 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .board-shell-enter {
-  /* Isolate paint so enter transforms never become a containing block for fixed chrome. */
-  will-change: opacity, transform;
   isolation: isolate;
 }
-.board-shell-enter--to-tools {
-  animation: board-shell-enter-to-tools 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+.board-shell-enter--to-tools,
 .board-shell-enter--to-props {
-  animation: board-shell-enter-to-props 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: board-shell-enter-fade 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .board-shell-veil,

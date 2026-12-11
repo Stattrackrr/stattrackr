@@ -761,6 +761,7 @@ export function AiPicksFeed() {
     resulted: TAB_SORTS.resulted.default,
   });
   const sort = sorts[tab];
+  // Members always get live; only admin can switch to cash/"Newer model".
   const showCash = viewer.isAdmin && feedTrack === 'cash';
   const now = useNow(1000);
 
@@ -924,7 +925,11 @@ export function AiPicksFeed() {
   return (
     <div ref={topRef} className="flex min-h-full flex-col gap-2 text-[#F1F3F8]">
       <div className="-mx-5 -mt-4 space-y-3 border-b border-[#222B3D] bg-[#0B101B]/95 px-5 pb-3 pt-4 backdrop-blur relative z-10 sm:sticky sm:-top-4">
-        <RecordStrip key={showCash ? AI_CASH_TRACK : 'live'} pendingCount={pendingCount} track={showCash ? AI_CASH_TRACK : null} />
+        <RecordStrip
+          key={showCash ? AI_CASH_TRACK : 'live'}
+          pendingCount={pendingCount}
+          track={showCash ? AI_CASH_TRACK : null}
+        />
 
         {viewer.isAdmin ? (
           <div
@@ -946,6 +951,8 @@ export function AiPicksFeed() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => {
+                    // Re-clicking the active track used to set loading without a refetch → forever skeleton.
+                    if (feedTrack === t.id) return;
                     setFeedTrack(t.id);
                     setLoading(true);
                     setResultedLimit(RESULTED_PAGE);

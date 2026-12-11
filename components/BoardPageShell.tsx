@@ -28,7 +28,17 @@ export function BoardPageShell({
     setDir(next);
     const el = ref.current;
     if (!el) return;
-    const clear = () => setDir(null);
+    const clear = () => {
+      setDir(null);
+      // Drop any leftover compositor layer so text stays sharp after soft nav at ≠100% zoom.
+      requestAnimationFrame(() => {
+        const node = ref.current;
+        if (!node) return;
+        node.style.transform = 'translateZ(0)';
+        void node.offsetHeight;
+        node.style.removeProperty('transform');
+      });
+    };
     const onEnd = (event: AnimationEvent) => {
       if (event.target !== el) return;
       clear();
