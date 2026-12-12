@@ -26,9 +26,11 @@ import { abortAflDashboardFetches } from '@/lib/aflDashboardFetch';
 import {
   kickCombinedPropsEarlyFetch,
   peekCombinedPropsEarlyPayload,
+  peekCombinedPropsEarlySoccerList,
   takeCombinedPropsEarlyPayload,
   takeCombinedPropsEarlySoccerList,
 } from '@/lib/propsCombinedEarlyFetch';
+import { signalBootPropsReady } from '@/components/BootPropsHandoff';
 import { slimCombinedPropsSnapshotForClient } from '@/lib/combinedPropsSnapshotPaint';
 import {
   type CombinedPropsSnapshot,
@@ -4844,6 +4846,19 @@ export default function NBALandingPage() {
     setCombinedFetchComplete,
   ]);
 
+  // Boot splash → board: only dissolve once All can paint (no skeleton underneath).
+  useLayoutEffect(() => {
+    if (propsSport !== 'combined') return;
+    if (!combinedPaintUnlocked) return;
+    if (combinedPropsLoading || !combinedPropsFetchComplete) return;
+    signalBootPropsReady();
+  }, [
+    propsSport,
+    combinedPaintUnlocked,
+    combinedPropsLoading,
+    combinedPropsFetchComplete,
+  ]);
+
   const skipPropsRefetchOnceRef = useRef(false);
 
   const clearPropsListBrowserCaches = useCallback(() => {
@@ -5579,6 +5594,13 @@ export default function NBALandingPage() {
             // Prefer session/canonical soccer over thin combined paint. If we only have
             // the thin paint slice, omit soccer here so All stays loading until the
             // parallel list merge — avoids flashing a partial soccer board then reshuffling.
+            // Splash-warmed early soccer list counts as canonical for first paint.
+            const earlySoccerList = peekCombinedPropsEarlySoccerList();
+            const earlySoccerRows = Array.isArray(earlySoccerList?.data)
+              ? (earlySoccerList.data as PlayerProp[]).filter(
+                  (row) => row != null && typeof row === 'object' && isSoccerListProp(row)
+                )
+              : [];
             const soccerFromCaches = readSoccerPropsFromCaches();
             const sessionSoccerLen = readSecondaryPropsSessionCache('soccer').props.filter(
               isSoccerListProp
@@ -5601,6 +5623,33 @@ export default function NBALandingPage() {
                         ? parsed.soccer.games
                         : [],
                   props: soccerFromCaches.props,
+                },
+              };
+            } else if (SOCCER_PUBLIC_ENABLED && earlySoccerRows.length > 0) {
+              snapshotForApply = {
+                ...parsed,
+                soccer: {
+                  ok: true,
+                  status: 200,
+                  lastUpdated:
+                    typeof earlySoccerList?.lastUpdated === 'string'
+                      ? earlySoccerList.lastUpdated
+                      : parsed?.soccer?.lastUpdated ?? null,
+                  nextUpdate:
+                    typeof earlySoccerList?.nextUpdate === 'string'
+                      ? earlySoccerList.nextUpdate
+                      : parsed?.soccer?.nextUpdate ?? null,
+                  ingestMessage:
+                    typeof earlySoccerList?.ingestMessage === 'string'
+                      ? earlySoccerList.ingestMessage
+                      : parsed?.soccer?.ingestMessage ?? null,
+                  noSoccerOdds: false,
+                  games: Array.isArray(earlySoccerList?.games)
+                    ? (earlySoccerList.games as AflGameForProps[])
+                    : Array.isArray(parsed?.soccer?.games)
+                      ? parsed.soccer.games
+                      : [],
+                  props: earlySoccerRows,
                 },
               };
             } else if (
@@ -5679,6 +5728,8 @@ export default function NBALandingPage() {
               restoredCombinedSnapshot = false;
             } else {
               restoredCombinedSnapshot = true;
+              // Same layout flush as BootPropsHandoff mount — dissolve only once rows can paint.
+              signalBootPropsReady();
             }
 
           }
@@ -6068,6 +6119,9 @@ export default function NBALandingPage() {
         setCombinedPaintUnlocked(combinedComplete);
         setPropsLoading(!hasCombinedPaint && paintedNbaProps.length === 0);
         setAflPropsLoading(!hasCombinedPaint && paintedAflProps.length === 0);
+        if (combinedComplete) {
+          signalBootPropsReady();
+        }
       }
       try {
         let logoMap: Record<string, string> | null = null;

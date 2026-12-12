@@ -430,6 +430,179 @@ html.dark body {
   }
 }
 
+/* Splash → props boot handoff (logo dissolve; opacity-only board rise) */
+.st-boot-handoff {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: #050d1a;
+  overflow: hidden;
+}
+
+.st-boot-handoff__snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.st-boot-handoff__center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  transform: translate(-50%, -50%);
+}
+
+.st-boot-handoff__glow {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 9999px;
+  background: rgb(168 85 247 / 0.25);
+  filter: blur(48px);
+  transform: translate(-50%, -50%);
+}
+
+.st-boot-handoff__logo {
+  position: relative;
+  overflow: visible;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.st-boot-handoff__title,
+.st-boot-handoff__dots {
+  position: relative;
+  will-change: opacity;
+}
+
+.st-boot-handoff__title {
+  font-weight: 700;
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  letter-spacing: -0.025em;
+  color: #fff;
+}
+
+.st-boot-handoff__dots {
+  margin-top: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.st-boot-handoff__logo {
+  position: relative;
+  width: 5rem;
+  height: 5rem;
+  overflow: visible;
+}
+
+.st-boot-handoff__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+@keyframes stBootHandoffBackdrop {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes stBootHandoffSnow {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes stBootHandoffLogo {
+  from {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    /* Toward left-sidebar logo slot (~w-12 mark under top pad) */
+    transform: translate(calc(-50vw + 2.75rem), calc(-50vh + 3.25rem)) scale(0.55);
+    opacity: 0;
+  }
+}
+
+@keyframes stBootHandoffTitle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes stBootBoardRise {
+  from {
+    opacity: 0.28;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.st-boot-handoff--enter {
+  animation: stBootHandoffBackdrop 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.st-boot-handoff--enter .st-boot-handoff__snow {
+  animation: stBootHandoffSnow 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.st-boot-handoff--enter .st-boot-handoff__glow {
+  animation: stBootHandoffTitle 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.st-boot-handoff--enter .st-boot-handoff__logo {
+  animation: stBootHandoffLogo 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.st-boot-handoff--enter .st-boot-handoff__title,
+.st-boot-handoff--enter .st-boot-handoff__dots {
+  animation: stBootHandoffTitle 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Soft opacity rise on the board under the dissolving splash — no page transform */
+html[data-boot-handoff="1"] [data-board-shell] {
+  animation: stBootBoardRise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-boot-handoff,
+  .st-boot-handoff--enter,
+  .st-boot-handoff--enter .st-boot-handoff__snow,
+  .st-boot-handoff--enter .st-boot-handoff__glow,
+  .st-boot-handoff--enter .st-boot-handoff__logo,
+  .st-boot-handoff--enter .st-boot-handoff__title,
+  .st-boot-handoff--enter .st-boot-handoff__dots,
+  html[data-boot-handoff="1"] [data-board-shell] {
+    animation: none !important;
+  }
+
+  .st-boot-handoff {
+    display: none !important;
+  }
+}
+
 @keyframes livePulseGreen {
   0%, 100% {
     opacity: 1;

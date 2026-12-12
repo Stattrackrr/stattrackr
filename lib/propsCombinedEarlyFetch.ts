@@ -53,6 +53,43 @@ export function peekCombinedPropsEarlyPayload(): CombinedPropsSnapshot | null {
   return earlyPayload;
 }
 
+export function peekCombinedPropsEarlySoccerList(): EarlySoccerListPayload | null {
+  return earlySoccerPayload;
+}
+
+/**
+ * Wait for the early combined (+ soccer list) warm without consuming them.
+ * Resolves when both in-flight warms settle, or `timeoutMs` elapses.
+ */
+export async function awaitCombinedPropsEarlyPayload(
+  timeoutMs = 2500
+): Promise<CombinedPropsSnapshot | null> {
+  if (typeof window === 'undefined') return null;
+  kickCombinedPropsEarlyFetch();
+
+  const combinedWait = earlyPromise ?? Promise.resolve(earlyPayload);
+  const soccerWait = earlySoccerPromise ?? Promise.resolve(earlySoccerPayload);
+  const both = Promise.all([combinedWait, soccerWait]).then(() => earlyPayload);
+
+  if (!(timeoutMs > 0)) {
+    await both.catch(() => null);
+    return earlyPayload;
+  }
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    await Promise.race([
+      both,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+    return earlyPayload;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** Consume the early fetch result (or await the in-flight request once). */
 export async function takeCombinedPropsEarlyPayload(): Promise<CombinedPropsSnapshot | null> {
   if (earlyPayload) {

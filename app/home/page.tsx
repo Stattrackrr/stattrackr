@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -13,13 +13,20 @@ import {
   resolveViewerProfile,
 } from '@/lib/profileSubscriptionGate';
 import type { User } from '@supabase/supabase-js';
-import { StatTrackrSplash } from '@/components/StatTrackrSplash';
+import {
+  dismissBootSplashImmediate,
+  markBootPropsEnter,
+} from '@/components/BootPropsHandoff';
 import HomeQuizLanding, { HomeCouponStrip } from '@/components/HomeQuizLanding';
-import { NBA_PUBLIC_ENABLED, SOCCER_PUBLIC_ENABLED } from '@/lib/nbaConstants';
+import { NBA_PUBLIC_ENABLED } from '@/lib/nbaConstants';
 import { readEntryIntent, redirectForEntryIntent, setEntryIntent, startProCheckout } from '@/lib/entryIntent';
 import { readReferralCode, saveReferralCode } from '@/lib/referral/storage';
 import { isChristmasSaleActive } from '@/lib/christmasSale';
 import { HomePricingSectionIntro, HomeProPricingCard } from '@/components/HomeSalePricing';
+import {
+  awaitCombinedPropsEarlyPayload,
+  kickCombinedPropsEarlyFetch,
+} from '@/lib/propsCombinedEarlyFetch';
 import { 
   Check,
   ArrowRight,
@@ -355,14 +362,12 @@ export default function HomePage() {
   const router = useRouter();
   const prefetchPropsResources = () => {
     router.prefetch('/props?sport=all');
-    void fetch('/api/props/combined', { cache: 'force-cache' }).catch(() => {});
+    // Module-scoped early fetch so /props can peek/take the same payload.
+    kickCombinedPropsEarlyFetch();
     if (NBA_PUBLIC_ENABLED) {
       void fetch('/api/nba/player-props', { cache: 'force-cache' }).catch(() => {});
     }
     void fetch('/api/afl/player-props/list', { cache: 'force-cache' }).catch(() => {});
-    if (SOCCER_PUBLIC_ENABLED) {
-      void fetch('/api/soccer/player-props/list', { cache: 'force-cache' }).catch(() => {});
-    }
   };
 
   const goToProps = () => {
@@ -405,11 +410,19 @@ export default function HomePage() {
 
   const finishBootToMarketing = () => {
     if (redirectingRef.current) return;
+    dismissBootSplashImmediate();
     setIsRedirectingPro(false);
     setHasPremium(false);
     bootReadyRef.current = true;
     setBootReady(true);
   };
+
+  // One body-level Christmas cover for the entire /home boot — never remount a second splash.
+  useLayoutEffect(() => {
+    if (!bootReady || isRedirectingPro) {
+      markBootPropsEnter();
+    }
+  }, [bootReady, isRedirectingPro]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -450,13 +463,47 @@ export default function HomePage() {
   const goProToProps = () => {
     if (redirectingRef.current) return;
     redirectingRef.current = true;
+    // Same body splash already covering /home — keep it through warm → soft-nav → props.
+    markBootPropsEnter();
     setHasPremium(true);
     setIsRedirectingPro(true);
     bootReadyRef.current = false;
     setBootReady(false);
     prefetchPropsResources();
-    // Soft navigate while keeping the dark splash mounted — avoids a full-document white flash.
-    router.replace(buildPropsHref());
+    // Hold the same cover until combined props are warm (or 2.5s safety timeout), then soft-nav.
+    void (async () => {
+      try {
+        await Promise.race([
+          awaitCombinedPropsEarlyPayload(2500),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2600)),
+        ]);
+      } catch {
+        // Never trap on splash — proceed even if the warm fails.
+      }
+      try {
+        markBootPropsEnter(); // idempotent — same overlay, no rebuild
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            try {
+              router.replace(buildPropsHref());
+            } catch {
+              try {
+                window.location.assign(buildPropsHref());
+              } catch {
+                // ignore
+              }
+            }
+          });
+        });
+      } catch {
+        // Last resort if soft-nav fails — hard navigate off the splash.
+        try {
+          window.location.assign(buildPropsHref());
+        } catch {
+          // ignore
+        }
+      }
+    })();
   };
 
   const handleLogout = async () => {
@@ -581,6 +628,13 @@ export default function HomePage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
+
+  // Warm combined props as soon as the Christmas splash is up (overlaps auth).
+  useEffect(() => {
+    if (!bootReady || isRedirectingPro) {
+      kickCombinedPropsEarlyFetch();
+    }
+  }, [bootReady, isRedirectingPro]);
 
   // Close profile menu on click outside
   useEffect(() => {
@@ -751,10 +805,20 @@ export default function HomePage() {
     },
   ];
 
-  // Logged-in Pro: redirect to /props; show loading only once confirmed
   // Splash until auth finishes — then marketing, or redirect to props for Pro.
+  // Christmas UI lives on document.body so Pro soft-nav never remounts a second loader.
   if (!bootReady || isRedirectingPro) {
-    return <StatTrackrSplash />;
+    if (typeof window !== 'undefined') {
+      markBootPropsEnter();
+    }
+    return (
+      <div
+        className="min-h-screen bg-[#050d1a]"
+        role="status"
+        aria-live="polite"
+        aria-label="Loading StatTrackr"
+      />
+    );
   }
 
   const introScroll = !user && entryPhase === 'intro';
