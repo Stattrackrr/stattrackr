@@ -7,6 +7,7 @@ import { TrackedBetsProvider } from "@/contexts/TrackedBetsContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import NavigationLoader from "@/components/NavigationLoader";
 import SignedOutGate from "@/components/SignedOutGate";
+import { dismissBootSplashIfStranded } from "@/components/BootPropsHandoff";
 import '@/lib/disableConsoleInProduction';
 import { trackMetaEvent, trackMetaPageView } from '@/lib/metaPixel';
 import { joinSitePresence } from '@/lib/sitePresence';
@@ -60,6 +61,11 @@ export default function RootLayoutClient({ children }: { children: React.ReactNo
       return;
     }
     trackMetaPageView();
+  }, [pathname]);
+
+  // Never leave the Christmas body splash covering login / tools / etc.
+  useEffect(() => {
+    dismissBootSplashIfStranded(pathname);
   }, [pathname]);
 
   // Track successful Stripe return as a Purchase event.

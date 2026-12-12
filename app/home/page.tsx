@@ -417,11 +417,13 @@ export default function HomePage() {
     setBootReady(true);
   };
 
-  // One body-level Christmas cover for the entire /home boot — never remount a second splash.
+  // One body-level cover while booting / Pro-redirecting. Always tear it down once marketing is ready.
   useLayoutEffect(() => {
     if (!bootReady || isRedirectingPro) {
       markBootPropsEnter();
+      return;
     }
+    dismissBootSplashImmediate();
   }, [bootReady, isRedirectingPro]);
 
   useEffect(() => {
@@ -562,6 +564,7 @@ export default function HomePage() {
           }
           window.history.replaceState(null, "", window.location.pathname + window.location.search || "/home");
           if (type === "recovery") {
+            dismissBootSplashImmediate();
             router.replace("/auth/update-password");
             return;
           }
@@ -602,6 +605,7 @@ export default function HomePage() {
         setUser(null);
         setHasPremium(false);
         setIsRedirectingPro(false);
+        dismissBootSplashImmediate();
         bootReadyRef.current = true;
         setBootReady(true);
         return;
@@ -693,8 +697,8 @@ export default function HomePage() {
       }
       setHasPremium(false);
       if (redirectingRef.current) return;
-      bootReadyRef.current = true;
-      setBootReady(true);
+      // Free / non-Pro after login — must dismiss body splash (setBootReady alone left it stuck).
+      finishBootToMarketing();
     } catch (error) {
       console.error('Error checking subscription:', error);
       if (checkId === authCheckIdRef.current) {
@@ -746,7 +750,10 @@ export default function HomePage() {
     setBootReady(false);
     try {
       const redirected = await redirectForEntryIntent(accessToken);
-      if (redirected) return true;
+      if (redirected) {
+        dismissBootSplashImmediate();
+        return true;
+      }
     } catch (error: any) {
       console.error('Entry checkout error:', error);
       alert(error?.message || 'Failed to start checkout. Please try again.');

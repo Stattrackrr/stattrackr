@@ -15,6 +15,9 @@ let hardStopTimer: ReturnType<typeof setTimeout> | null = null;
 let finishTimer: ReturnType<typeof setTimeout> | null = null;
 let progressValue = 0;
 let progressTimer: ReturnType<typeof setTimeout> | null = null;
+/** Never cleared by React unmount — last-resort so the body splash can never stick forever. */
+let absoluteKillTimer: ReturnType<typeof setTimeout> | null = null;
+const ABSOLUTE_KILL_MS = 8000;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
@@ -171,11 +174,32 @@ function removeBodyOverlay(): void {
   if (el?.parentNode) el.parentNode.removeChild(el);
 }
 
+function clearAbsoluteKill(): void {
+  if (absoluteKillTimer) {
+    clearTimeout(absoluteKillTimer);
+    absoluteKillTimer = null;
+  }
+}
+
+function armAbsoluteKill(): void {
+  clearAbsoluteKill();
+  absoluteKillTimer = setTimeout(() => {
+    absoluteKillTimer = null;
+    // Force-clear even mid-dissolve — infinite cover is worse than an abrupt cut.
+    if (typeof document !== "undefined" && document.getElementById(OVERLAY_ID)) {
+      finished = false;
+      enterStarted = false;
+      dismissBootSplashImmediate();
+    }
+  }, ABSOLUTE_KILL_MS);
+}
+
 function finishBootHandoff(): void {
   if (finished) return;
   finished = true;
   enterStarted = false;
   stopBootProgressTicker();
+  clearAbsoluteKill();
   if (hardStopTimer) {
     clearTimeout(hardStopTimer);
     hardStopTimer = null;
@@ -241,6 +265,7 @@ export function ensureBodySplashOverlay(): HTMLElement {
   // Force style/layout so the cover is on-screen before soft-nav paints the navy shell.
   void el.offsetHeight;
   startBootProgressTicker();
+  armAbsoluteKill();
   return el;
 }
 
@@ -265,6 +290,7 @@ export function markBootPropsEnter(): void {
   }
   if (prefersReducedMotion()) return;
   ensureBodySplashOverlay();
+  armAbsoluteKill();
 }
 
 /** Drop the body splash immediately (marketing / non-Pro boot) — no dissolve. */
@@ -274,6 +300,7 @@ export function dismissBootSplashImmediate(): void {
   enterStarted = false;
   bootEnterArmed = false;
   stopBootProgressTicker();
+  clearAbsoluteKill();
   progressValue = 0;
   if (hardStopTimer) {
     clearTimeout(hardStopTimer);
@@ -285,6 +312,19 @@ export function dismissBootSplashImmediate(): void {
   }
   clearBootEnterFlags();
   removeBodyOverlay();
+}
+
+/**
+ * Route-level safety: drop a stuck body splash when leaving the boot/props handoff path.
+ * Safe to call on every navigation.
+ */
+export function dismissBootSplashIfStranded(pathname: string | null | undefined): void {
+  if (typeof window === "undefined") return;
+  if (!document.getElementById(OVERLAY_ID)) return;
+  const path = pathname || "";
+  // /home and /props own the intentional cover; everywhere else must never keep it.
+  if (path === "/home" || path === "/props" || path.startsWith("/props/")) return;
+  dismissBootSplashImmediate();
 }
 
 /** Call from /props once the All board can paint (no skeleton). */
@@ -328,24 +368,16 @@ export function BootPropsHandoff() {
       scheduleBootHandoffEnter();
     }
 
+    // Dissolve soon even if paint-ready never signals (e.g. empty board / auth race).
+    // Do not clear this on React unmount — that previously cancelled the only escape hatch.
     if (hardStopTimer) clearTimeout(hardStopTimer);
     hardStopTimer = setTimeout(() => startBootHandoffEnter(), 4500);
+    armAbsoluteKill();
 
     return () => {
       window.removeEventListener(BOOT_PROPS_READY_EVENT, onReady);
       listeningRef.current = false;
-      // Do NOT remove the body overlay on React unmount — it bridges soft-nav.
-      if (hardStopTimer) {
-        clearTimeout(hardStopTimer);
-        hardStopTimer = null;
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      // Safety: if user navigates away mid-boot, don't leave a stuck overlay forever.
-      // Only clear if enter already finished or never armed after a long gap — handled by finish.
+      // Keep hardStop + absoluteKill armed across soft-nav remounts.
     };
   }, []);
 
