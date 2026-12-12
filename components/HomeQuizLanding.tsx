@@ -870,16 +870,10 @@ export default function HomeQuizLanding({
         </header>
         </div>
         <section className="relative grid min-h-[calc(100dvh-6.25rem)] bg-[#050d1a] lg:grid-cols-2">
-          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -left-32 -top-40 h-[40rem] w-[40rem] rounded-full bg-purple-600/20 blur-3xl" />
-            <div className="absolute -right-40 top-0 h-[28rem] w-[28rem] rounded-full bg-blue-600/10 blur-3xl" />
-          </div>
           <div className="relative order-2 flex flex-col justify-center px-6 py-12 sm:px-14 lg:order-1 lg:px-16 xl:px-24">
-            <h1 className="max-w-md text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
+            <h1 className="max-w-md text-4xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl">
               Australia&apos;s most advanced
-              <span className="block bg-gradient-to-r from-purple-400 via-blue-400 to-purple-600 bg-clip-text text-transparent">
-                sports research.
-              </span>
+              <span className="block">sports research.</span>
             </h1>
             <p className="mt-4 max-w-md text-lg text-gray-300">
               Every stat you need, all in one spot.
@@ -890,7 +884,7 @@ export default function HomeQuizLanding({
                 setPhase('survey');
                 saveProgressRef.current('started', answersRef.current, false, null);
               }}
-              className="mt-8 h-12 w-full max-w-sm rounded-full bg-purple-600 text-base font-medium text-white shadow-[0_10px_30px_-12px_rgba(147,51,234,0.9)] transition-colors hover:bg-purple-700"
+              className="mt-8 h-12 w-full max-w-sm rounded-full bg-purple-600 text-base font-medium text-white transition-colors hover:bg-purple-700"
             >
               Continue
             </button>
