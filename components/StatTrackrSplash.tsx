@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { StatTrackrLogo } from "@/components/StatTrackrLogo";
 
 /**
@@ -53,6 +54,42 @@ export function StatTrackrSplash({
 }: {
   className?: string;
 } = {}) {
+  const [progress, setProgress] = useState(3);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setProgress(90);
+      return;
+    }
+    let value = 6;
+    const startedAt = Date.now();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const tick = () => {
+      const elapsed = Date.now() - startedAt;
+      let target: number;
+      if (elapsed < 900) {
+        const t = elapsed / 900;
+        target = 6 + 64 * (1 - Math.pow(1 - t, 2.2));
+      } else if (elapsed < 2200) {
+        const t = (elapsed - 900) / 1300;
+        target = 70 + 20 * (1 - Math.pow(1 - t, 1.6));
+      } else {
+        const t = Math.min(1, (elapsed - 2200) / 2500);
+        target = 90 + 4 * t;
+      }
+      value = Math.max(value, Math.min(94, target));
+      setProgress(value);
+      if (value < 93.8) timer = setTimeout(tick, 40);
+    };
+    timer = setTimeout(tick, 30);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  const pct = Math.round(progress);
+
   return (
     <div
       className={`relative min-h-screen overflow-hidden bg-[#050d1a] flex items-center justify-center ${className}`}
@@ -96,11 +133,18 @@ export function StatTrackrSplash({
           StatTrackr
         </span>
 
-        {/* Subtle progress dots */}
-        <div className="relative mt-1 flex items-center gap-1.5" aria-hidden>
-          <span className="st-splash-dot" />
-          <span className="st-splash-dot st-splash-dot-delay-1" />
-          <span className="st-splash-dot st-splash-dot-delay-2" />
+        <div
+          className="st-boot-handoff__progress"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+          aria-label="Loading"
+        >
+          <div className="st-boot-handoff__progress-track">
+            <div className="st-boot-handoff__progress-fill" style={{ width: `${progress}%` }} />
+          </div>
+          <span className="st-boot-handoff__progress-label">{pct}%</span>
         </div>
       </div>
     </div>

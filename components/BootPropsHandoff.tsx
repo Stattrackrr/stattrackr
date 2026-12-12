@@ -13,6 +13,8 @@ let enterStarted = false;
 let finished = false;
 let hardStopTimer: ReturnType<typeof setTimeout> | null = null;
 let finishTimer: ReturnType<typeof setTimeout> | null = null;
+let progressValue = 0;
+let progressTimer: ReturnType<typeof setTimeout> | null = null;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
@@ -91,12 +93,76 @@ function buildOverlayHtml(): string {
     <img src="/images/stattrackr-logo-512.webp" alt="" width="80" height="80" />
   </div>
   <span class="st-boot-handoff__title">StatTrackr</span>
-  <div class="st-boot-handoff__dots" aria-hidden="true">
-    <span class="st-splash-dot"></span>
-    <span class="st-splash-dot st-splash-dot-delay-1"></span>
-    <span class="st-splash-dot st-splash-dot-delay-2"></span>
+  <div class="st-boot-handoff__progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading">
+    <div class="st-boot-handoff__progress-track">
+      <div id="st-boot-progress-fill" class="st-boot-handoff__progress-fill" style="width:0%"></div>
+    </div>
+    <span id="st-boot-progress-label" class="st-boot-handoff__progress-label">0%</span>
   </div>
 </div>`;
+}
+
+function setBootProgressUI(pct: number): void {
+  if (typeof document === "undefined") return;
+  const clamped = Math.max(0, Math.min(100, pct));
+  const fill = document.getElementById("st-boot-progress-fill");
+  const label = document.getElementById("st-boot-progress-label");
+  const bar = document.querySelector(".st-boot-handoff__progress");
+  if (fill) fill.style.width = `${clamped}%`;
+  if (label) label.textContent = `${Math.round(clamped)}%`;
+  if (bar) bar.setAttribute("aria-valuenow", String(Math.round(clamped)));
+}
+
+function stopBootProgressTicker(): void {
+  if (progressTimer) {
+    clearTimeout(progressTimer);
+    progressTimer = null;
+  }
+}
+
+/** Pace toward ~94% while waiting; hits 100 only when the board is ready. */
+function startBootProgressTicker(): void {
+  stopBootProgressTicker();
+  if (prefersReducedMotion()) {
+    progressValue = 90;
+    setBootProgressUI(progressValue);
+    return;
+  }
+  // Fresh overlay always restarts from a low value so the bar feels responsive.
+  progressValue = 6;
+  setBootProgressUI(progressValue);
+  const startedAt = Date.now();
+
+  const tick = () => {
+    if (finished || enterStarted) return;
+    const elapsed = Date.now() - startedAt;
+    // Time-based ease: ~0→70% in 0.9s, ~70→90% by ~2s, soft ceiling at 94%.
+    // Avoids the old asymptotic crawl that looked stuck near 50%.
+    let target: number;
+    if (elapsed < 900) {
+      const t = elapsed / 900;
+      target = 6 + 64 * (1 - Math.pow(1 - t, 2.2));
+    } else if (elapsed < 2200) {
+      const t = (elapsed - 900) / 1300;
+      target = 70 + 20 * (1 - Math.pow(1 - t, 1.6));
+    } else {
+      const t = Math.min(1, (elapsed - 2200) / 2500);
+      target = 90 + 4 * t;
+    }
+    // Catch up smoothly if a frame lagged; never go backwards.
+    progressValue = Math.max(progressValue, Math.min(94, target));
+    setBootProgressUI(progressValue);
+    if (progressValue < 93.8) {
+      progressTimer = setTimeout(tick, 40);
+    }
+  };
+  progressTimer = setTimeout(tick, 30);
+}
+
+function completeBootProgress(): void {
+  stopBootProgressTicker();
+  progressValue = 100;
+  setBootProgressUI(100);
 }
 
 function removeBodyOverlay(): void {
@@ -109,6 +175,7 @@ function finishBootHandoff(): void {
   if (finished) return;
   finished = true;
   enterStarted = false;
+  stopBootProgressTicker();
   if (hardStopTimer) {
     clearTimeout(hardStopTimer);
     hardStopTimer = null;
@@ -119,6 +186,7 @@ function finishBootHandoff(): void {
   }
   clearBootEnterFlags();
   removeBodyOverlay();
+  progressValue = 0;
 }
 
 function startBootHandoffEnter(): void {
@@ -132,6 +200,7 @@ function startBootHandoffEnter(): void {
 
   const el = document.getElementById(OVERLAY_ID) ?? ensureBodySplashOverlay();
   enterStarted = true;
+  completeBootProgress();
   el.classList.add("st-boot-handoff--enter");
 
   const onEnd = (event: AnimationEvent) => {
@@ -171,6 +240,7 @@ export function ensureBodySplashOverlay(): HTMLElement {
   document.body.appendChild(el);
   // Force style/layout so the cover is on-screen before soft-nav paints the navy shell.
   void el.offsetHeight;
+  startBootProgressTicker();
   return el;
 }
 
@@ -203,6 +273,8 @@ export function dismissBootSplashImmediate(): void {
   finished = true;
   enterStarted = false;
   bootEnterArmed = false;
+  stopBootProgressTicker();
+  progressValue = 0;
   if (hardStopTimer) {
     clearTimeout(hardStopTimer);
     hardStopTimer = null;

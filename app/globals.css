@@ -478,7 +478,7 @@ html.dark body {
 }
 
 .st-boot-handoff__title,
-.st-boot-handoff__dots {
+.st-boot-handoff__progress {
   position: relative;
   will-change: opacity;
 }
@@ -491,11 +491,37 @@ html.dark body {
   color: #fff;
 }
 
-.st-boot-handoff__dots {
-  margin-top: 0.25rem;
+.st-boot-handoff__progress {
+  margin-top: 0.35rem;
+  width: 8.25rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.4rem;
+}
+
+.st-boot-handoff__progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.12);
+  overflow: hidden;
+}
+
+.st-boot-handoff__progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(147 51 234), rgb(192 132 252));
+  transition: width 45ms linear;
+}
+
+.st-boot-handoff__progress-label {
+  font-size: 0.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: rgb(226 232 240 / 0.78);
 }
 
 .st-boot-handoff__logo {
@@ -577,7 +603,7 @@ html.dark body {
 }
 
 .st-boot-handoff--enter .st-boot-handoff__title,
-.st-boot-handoff--enter .st-boot-handoff__dots {
+.st-boot-handoff--enter .st-boot-handoff__progress {
   animation: stBootHandoffTitle 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -593,9 +619,13 @@ html[data-boot-handoff="1"] [data-board-shell] {
   .st-boot-handoff--enter .st-boot-handoff__glow,
   .st-boot-handoff--enter .st-boot-handoff__logo,
   .st-boot-handoff--enter .st-boot-handoff__title,
-  .st-boot-handoff--enter .st-boot-handoff__dots,
+  .st-boot-handoff--enter .st-boot-handoff__progress,
   html[data-boot-handoff="1"] [data-board-shell] {
     animation: none !important;
+  }
+
+  .st-boot-handoff__progress-fill {
+    transition: none !important;
   }
 
   .st-boot-handoff {
