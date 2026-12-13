@@ -22,7 +22,11 @@ import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCac
 import { soccerClubLeagueByKey, currentSoccerClubSeasonYear } from '@/lib/soccer/clubLeagues';
 import { normalizeSoccerOddsPlayerName } from '@/lib/soccer/oddsApiNet';
 import type { SoccerOddsNetGame } from '@/lib/soccer/oddsApiNet';
-import { isConfirmedStarter, resolveUpcomingXiForOddsGame } from '@/lib/soccer/upcomingLineups';
+import {
+  isConfirmedStarter,
+  resolveUpcomingXiForOddsGame,
+  type SoccerUpcomingXiCache,
+} from '@/lib/soccer/upcomingLineups';
 import { soccerTeamsMatch } from '@/lib/soccer/teamNameMatch';
 
 export const SOCCER_SHADOW_MODEL_WEIGHT = 0.55;
@@ -92,29 +96,68 @@ function marketAt(rows: LineRow[], line: number, kind: 'ou' | 'milestone', side:
   return { over: pOver * (1 - fitted.push), under: (1 - pOver) * (1 - fitted.push), push: fitted.push };
 }
 
-function matchRosterPlayer(
-  roster: Awaited<ReturnType<typeof readSoccerAfRoster>>,
-  playerName: string,
-  homeTeam: string,
-  awayTeam: string
-): { playerId: string; name: string; teamName: string } | null {
-  if (!roster?.players?.length) return null;
-  const want = normalizeSoccerOddsPlayerName(playerName);
-  const pool = roster.players.filter(
-    (p) => soccerTeamsMatch(p.teamName, homeTeam) || soccerTeamsMatch(p.teamName, awayTeam)
-  );
-  const exact = pool.find((p) => normalizeSoccerOddsPlayerName(p.name) === want);
-  if (exact) return { playerId: exact.playerId, name: exact.name, teamName: exact.teamName };
-  const wantLast = want.split(' ').filter(Boolean).pop() || '';
-  if (wantLast.length < 4) return null;
-  const lastHits = pool.filter((p) => {
-    const parts = normalizeSoccerOddsPlayerName(p.name).split(' ').filter(Boolean);
-    return parts[parts.length - 1] === wantLast;
-  });
-  if (lastHits.length === 1) {
-    const p = lastHits[0]!;
-    return { playerId: p.playerId, name: p.name, teamName: p.teamName };
+type MatchedPlayer = { playerId: string; name: string; teamName: string };
+
+function namesLooselyEqual(a: string, b: string): boolean {
+  const x = normalizeSoccerOddsPlayerName(a);
+  const y = normalizeSoccerOddsPlayerName(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const xp = x.split(' ').filter(Boolean);
+  const yp = y.split(' ').filter(Boolean);
+  const xl = xp[xp.length - 1] || '';
+  const yl = yp[yp.length - 1] || '';
+  // "Reinildo" ↔ "Reinildo Mandava"; "J Grealish" ↔ "Jack Grealish"
+  if (xp.length === 1 && yp.length >= 1 && (yp[0] === x || yl === x) && x.length >= 5) return true;
+  if (yp.length === 1 && xp.length >= 1 && (xp[0] === y || xl === y) && y.length >= 5) return true;
+  if (xl.length >= 4 && xl === yl) {
+    if (xp.length === 1 || yp.length === 1) return true;
+    const xi = xp[0]?.[0];
+    const yi = yp[0]?.[0];
+    if (xi && yi && xi === yi) return true;
   }
+  return false;
+}
+
+function pickUnique<T>(hits: T[]): T | null {
+  return hits.length === 1 ? hits[0]! : null;
+}
+
+/** Prefer confirmed XI ids (ignores stale roster club), then roster on fixture teams, then league-wide unique. */
+function matchOddsPlayer(opts: {
+  playerName: string;
+  homeTeam: string;
+  awayTeam: string;
+  roster: Awaited<ReturnType<typeof readSoccerAfRoster>>;
+  xi: SoccerUpcomingXiCache | null;
+}): MatchedPlayer | null {
+  const want = opts.playerName;
+  if (opts.xi?.confirmed) {
+    const starters = [
+      ...(opts.xi.home?.starters ?? []).map((p) => ({
+        ...p,
+        teamName: opts.xi!.home?.teamName || opts.homeTeam,
+      })),
+      ...(opts.xi.away?.starters ?? []).map((p) => ({
+        ...p,
+        teamName: opts.xi!.away?.teamName || opts.awayTeam,
+      })),
+    ];
+    const xiHits = starters.filter((p) => namesLooselyEqual(p.name, want));
+    const xiHit = pickUnique(xiHits);
+    if (xiHit) return { playerId: xiHit.playerId, name: xiHit.name, teamName: xiHit.teamName };
+  }
+
+  if (!opts.roster?.players?.length) return null;
+  const teamPool = opts.roster.players.filter(
+    (p) => soccerTeamsMatch(p.teamName, opts.homeTeam) || soccerTeamsMatch(p.teamName, opts.awayTeam)
+  );
+  const inTeam = pickUnique(teamPool.filter((p) => namesLooselyEqual(p.name, want)));
+  if (inTeam) return { playerId: inTeam.playerId, name: inTeam.name, teamName: inTeam.teamName };
+
+  // Stale club on roster (loan/transfer): unique league-wide name still OK.
+  const leagueHit = pickUnique(opts.roster.players.filter((p) => namesLooselyEqual(p.name, want)));
+  if (leagueHit) return { playerId: leagueHit.playerId, name: leagueHit.name, teamName: leagueHit.teamName };
   return null;
 }
 
@@ -217,7 +260,13 @@ export async function buildSoccerShotCandidates(opts: {
   const matchedStarterIds = new Set<string>();
 
   for (const playerName of names) {
-    const matched = matchRosterPlayer(roster, playerName, opts.game.homeTeam, opts.game.awayTeam);
+    const matched = matchOddsPlayer({
+      playerName,
+      homeTeam: opts.game.homeTeam,
+      awayTeam: opts.game.awayTeam,
+      roster,
+      xi,
+    });
     if (!matched) {
       out.unmatched += 1;
       if (out.unmatchedNames.length < 12) out.unmatchedNames.push(playerName);

@@ -298,8 +298,20 @@ export function resolveSoccerClubWarmLeagues(scope: string | null | undefined): 
   if (s === 'big5' || s === 'big-5') {
     return soccerProductDomestics().filter((l) => l.big5);
   }
+  if (s === 'batch1' || s === 'soccer-shadow-batch1') {
+    return ['epl', 'la-liga']
+      .map((k) => soccerClubLeagueByKey(k))
+      .filter((l): l is SoccerClubLeague => Boolean(l));
+  }
   if (s === 'cups' || s === 'cup') {
     return [];
+  }
+  if (s.includes(',')) {
+    const keys = s.split(',').map((k) => k.trim()).filter(Boolean);
+    const leagues = keys
+      .map((k) => soccerClubLeagueByKey(k))
+      .filter((l): l is SoccerClubLeague => Boolean(l));
+    if (leagues.length) return leagues;
   }
   const byKey = soccerClubLeagueByKey(s);
   if (byKey) return [byKey];
