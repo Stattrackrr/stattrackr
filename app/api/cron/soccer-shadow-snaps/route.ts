@@ -18,7 +18,7 @@ const MAX_NEAR_FORCE = 8;
 /**
  * Near-tip denser Batch-1 shot/SOT snapshots.
  * Forces a fresh oddsnet pull only for games tipping within 90m (capped), then appends
- * unchanged-price-deduped quotes. Baseline board stays on warm-soccer-oddsnet */20.
+ * unchanged-price-deduped quotes. Baseline board stays on warm-soccer-oddsnet (20m).
  */
 export async function GET(request: NextRequest) {
   const auth = authorizeCronRequest(request);
