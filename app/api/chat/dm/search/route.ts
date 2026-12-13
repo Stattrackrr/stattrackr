@@ -4,6 +4,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@supabase/supabase-js';
 import { isDataAdminEmail } from '@/lib/adminEmail';
+import {
+  isActivePaidMemberFromProfileRow,
+  type ProfileSubscriptionRow,
+} from '@/lib/profileSubscriptionGate';
 
 const MAX_RESULTS = 40;
 const ADMIN_EMAIL = 'admin@stattrackr.co';
@@ -28,21 +32,10 @@ async function getUser(request: NextRequest) {
   return user;
 }
 
-type ProfileRow = {
+type ProfileRow = ProfileSubscriptionRow & {
   id: string;
   email?: string | null;
-  username?: string | null;
-  full_name?: string | null;
-  avatar_url?: string | null;
-  subscription_status?: string | null;
-  subscription_tier?: string | null;
 };
-
-function isActiveOrPro(profile: ProfileRow): boolean {
-  const status = String(profile.subscription_status || '').toLowerCase();
-  const tier = String(profile.subscription_tier || '').toLowerCase();
-  return status === 'active' || status === 'trialing' || tier === 'pro';
-}
 
 function matchesQuery(profile: ProfileRow, q: string): boolean {
   if (!q) return true;
@@ -54,7 +47,7 @@ function matchesQuery(profile: ProfileRow, q: string): boolean {
 
 function mapProfile(profile: ProfileRow) {
   if (isDataAdminEmail(profile.email)) return null;
-  if (!isActiveOrPro(profile)) return null;
+  if (!isActivePaidMemberFromProfileRow(profile)) return null;
   const username = profile.username?.trim() || null;
   const fullName = profile.full_name?.trim() || null;
   const emailLocal = profile.email?.split('@')[0]?.trim() || null;
@@ -87,7 +80,8 @@ export async function GET(request: NextRequest) {
     const { data, error } = await service
       .from('profiles')
       .select('id, email, username, full_name, avatar_url, subscription_status, subscription_tier')
-      .or('subscription_status.in.(active,trialing),subscription_tier.eq.pro')
+      .in('subscription_status', ['active', 'trialing'])
+      .in('subscription_tier', ['pro', 'premium'])
       .neq('email', ADMIN_EMAIL)
       .order('created_at', { ascending: false })
       .limit(FETCH_LIMIT);

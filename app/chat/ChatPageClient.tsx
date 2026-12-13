@@ -323,6 +323,8 @@ export default function ChatPageClient() {
   const [dmActivityAt, setDmActivityAt] = useState<Record<string, number>>({});
   const [dmSearchQuery, setDmSearchQuery] = useState('');
   const [dmSearchError, setDmSearchError] = useState<string | null>(null);
+  const [dmDiscoverUsers, setDmDiscoverUsers] = useState<DmSearchUser[]>([]);
+  const [dmDiscoverLoading, setDmDiscoverLoading] = useState(false);
   const [openingDmUserId, setOpeningDmUserId] = useState<string | null>(null);
   /** Discord-style: show the DM pane immediately while the room is created. */
   const [pendingDmPeer, setPendingDmPeer] = useState<DmSearchUser | null>(null);
@@ -416,6 +418,64 @@ export default function ChatPageClient() {
         return left.name.localeCompare(right.name);
       });
   }, [dmActivityAt, dmRooms, dmSearchQuery]);
+
+  const existingDmPeerIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const room of dmRooms) {
+      const peerId = dmPeerUserIdFromRoom(room);
+      if (peerId) ids.add(peerId);
+    }
+    return ids;
+  }, [dmRooms]);
+
+  const dmMemberSuggestions = useMemo(
+    () => dmDiscoverUsers.filter((user) => !existingDmPeerIds.has(user.id)),
+    [dmDiscoverUsers, existingDmPeerIds]
+  );
+
+  useEffect(() => {
+    if (!viewer.isAdmin || chatSection !== 'messages') {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        setDmDiscoverLoading(true);
+        try {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          const headers: HeadersInit = {};
+          if (session?.access_token) {
+            headers.Authorization = `Bearer ${session.access_token}`;
+          }
+          const q = encodeURIComponent(dmSearchQuery.trim());
+          const res = await fetch(`/api/chat/dm/search?q=${q}`, { headers });
+          if (!res.ok) {
+            throw new Error(`dm-search ${res.status}`);
+          }
+          const json = (await res.json()) as { users?: DmSearchUser[] };
+          if (!cancelled) {
+            setDmDiscoverUsers(Array.isArray(json.users) ? json.users : []);
+          }
+        } catch {
+          if (!cancelled) {
+            setDmDiscoverUsers([]);
+          }
+        } finally {
+          if (!cancelled) {
+            setDmDiscoverLoading(false);
+          }
+        }
+      })();
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [viewer.isAdmin, chatSection, dmSearchQuery]);
 
   const dmPeerAvatarById = useMemo(() => {
     const map = new Map<string, string | null>();
@@ -2006,76 +2066,117 @@ export default function ChatPageClient() {
                             type="search"
                             value={dmSearchQuery}
                             onChange={(event) => setDmSearchQuery(event.target.value)}
-                            placeholder="Search"
-                            className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 dark:border-gray-600 dark:bg-[#111c2d] dark:text-white"
+                            placeholder="Search pro members"
+                            className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-8 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 dark:border-gray-600 dark:bg-[#111c2d] dark:text-white"
                           />
+                          {dmDiscoverLoading ? (
+                            <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-gray-400" />
+                          ) : null}
                         </div>
                       </div>
                       <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto px-2 py-2">
                         {dmSearchError ? (
                           <p className="px-2 py-2 text-xs text-red-600 dark:text-red-300">{dmSearchError}</p>
                         ) : null}
-                        {sortedDmRooms.length === 0 && !pendingDmPeer ? (
+                        {sortedDmRooms.length === 0 &&
+                        !pendingDmPeer &&
+                        dmMemberSuggestions.length === 0 &&
+                        !dmDiscoverLoading ? (
                           <p className="px-2 py-3 text-xs text-gray-500 dark:text-gray-400">
-                            {dmSearchQuery.trim() ? 'No conversations match that search.' : 'No conversations yet.'}
+                            {dmSearchQuery.trim()
+                              ? 'No pro members match that search.'
+                              : 'No conversations yet. Pro members you have not messaged appear below.'}
                           </p>
-                        ) : (
-                          <ul className="space-y-0.5">
-                            {pendingDmPeer ? (
-                              <li key={`pending-${pendingDmPeer.id}`}>
+                        ) : null}
+                        <ul className="space-y-0.5">
+                          {pendingDmPeer ? (
+                            <li key={`pending-${pendingDmPeer.id}`}>
+                              <button
+                                type="button"
+                                className="flex w-full items-center gap-2.5 rounded-lg bg-purple-600 px-2 py-2 text-left text-white"
+                              >
+                                <ChatAvatar
+                                  name={pendingDmPeer.displayName}
+                                  avatarUrl={pendingDmPeer.avatarUrl}
+                                />
+                                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                  {pendingDmPeer.displayName}
+                                </span>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin opacity-80" />
+                              </button>
+                            </li>
+                          ) : null}
+                          {sortedDmRooms.map((room) => {
+                            const peerId = dmPeerUserIdFromRoom(room);
+                            if (pendingDmPeer && peerId === pendingDmPeer.id) return null;
+                            const isSelected = room.id === activeThreadRoom?.id;
+                            const unreadCount = roomUnreadCounts[room.id] ?? 0;
+                            const unreadLabel = unreadCount > 9 ? '9+' : unreadCount.toString();
+                            const peerAvatar = peerId ? dmPeerAvatarById.get(peerId) ?? null : null;
+                            const peerName = chatRoomDisplayName(room, { viewerIsAdmin: true });
+                            return (
+                              <li key={room.id}>
                                 <button
                                   type="button"
-                                  className="flex w-full items-center gap-2.5 rounded-lg bg-purple-600 px-2 py-2 text-left text-white"
+                                  onClick={() => handleSelectRoom(room.id)}
+                                  className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors ${
+                                    isSelected
+                                      ? 'bg-purple-600 text-white'
+                                      : 'text-gray-700 hover:bg-white dark:text-gray-200 dark:hover:bg-white/5'
+                                  }`}
                                 >
-                                  <ChatAvatar
-                                    name={pendingDmPeer.displayName}
-                                    avatarUrl={pendingDmPeer.avatarUrl}
-                                  />
+                                  <ChatAvatar name={peerName} avatarUrl={peerAvatar} />
                                   <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                                    {pendingDmPeer.displayName}
+                                    {peerName}
                                   </span>
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin opacity-80" />
+                                  {unreadCount > 0 ? (
+                                    <span
+                                      className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none ${
+                                        isSelected ? 'bg-white text-purple-700' : 'bg-red-500 text-white'
+                                      }`}
+                                    >
+                                      {unreadLabel}
+                                    </span>
+                                  ) : null}
                                 </button>
                               </li>
-                            ) : null}
-                            {sortedDmRooms.map((room) => {
-                              const peerId = dmPeerUserIdFromRoom(room);
-                              if (pendingDmPeer && peerId === pendingDmPeer.id) return null;
-                              const isSelected = room.id === activeThreadRoom?.id;
-                              const unreadCount = roomUnreadCounts[room.id] ?? 0;
-                              const unreadLabel = unreadCount > 9 ? '9+' : unreadCount.toString();
-                              const peerAvatar = peerId ? dmPeerAvatarById.get(peerId) ?? null : null;
-                              const peerName = chatRoomDisplayName(room, { viewerIsAdmin: true });
-                              return (
-                                <li key={room.id}>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSelectRoom(room.id)}
-                                    className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors ${
-                                      isSelected
-                                        ? 'bg-purple-600 text-white'
-                                        : 'text-gray-700 hover:bg-white dark:text-gray-200 dark:hover:bg-white/5'
-                                    }`}
-                                  >
-                                    <ChatAvatar name={peerName} avatarUrl={peerAvatar} />
-                                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                                      {peerName}
-                                    </span>
-                                    {unreadCount > 0 ? (
-                                      <span
-                                        className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none ${
-                                          isSelected ? 'bg-white text-purple-700' : 'bg-red-500 text-white'
-                                        }`}
-                                      >
-                                        {unreadLabel}
+                            );
+                          })}
+                        </ul>
+                        {dmMemberSuggestions.length > 0 ? (
+                          <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+                            <p className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
+                              {dmSearchQuery.trim() ? 'Pro members' : 'New pro members'}
+                            </p>
+                            <ul className="space-y-0.5">
+                              {dmMemberSuggestions.map((user) => {
+                                const opening = openingDmUserId === user.id;
+                                return (
+                                  <li key={user.id}>
+                                    <button
+                                      type="button"
+                                      disabled={Boolean(openingDmUserId)}
+                                      onClick={() => void handleOpenDm(user.id, user)}
+                                      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-gray-700 transition-colors hover:bg-white disabled:opacity-60 dark:text-gray-200 dark:hover:bg-white/5"
+                                    >
+                                      <ChatAvatar name={user.displayName} avatarUrl={user.avatarUrl} />
+                                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                        {user.displayName}
                                       </span>
-                                    ) : null}
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
+                                      {opening ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-500" />
+                                      ) : (
+                                        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-purple-600 dark:text-purple-300">
+                                          Message
+                                        </span>
+                                      )}
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        ) : null}
                       </div>
                     </aside>
                   ) : null}
