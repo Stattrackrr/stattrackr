@@ -54,7 +54,7 @@ export const MULTIS_POSTED = false;
  * Sports whose game lines (head to head, spreads, totals) are still watched and graded but never
  * posted. NBL posted totals were all unders and went 2-3; NBA's ratings model loses to the market.
  */
-export const PROPS_ONLY_SPORTS: ReadonlySet<string> = new Set(['nbl', 'nba']);
+export const PROPS_ONLY_SPORTS: ReadonlySet<string> = new Set(['nbl', 'nba', 'soccer']);
 
 /**
  * The rule set each sport's watchlist rows and picks are made under. Bumped whenever the rules change;
@@ -80,6 +80,14 @@ export const AI_PUNTER_LABEL = 'Punter · retired';
 export const AI_CASH_TRACK = 'cash-v1';
 export const AI_CASH_POLICY = 'nba-cash-v1';
 export const AI_CASH_LABEL = 'Newer model';
+
+/**
+ * Admin-only soccer shots/SOT shadow (lib/aiPicks/soccer). No member alerts, public record,
+ * or learn loop. Batch 1 = EPL + La Liga until readiness gates pass.
+ */
+export const AI_SOCCER_SHADOW_TRACK = 'soccer-shadow-v1';
+export const AI_SOCCER_SHADOW_POLICY = 'soccer-shots-v1';
+export const AI_SOCCER_SHADOW_LABEL = 'Soccer shadow · shots';
 
 /** Watchlist key for a track's claim on a play, kept apart from the live row for the same play. */
 export function trackWatchKey(track: string, candidateKey: string): string {

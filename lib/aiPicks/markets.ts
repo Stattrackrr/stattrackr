@@ -35,6 +35,9 @@ export const TENNIS_MARKETS = [
   'win_a_set',
 ] as const;
 
+/** Soccer player props (shadow shots / SOT). event_key = odds-api.net event id. */
+export const SOCCER_PROP_MARKETS = ['total_shots', 'shots_on_target'] as const;
+
 /**
  * The tennis markets picks may be made on (owner decision): winner, game handicap, total games, games
  * won and win a set. Sets played and sets won stay above so older legs still grade.
@@ -45,6 +48,7 @@ export type NblPropMarket = (typeof NBL_PROP_MARKETS)[number];
 export type NblGameMarket = (typeof NBL_GAME_MARKETS)[number];
 export type TennisMarket = (typeof TENNIS_MARKETS)[number];
 export type NbaAchievementMarket = (typeof NBA_ACHIEVEMENT_MARKETS)[number];
+export type SoccerPropMarket = (typeof SOCCER_PROP_MARKETS)[number];
 
 export function isNblPropMarket(market: string): market is NblPropMarket {
   return (NBL_PROP_MARKETS as readonly string[]).includes(market);
@@ -54,9 +58,13 @@ export function isNbaAchievementMarket(market: string): market is NbaAchievement
   return (NBA_ACHIEVEMENT_MARKETS as readonly string[]).includes(market);
 }
 
+export function isSoccerPropMarket(market: string): market is SoccerPropMarket {
+  return (SOCCER_PROP_MARKETS as readonly string[]).includes(market);
+}
+
 /** Any market settled on one player's box score. */
 export function isPlayerPropMarket(market: string): boolean {
-  return isNblPropMarket(market) || isNbaAchievementMarket(market);
+  return isNblPropMarket(market) || isNbaAchievementMarket(market) || isSoccerPropMarket(market);
 }
 
 export function isNblGameMarket(market: string): market is NblGameMarket {

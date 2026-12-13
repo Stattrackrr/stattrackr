@@ -20,8 +20,13 @@ import {
   type LegQuoteInsert,
   type QuoteLogLeg,
 } from '@/lib/aiPicks/server';
+import { isSoccerPropMarket } from '@/lib/aiPicks/markets';
+import { oddsStringToDecimal } from '@/lib/currencyUtils';
 import { getNbaOddsCache } from '@/lib/nba/dash/odds';
 import { readNblPlayerPropSnapshotByKeyAsync } from '@/lib/nbl/playerPropSnapshots';
+import { normalizeSoccerOddsPlayerName } from '@/lib/soccer/oddsApiNet';
+import { readSoccerOddsNetBoard, readSoccerOddsNetGame } from '@/lib/soccer/oddsNetCache';
+import type { CandidateQuote } from '@/lib/aiPicks/candidates/types';
 
 const POST_5M_MS = 5 * 60 * 1000;
 const POST_5M_GRACE_MS = 25 * 60 * 1000;
@@ -38,9 +43,30 @@ export type QuoteLogSummary = {
   closesSaved: number;
   closesSkipped: number;
   missingMarked: number;
-  boardAsOf: { nba: string | null; nbl: string | null; tennis: string | null };
+  boardAsOf: { nba: string | null; nbl: string | null; tennis: string | null; soccer: string | null };
   errors: string[];
 };
+
+function soccerQuotesForLeg(
+  leg: QuoteLogLeg,
+  game: { playerProps: Record<string, Record<string, Record<string, Array<{ line: string; over: string; under: string; milestone?: boolean }>>>>; fetchedAt: string }
+): { quotes: CandidateQuote[]; line: number | null; oddsAt: string } | null {
+  if (!isSoccerPropMarket(leg.market) || !leg.player) return null;
+  const want = normalizeSoccerOddsPlayerName(leg.player);
+  const quotes: CandidateQuote[] = [];
+  for (const [book, players] of Object.entries(game.playerProps || {})) {
+    const name = Object.keys(players || {}).find((p) => normalizeSoccerOddsPlayerName(p) === want);
+    if (!name) continue;
+    for (const e of players![name]?.[leg.market] ?? []) {
+      const line = Number(e.line);
+      if (leg.line != null && line !== leg.line && !(e.milestone && Math.abs(line - 0.5 - (leg.line ?? 0)) < 1e-6)) continue;
+      const price = leg.side === 'under' ? oddsStringToDecimal(e.under) : oddsStringToDecimal(e.over);
+      if (price != null && price > 1) quotes.push({ book, price, milestone: Boolean(e.milestone) });
+    }
+  }
+  if (!quotes.length) return null;
+  return { quotes, line: leg.line, oddsAt: game.fetchedAt };
+}
 
 function bucketMinuteIso(oddsAtMs: number): string {
   const d = new Date(oddsAtMs);
@@ -67,12 +93,13 @@ function sameBookPrice(c: AiCandidate, bookmaker: string): number | null {
 
 function boardAsOfForSport(
   sport: string,
-  boards: { nba: string | null; nbl: string | null; tennis: string | null },
+  boards: { nba: string | null; nbl: string | null; tennis: string | null; soccer: string | null },
   cronIso: string
 ): string {
   if (sport === 'nba') return boards.nba ?? cronIso;
   if (sport === 'nbl') return boards.nbl ?? cronIso;
   if (sport === 'tennis') return boards.tennis ?? cronIso;
+  if (sport === 'soccer') return boards.soccer ?? cronIso;
   return cronIso;
 }
 
@@ -126,7 +153,7 @@ export async function runQuoteLog(opts: { nowMs?: number } = {}): Promise<QuoteL
     closesSaved: 0,
     closesSkipped: 0,
     missingMarked: 0,
-    boardAsOf: { nba: null, nbl: null, tennis: null },
+    boardAsOf: { nba: null, nbl: null, tennis: null, soccer: null },
     errors: [],
   };
 
@@ -141,11 +168,14 @@ export async function runQuoteLog(opts: { nowMs?: number } = {}): Promise<QuoteL
   const scan = await scanAiCandidates({ nowMs, horizonMs: horizonMs + POST_TIP_KEEP_MS });
   if (scan.errors.length) summary.errors.push(...scan.errors.map((e) => `scan ${e}`));
 
+  const soccerBoard = legs.some((l) => l.sport === 'soccer') ? await readSoccerOddsNetBoard().catch(() => null) : null;
+
   // Prefer AU book fetch time for NBA (what we post); fall back to board lastUpdated.
   summary.boardAsOf = {
     nba: scan.nba?.auPricesAt ?? scan.nba?.boardUpdatedAt ?? null,
     nbl: scan.nbl?.boardUpdatedAt ?? null,
     tennis: scan.tennis?.boardUpdatedAt ?? null,
+    soccer: soccerBoard?.fetchedAt ?? null,
   };
 
   const byKey = new Map(scan.candidates.map((c) => [c.key, c]));
@@ -162,10 +192,49 @@ export async function runQuoteLog(opts: { nowMs?: number } = {}): Promise<QuoteL
   for (const leg of legs) {
     try {
       const key = legCandidateKey(leg);
-      const candidate = byKey.get(key);
+      let candidate = byKey.get(key);
       const startMs = Date.parse(leg.startsAt);
       const postedMs = Date.parse(leg.postedAt);
-      const oddsAt = boardAsOfForSport(leg.sport, summary.boardAsOf, cronIso);
+      let oddsAt = boardAsOfForSport(leg.sport, summary.boardAsOf, cronIso);
+
+      // Soccer is not in the main AI scan — pull quotes from oddsnet board.
+      if (leg.sport === 'soccer' && !candidate) {
+        const game = (await readSoccerOddsNetGame(leg.eventKey).catch(() => null)) ?? soccerBoard?.games.find((g) => g.eventId === leg.eventKey) ?? null;
+        const built = game ? soccerQuotesForLeg(leg, game) : null;
+        if (built) {
+          oddsAt = built.oddsAt;
+          candidate = {
+            key,
+            sport: 'soccer',
+            eventKey: leg.eventKey,
+            eventLabel: leg.eventLabel,
+            startsAt: leg.startsAt,
+            market: leg.market,
+            marketKind: leg.marketKind,
+            player: leg.player,
+            playerId: leg.playerId,
+            team: leg.team,
+            side: leg.side,
+            line: built.line,
+            bestPrice: Math.max(...built.quotes.map((q) => q.price)),
+            bestBook: built.quotes[0]!.book,
+            quotes: built.quotes,
+            modelProb: null,
+            marketProb: null,
+            prob: 0,
+            pushProb: 0,
+            ev: 0,
+            projection: null,
+            support: [],
+            supportScore: null,
+            singleEligible: false,
+            multiEligible: false,
+            flags: [],
+            context: {},
+          };
+        }
+      }
+
       const oddsMs = Date.parse(oddsAt);
       const withinCloseWindow =
         Number.isFinite(startMs) && startMs - nowMs <= PRE_TIP_MS && nowMs - startMs <= POST_TIP_KEEP_MS;
@@ -213,6 +282,13 @@ export async function runQuoteLog(opts: { nowMs?: number } = {}): Promise<QuoteL
           if (snapClose?.price && Number.isFinite(asOfMs) && asOfMs < startMs && asOfMs > postedMs) {
             close = { price: snapClose.price, line: snapClose.line, source: 'same_book' };
             closeOddsAt = asOf!;
+          }
+        } else if (leg.sport === 'soccer' && candidate) {
+          const same = sameBookPrice(candidate, leg.bookmaker);
+          const asOfMs = Date.parse(oddsAt);
+          if (same != null && Number.isFinite(asOfMs) && asOfMs < startMs && asOfMs > postedMs) {
+            close = { price: same, line: leg.line, source: 'same_book' };
+            closeOddsAt = oddsAt;
           }
         }
       }

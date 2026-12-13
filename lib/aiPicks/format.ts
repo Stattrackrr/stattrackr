@@ -22,6 +22,8 @@ export const AI_MARKET_LABELS: Record<string, string> = {
   total_sets: 'total sets',
   player_sets: 'sets won',
   win_a_set: 'to win a set',
+  total_shots: 'shots',
+  shots_on_target: 'shots on target',
 };
 
 type LegLike = Pick<AiPickLeg, 'sport' | 'market' | 'marketKind' | 'player' | 'team' | 'side' | 'line'>;
