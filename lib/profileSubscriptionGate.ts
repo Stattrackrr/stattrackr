@@ -43,6 +43,15 @@ export function isProFromProfileRow(profile: ProfileSubscriptionRow | null): boo
   return Boolean(active && proTier);
 }
 
+/** Active Stripe subscribers with chat premium tiers (private admin DMs). */
+export function isActivePaidMemberFromProfileRow(profile: ProfileSubscriptionRow | null): boolean {
+  if (!profile) return false;
+  const active =
+    profile.subscription_status === 'active' || profile.subscription_status === 'trialing';
+  const tier = String(profile.subscription_tier || '').toLowerCase();
+  return active && (tier === 'pro' || tier === 'premium');
+}
+
 /** Fallback when `profiles` cannot be read (network / transient DB). Mirrors `lib/subscription.ts`. */
 export function isProFromUserMetadata(user: User): boolean {
   const metadata = user.user_metadata || {};
