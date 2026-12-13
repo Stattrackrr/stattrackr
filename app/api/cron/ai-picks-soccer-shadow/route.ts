@@ -16,11 +16,12 @@ export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const dryRun = sp.get('dryRun') === '1' || sp.get('dry') === '1';
 
+  // Batch 1 leagues only until a clean weekend (EPL + La Liga).
   const lineups = await warmSoccerUpcomingLineups({
-    scope: 'big5',
-    withinMs: 6 * 60 * 60 * 1000,
-    maxFixtures: 40,
-    maxRequests: 60,
+    scope: 'batch1',
+    withinMs: 8 * 60 * 60 * 1000,
+    maxFixtures: 30,
+    maxRequests: 50,
   }).catch((e: Error) => ({ ok: false, error: e.message }));
 
   const summary = await runSoccerShadowArm({ dryRun });

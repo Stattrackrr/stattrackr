@@ -39,7 +39,7 @@ export async function gradeSoccerLeg(leg: AiPickLeg, nowMs: number): Promise<Leg
   const logs = await readSoccerAfPlayerLogs(leg.playerId);
   if (!logs?.games?.length) return null;
 
-  // Prefer exact tip match (±3h), else same calendar day.
+  // Oddsnet event_key ≠ AF fixture id — match finished log by tip (±3h), else calendar day.
   const day = leg.startsAt.slice(0, 10);
   const game =
     logs.games.find((g) => Math.abs(g.kickoffUnix * 1000 - startMs) <= 3 * 60 * 60 * 1000) ||
