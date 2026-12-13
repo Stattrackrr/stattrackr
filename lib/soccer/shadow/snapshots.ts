@@ -32,6 +32,8 @@ export type SoccerShadowQuote = {
 export type SoccerShadowSnapSummary = {
   games: number;
   quotes: number;
+  /** Same book/side/line/price as the last stored row — not re-appended. */
+  skippedUnchanged: number;
   oneWay: number;
   twoWay: number;
   byLeague: Record<string, { games: number; quotes: number }>;
@@ -111,6 +113,7 @@ export async function appendSoccerShadowSnapshots(opts: {
   const summary: SoccerShadowSnapSummary = {
     games: 0,
     quotes: 0,
+    skippedUnchanged: 0,
     oneWay: 0,
     twoWay: 0,
     byLeague: {},
@@ -150,15 +153,14 @@ export async function appendSoccerShadowSnapshots(opts: {
       const prev = (await sharedCache.getJSON<SoccerShadowQuote[]>(key)) ?? [];
       let changed = false;
       for (const row of batch) {
-        const last = prev[prev.length - 1];
-        const same =
-          last &&
-          last.capturedAt === row.capturedAt &&
-          last.book === row.book &&
-          last.side === row.side &&
-          last.line === row.line &&
-          last.price === row.price;
-        if (same) continue;
+        // Dedup by quote identity, not fetch timestamp — unchanged prices must not re-append.
+        const lastSame = [...prev]
+          .reverse()
+          .find((q) => q.book === row.book && q.side === row.side && q.line === row.line);
+        if (lastSame && lastSame.price === row.price) {
+          summary.skippedUnchanged += 1;
+          continue;
+        }
         prev.push(row);
         changed = true;
         summary.quotes += 1;

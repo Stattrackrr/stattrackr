@@ -11,22 +11,33 @@ import {
   resetApiFootballRequestCount,
   type AfFixture,
 } from '@/lib/soccer/apiFootball';
-import { readSoccerAfFixtureLineups, writeSoccerAfFixtureLineups } from '@/lib/soccer/clubCache';
+import {
+  readSoccerAfFixtureLineups,
+  readSoccerAfNextGame,
+  readSoccerAfTeams,
+  writeSoccerAfFixtureLineups,
+} from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
   resolveSoccerClubWarmLeagues,
   type SoccerClubLeague,
 } from '@/lib/soccer/clubLeagues';
 import type { SoccerAfFixtureLineupsCache, SoccerAfTeamLineup } from '@/lib/soccer/clubTypes';
+import { normalizeSoccerOpponentKey, soccerTeamsMatch } from '@/lib/soccer/teamNameMatch';
 import sharedCache from '@/lib/sharedCache';
 
 const UPCOMING_PREFIX = 'soccer:af:v1:upcoming-xi';
 const UPCOMING_TTL = 6 * 60 * 60;
+const MATCH_INDEX_PREFIX = `${UPCOMING_PREFIX}:by-match`;
+const TIP_MATCH_SEC = 3 * 60 * 60;
 
 export type SoccerUpcomingXiCache = {
   fetchedAt: string;
+  /** First time AF returned a full starting XI (sticky once set). */
+  confirmedAt: string | null;
   fixtureId: number;
   leagueId: number;
+  leagueKey?: string;
   kickoffUnix: number;
   confirmed: boolean;
   home: SoccerAfTeamLineup | null;
@@ -37,6 +48,14 @@ export function soccerUpcomingXiKey(fixtureId: number): string {
   return `${UPCOMING_PREFIX}:${fixtureId}`;
 }
 
+function matchIndexKey(leagueKey: string, homeTeam: string, awayTeam: string, kickoffUnix: number): string {
+  const home = normalizeSoccerOpponentKey(homeTeam);
+  const away = normalizeSoccerOpponentKey(awayTeam);
+  // Bucket tip to the hour so oddsnet vs AF clock skew still hits.
+  const tipHour = Math.floor(kickoffUnix / 3600) * 3600;
+  return `${MATCH_INDEX_PREFIX}:${leagueKey}:${home}:${away}:${tipHour}`;
+}
+
 export async function readSoccerUpcomingXi(fixtureId: number): Promise<SoccerUpcomingXiCache | null> {
   const cached = await sharedCache.getJSON<SoccerUpcomingXiCache>(soccerUpcomingXiKey(fixtureId));
   return cached && cached.fixtureId ? cached : null;
@@ -44,6 +63,57 @@ export async function readSoccerUpcomingXi(fixtureId: number): Promise<SoccerUpc
 
 export async function writeSoccerUpcomingXi(payload: SoccerUpcomingXiCache): Promise<void> {
   await sharedCache.setJSON(soccerUpcomingXiKey(payload.fixtureId), payload, UPCOMING_TTL);
+  if (payload.leagueKey && payload.home?.teamName && payload.away?.teamName && payload.kickoffUnix) {
+    await sharedCache.setJSON(
+      matchIndexKey(payload.leagueKey, payload.home.teamName, payload.away.teamName, payload.kickoffUnix),
+      { fixtureId: payload.fixtureId, confirmed: payload.confirmed, confirmedAt: payload.confirmedAt },
+      UPCOMING_TTL
+    );
+  }
+}
+
+/**
+ * Map an oddsnet game → AF fixture id + upcoming XI.
+ * Odds event ids are not AF fixture ids — match on teams + tip time via next-game cache and warm index.
+ */
+export async function resolveUpcomingXiForOddsGame(opts: {
+  leagueKey: string;
+  leagueId: number;
+  homeTeam: string;
+  awayTeam: string;
+  tipMs: number;
+  season?: number;
+}): Promise<{ fixtureId: number; xi: SoccerUpcomingXiCache | null; via: string } | null> {
+  const tipSec = Math.floor((opts.tipMs || 0) / 1000);
+  if (!Number.isFinite(tipSec) || tipSec <= 0) return null;
+
+  const indexed = await sharedCache.getJSON<{ fixtureId: number }>(
+    matchIndexKey(opts.leagueKey, opts.homeTeam, opts.awayTeam, tipSec)
+  );
+  if (indexed?.fixtureId) {
+    const xi = await readSoccerUpcomingXi(indexed.fixtureId);
+    return { fixtureId: indexed.fixtureId, xi, via: 'match-index' };
+  }
+
+  const season = opts.season ?? currentSoccerClubSeasonYear();
+  const teams = await readSoccerAfTeams(opts.leagueId, season);
+  const home = teams?.teams?.find((t) => soccerTeamsMatch(t.name, opts.homeTeam));
+  const away = teams?.teams?.find((t) => soccerTeamsMatch(t.name, opts.awayTeam));
+  if (!home || !away) return null;
+
+  const nexts = await Promise.all([readSoccerAfNextGame(home.teamId), readSoccerAfNextGame(away.teamId)]);
+  for (const next of nexts) {
+    const f = next?.fixture;
+    if (!f) continue;
+    if (Math.abs(f.kickoffUnix - tipSec) > TIP_MATCH_SEC) continue;
+    const teamsOk =
+      (f.home.id === home.teamId && f.away.id === away.teamId) ||
+      (soccerTeamsMatch(f.home.name, opts.homeTeam) && soccerTeamsMatch(f.away.name, opts.awayTeam));
+    if (!teamsOk) continue;
+    const xi = await readSoccerUpcomingXi(f.fixtureId);
+    return { fixtureId: f.fixtureId, xi, via: 'next-game' };
+  }
+  return null;
 }
 
 function afPlayerPhotoUrl(playerId: number | string): string {
@@ -170,6 +240,12 @@ export async function warmSoccerUpcomingLineups(
         const prev = await readSoccerUpcomingXi(fixtureId);
         if (prev?.confirmed) {
           result.confirmed += 1;
+          // Refresh match index / TTL so oddsnet→AF resolve stays warm.
+          await writeSoccerUpcomingXi({
+            ...prev,
+            leagueKey: prev.leagueKey || league.key,
+            confirmedAt: prev.confirmedAt || prev.fetchedAt,
+          });
           continue;
         }
       }
@@ -181,10 +257,14 @@ export async function warmSoccerUpcomingLineups(
       const home = mapped.find((t) => t.teamId === homeId) ?? mapped[0] ?? null;
       const away = mapped.find((t) => t.teamId === awayId) ?? mapped[1] ?? null;
       const confirmed = lineupLooksConfirmed(home, away);
+      const prev = await readSoccerUpcomingXi(fixtureId);
+      const nowIso = new Date().toISOString();
       const payload: SoccerUpcomingXiCache = {
-        fetchedAt: new Date().toISOString(),
+        fetchedAt: nowIso,
+        confirmedAt: confirmed ? prev?.confirmedAt || nowIso : prev?.confirmedAt ?? null,
         fixtureId,
         leagueId: league.leagueId,
+        leagueKey: league.key,
         kickoffUnix: Number(fixture.fixture.timestamp) || 0,
         confirmed,
         home,

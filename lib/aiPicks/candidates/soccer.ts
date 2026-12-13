@@ -22,7 +22,7 @@ import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCac
 import { soccerClubLeagueByKey, currentSoccerClubSeasonYear } from '@/lib/soccer/clubLeagues';
 import { normalizeSoccerOddsPlayerName } from '@/lib/soccer/oddsApiNet';
 import type { SoccerOddsNetGame } from '@/lib/soccer/oddsApiNet';
-import { isConfirmedStarter, readSoccerUpcomingXi } from '@/lib/soccer/upcomingLineups';
+import { isConfirmedStarter, resolveUpcomingXiForOddsGame } from '@/lib/soccer/upcomingLineups';
 import { soccerTeamsMatch } from '@/lib/soccer/teamNameMatch';
 
 export const SOCCER_SHADOW_MODEL_WEIGHT = 0.55;
@@ -120,11 +120,23 @@ function matchRosterPlayer(
 
 export type SoccerCandidateBuild = {
   candidates: AiCandidate[];
+  oddsPlayers: number;
   unmatched: number;
+  unmatchedNames: string[];
   noLogs: number;
   noProj: number;
   preLineup: number;
   confirmed: number;
+  startersOnXi: number;
+  startersMatched: number;
+  startersUnmatched: string[];
+  priced: number;
+  passedEdge: number;
+  xiFixtureId: number | null;
+  xiVia: string | null;
+  xiConfirmed: boolean;
+  xiConfirmedAt: string | null;
+  minutesBeforeKo: number | null;
 };
 
 /**
@@ -140,22 +152,55 @@ export async function buildSoccerShotCandidates(opts: {
   const w = opts.modelWeight ?? SOCCER_SHADOW_MODEL_WEIGHT;
   const out: SoccerCandidateBuild = {
     candidates: [],
+    oddsPlayers: 0,
     unmatched: 0,
+    unmatchedNames: [],
     noLogs: 0,
     noProj: 0,
     preLineup: 0,
     confirmed: 0,
+    startersOnXi: 0,
+    startersMatched: 0,
+    startersUnmatched: [],
+    priced: 0,
+    passedEdge: 0,
+    xiFixtureId: null,
+    xiVia: null,
+    xiConfirmed: false,
+    xiConfirmedAt: null,
+    minutesBeforeKo: null,
   };
   const league = soccerClubLeagueByKey(opts.leagueKey);
   if (!league) return out;
   const season = currentSoccerClubSeasonYear();
   const roster = await readSoccerAfRoster(league.leagueId, season);
   const tipMs = opts.game.tipMs || Date.parse(opts.game.commenceTime);
-  // AF fixture id is not the oddsnet event id — XI keyed by AF id when we have next-game link.
-  // Shadow gate uses upcoming XI when fixture id was stored under a probe; otherwise pre-lineup.
-  let xiFixtureId: number | null = null;
-  const afId = Number(opts.game.eventId);
-  if (Number.isFinite(afId) && afId > 0 && String(afId) === opts.game.eventId) xiFixtureId = afId;
+
+  // Oddsnet event ids ≠ AF fixture ids — resolve via teams + tip (match index / next-game).
+  const resolved = await resolveUpcomingXiForOddsGame({
+    leagueKey: opts.leagueKey,
+    leagueId: league.leagueId,
+    homeTeam: opts.game.homeTeam,
+    awayTeam: opts.game.awayTeam,
+    tipMs,
+    season,
+  });
+  const xi = resolved?.xi ?? null;
+  out.xiFixtureId = resolved?.fixtureId ?? null;
+  out.xiVia = resolved?.via ?? null;
+  out.xiConfirmed = Boolean(xi?.confirmed);
+  out.xiConfirmedAt = xi?.confirmedAt ?? null;
+  if (xi?.confirmedAt && tipMs) {
+    out.minutesBeforeKo = Math.round((tipMs - Date.parse(xi.confirmedAt)) / 60_000);
+  }
+
+  const starterIds = new Set<string>();
+  if (xi?.confirmed) {
+    for (const p of [...(xi.home?.starters ?? []), ...(xi.away?.starters ?? [])]) {
+      starterIds.add(p.playerId);
+    }
+    out.startersOnXi = starterIds.size;
+  }
 
   // Only players with shot / SOT prices (not every prop name on the board).
   const playerNames = new Set<string>();
@@ -168,10 +213,14 @@ export async function buildSoccerShotCandidates(opts: {
   }
 
   const names = [...playerNames].slice(0, 40);
+  out.oddsPlayers = names.length;
+  const matchedStarterIds = new Set<string>();
+
   for (const playerName of names) {
     const matched = matchRosterPlayer(roster, playerName, opts.game.homeTeam, opts.game.awayTeam);
     if (!matched) {
       out.unmatched += 1;
+      if (out.unmatchedNames.length < 12) out.unmatchedNames.push(playerName);
       continue;
     }
     const logs = await readSoccerAfPlayerLogs(matched.playerId);
@@ -182,13 +231,13 @@ export async function buildSoccerShotCandidates(opts: {
     // Only games strictly before tip.
     const prior = logs.games.filter((g) => g.kickoffUnix * 1000 < tipMs - 60_000);
 
-    let confirmed = false;
-    if (xiFixtureId != null) {
-      const xi = await readSoccerUpcomingXi(xiFixtureId);
-      confirmed = isConfirmedStarter(xi, matched.playerId);
+    const confirmed = isConfirmedStarter(xi, matched.playerId);
+    if (confirmed) {
+      out.confirmed += 1;
+      matchedStarterIds.add(matched.playerId);
+    } else {
+      out.preLineup += 1;
     }
-    if (confirmed) out.confirmed += 1;
-    else out.preLineup += 1;
 
     for (const market of SOCCER_SHOT_MARKETS) {
       const rows = linesForPlayer(opts.game, playerName, market);
@@ -198,7 +247,6 @@ export async function buildSoccerShotCandidates(opts: {
         out.noProj += 1;
         continue;
       }
-      const model = soccerShotSideProbs(proj, rows[0]!.line);
 
       const selections = new Map<string, { line: number; kind: 'ou' | 'milestone'; side: 'over' | 'under'; quotes: CandidateQuote[] }>();
       for (const r of rows) {
@@ -219,17 +267,20 @@ export async function buildSoccerShotCandidates(opts: {
         if (!bet) continue;
         const marketProbs = marketAt(rows, sel.line, sel.kind, sel.side);
         if (!marketProbs) continue;
+        out.priced += 1;
         const modelAtLine = soccerShotSideProbs(proj, sel.line);
         const mixed = blend(modelAtLine, marketProbs, w);
         const win = sideWin(mixed, sel.side);
         const push = mixed.push;
         const ev = win * (bet.best.price - 1) - (1 - win - push);
+        if (ev >= SOCCER_SHADOW_MIN_EV) out.passedEdge += 1;
         const elig = eligibility(bet.best.price, sel.kind === 'milestone' ? 'milestone' : 'main', false, {
           maxPriceSingle: 4.5,
           maxPriceLeg: 4.5,
         });
         const flags = [...bet.flags];
-        if (!confirmed) flags.push('pre-lineup');
+        if (!out.xiFixtureId) flags.push('xi-unresolved');
+        else if (!confirmed) flags.push('pre-lineup');
         if (sel.kind === 'milestone' || !bookOvers(rows, sel.line).length) flags.push('one-way market');
         if (isSharpBook(bet.best.book)) flags.push('posted at sharp book');
 
@@ -271,6 +322,7 @@ export async function buildSoccerShotCandidates(opts: {
           context: {
             leagueKey: opts.leagueKey,
             leagueId: league.leagueId,
+            afFixtureId: out.xiFixtureId,
             confirmedStarter: confirmed,
             expectedMinutes: proj.expectedMinutes,
             per90: proj.per90,
@@ -280,10 +332,29 @@ export async function buildSoccerShotCandidates(opts: {
             modelMean: proj.mean,
             tipMs,
             nowMs,
+            xiConfirmedAt: out.xiConfirmedAt,
+            minutesBeforeKo: out.minutesBeforeKo,
           },
         };
         out.candidates.push(c);
       }
+    }
+  }
+
+  out.startersMatched = matchedStarterIds.size;
+  if (xi?.confirmed) {
+    for (const p of [...(xi.home?.starters ?? []), ...(xi.away?.starters ?? [])]) {
+      if (matchedStarterIds.has(p.playerId)) continue;
+      const want = normalizeSoccerOddsPlayerName(p.name);
+      const onBoard = names.some((n) => {
+        const a = normalizeSoccerOddsPlayerName(n);
+        if (a === want) return true;
+        const al = a.split(' ').pop() || '';
+        const bl = want.split(' ').pop() || '';
+        return al.length >= 4 && al === bl;
+      });
+      const reason = onBoard ? 'on board, AF id not confirmed-starter-matched' : 'no shots/SOT price';
+      if (out.startersUnmatched.length < 16) out.startersUnmatched.push(`${p.name} (${reason})`);
     }
   }
 
