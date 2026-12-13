@@ -25,6 +25,12 @@ export type AiPickLegRow = {
   result_note: string | null;
   closing_line: number | string | null;
   closing_price: number | string | null;
+  price_5m?: number | string | null;
+  price_5m_at?: string | null;
+  price_5m_book?: string | null;
+  closing_captured_at?: string | null;
+  closing_source?: string | null;
+  closing_missing_reason?: string | null;
   graded_at: string | null;
 };
 
@@ -96,6 +102,12 @@ export function aiPickLegFromRow(row: AiPickLegRow): AiPickLeg {
     resultNote: row.result_note,
     closingLine: num(row.closing_line),
     closingPrice: num(row.closing_price),
+    price5m: num(row.price_5m ?? null),
+    price5mAt: row.price_5m_at ?? null,
+    price5mBook: row.price_5m_book ?? null,
+    closingCapturedAt: row.closing_captured_at ?? null,
+    closingSource: row.closing_source ?? null,
+    closingMissingReason: row.closing_missing_reason ?? null,
     gradedAt: row.graded_at,
   };
 }

@@ -30,6 +30,13 @@ export type AiPickLeg = {
   resultNote: string | null;
   closingLine: number | null;
   closingPrice: number | null;
+  /** Same-book price ~5 minutes after post (null until logged). */
+  price5m?: number | null;
+  price5mAt?: string | null;
+  price5mBook?: string | null;
+  closingCapturedAt?: string | null;
+  closingSource?: string | null;
+  closingMissingReason?: string | null;
   gradedAt: string | null;
 };
 

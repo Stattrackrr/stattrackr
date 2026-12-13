@@ -9,7 +9,8 @@ import { scanAiCandidates, type CandidateScan } from '@/lib/aiPicks/candidates';
 import { fetchLiveNbaGames, keepNbaAfterLivePull, repriceNbaCandidate, type NbaLiveGame } from '@/lib/aiPicks/candidates/nbaLive';
 import { NBA_LIVE_INJURY_LEAD_MS } from '@/lib/aiPicks/candidates/nbaScan';
 import type { AiCandidate } from '@/lib/aiPicks/candidates/types';
-import { closingIndex, closingPrice } from '@/lib/aiPicks/closing';
+import { closingIndex, closingQuote } from '@/lib/aiPicks/closing';
+import { writeLegClosing } from '@/lib/aiPicks/quotes/closingWrite';
 import { reviewProposals, type ReviewResult } from '@/lib/aiPicks/decide/review';
 import {
   chooseMulti,
@@ -65,7 +66,6 @@ import {
   listWatchRows,
   readAiPicksSettings,
   releaseWatch,
-  saveLegClosing,
   saveLegStart,
   savePickFirstStart,
   setWatchStatus,
@@ -244,7 +244,11 @@ async function syncRescheduled(): Promise<NonNullable<AiPicksRunSummary['resched
 }
 
 /** Latest pre-start price for legs about to start; the last write before the start is the close. */
-async function captureClosing(candidates: AiCandidate[], nowMs: number): Promise<number> {
+async function captureClosing(
+  candidates: AiCandidate[],
+  nowMs: number,
+  boardAsOf: { nba: string | null; nbl: string | null; tennis: string | null }
+): Promise<number> {
   const legs = await listPendingLegsStartingBetween(
     new Date(nowMs - CLOSING_LATE_MS).toISOString(),
     new Date(nowMs + CLOSING_WINDOW_MS).toISOString()
@@ -253,10 +257,18 @@ async function captureClosing(candidates: AiCandidate[], nowMs: number): Promise
   const index = closingIndex(candidates, nowMs);
   let saved = 0;
   for (const leg of legs) {
-    const price = closingPrice(leg, index);
-    if (price == null) continue;
-    await saveLegClosing(leg.id, leg.line, price);
-    saved += 1;
+    const close = closingQuote(leg, index);
+    if (close == null) continue;
+    const oddsAt =
+      (leg.sport === 'nba' ? boardAsOf.nba : leg.sport === 'nbl' ? boardAsOf.nbl : boardAsOf.tennis) ??
+      new Date(nowMs).toISOString();
+    const result = await writeLegClosing(leg.id, {
+      line: close.line ?? leg.line,
+      price: close.price,
+      source: close.source,
+      oddsAt,
+    });
+    if (result === 'saved') saved += 1;
   }
   return saved;
 }
@@ -451,7 +463,11 @@ export async function runAiPicks(nowMs = Date.now(), fixedParams?: AiPicksParams
       summary.errors.push(`reschedule: ${(e as Error).message}`);
     }
     try {
-      summary.closingCaptured = await captureClosing(scan.candidates, nowMs);
+      summary.closingCaptured = await captureClosing(scan.candidates, nowMs, {
+        nba: scan.nba?.auPricesAt ?? scan.nba?.boardUpdatedAt ?? null,
+        nbl: scan.nbl?.boardUpdatedAt ?? null,
+        tennis: scan.tennis?.boardUpdatedAt ?? null,
+      });
     } catch (e) {
       summary.errors.push(`closing: ${(e as Error).message}`);
     }

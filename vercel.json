@@ -115,6 +115,10 @@
       "schedule": "5,20,35,50 * * * *"
     },
     {
+      "path": "/api/cron/ai-picks-quote-log",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/ai-picks-learn",
       "schedule": "30 16 * * *"
     },
@@ -245,6 +249,10 @@
     },
     "app/api/cron/ai-picks-run/route.ts": {
       "maxDuration": 300,
+      "regions": ["syd1"]
+    },
+    "app/api/cron/ai-picks-quote-log/route.ts": {
+      "maxDuration": 120,
       "regions": ["syd1"]
     },
     "app/api/cron/ai-picks-learn/route.ts": {

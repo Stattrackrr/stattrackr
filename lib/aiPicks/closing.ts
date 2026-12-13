@@ -35,19 +35,32 @@ export function priceBetweenLines(line: number, rungs: Rung[]): number | null {
   return fair > 0 && fair < 1 ? round(payout / fair, 3) : null;
 }
 
+export type ClosingSource = 'same_book' | 'best_fallback' | 'interpolated';
+
+export type ClosingQuote = { price: number; line: number | null; source: ClosingSource };
+
 /**
  * The leg's price in this scan: its book (else the best price) at its line, or, once books have
  * moved off the line, the price the lines either side imply for it.
  */
-export function closingPrice(leg: AiPickLeg, index: ClosingIndex): number | null {
+export function closingQuote(leg: AiPickLeg, index: ClosingIndex): ClosingQuote | null {
   const book = bookKey(leg.bookmaker);
-  const priceOf = (c: AiCandidate) => c.quotes.find((q) => bookKey(q.book) === book)?.price ?? c.bestPrice;
   const key = legCandidateKey(leg);
   const exact = index.byKey.get(key);
-  if (exact) return priceOf(exact);
+  if (exact) {
+    const same = exact.quotes.find((q) => bookKey(q.book) === book)?.price;
+    if (same != null && same > 1) return { price: same, line: exact.line ?? leg.line, source: 'same_book' };
+    if (exact.bestPrice > 1) return { price: exact.bestPrice, line: exact.line ?? leg.line, source: 'best_fallback' };
+  }
   if (leg.line == null) return null;
+  const priceOf = (c: AiCandidate) => c.quotes.find((q) => bookKey(q.book) === book)?.price ?? c.bestPrice;
   const rungs = (index.byLadder.get(ladderKey(key)) ?? [])
     .filter((c): c is AiCandidate & { line: number; marketProb: number } => c.line != null && c.marketProb != null)
     .map((c) => ({ line: c.line, fair: c.marketProb, price: priceOf(c) }));
-  return priceBetweenLines(leg.line, rungs);
+  const interpolated = priceBetweenLines(leg.line, rungs);
+  return interpolated == null ? null : { price: interpolated, line: leg.line, source: 'interpolated' };
+}
+
+export function closingPrice(leg: AiPickLeg, index: ClosingIndex): number | null {
+  return closingQuote(leg, index)?.price ?? null;
 }

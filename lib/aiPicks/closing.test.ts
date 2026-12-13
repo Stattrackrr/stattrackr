@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { candidateKey, legCandidateKey, type AiCandidate } from './candidates/types';
-import { closingIndex, closingPrice, priceBetweenLines } from './closing';
+import { closingIndex, closingPrice, closingQuote, priceBetweenLines } from './closing';
 import type { AiPickLeg } from './types';
 
 const NOW = Date.parse('2026-10-18T03:00:00Z');
@@ -77,7 +77,9 @@ test('a stored tennis total finds the key the scan gave it', () => {
 test('closing price: the leg book at its line, else the best price', () => {
   const index = closingIndex([total(22.5, [['Bet365', 1.95], ['Sportsbet', 1.83]], 0.5)], NOW);
   assert.equal(closingPrice(leg(), index), 1.83);
+  assert.equal(closingQuote(leg(), index)?.source, 'same_book');
   assert.equal(closingPrice(leg({ bookmaker: 'TAB' }), index), 1.95);
+  assert.equal(closingQuote(leg({ bookmaker: 'TAB' }), index)?.source, 'best_fallback');
 });
 
 test('closing price: a moved line is read from the lines either side', () => {
@@ -87,6 +89,7 @@ test('closing price: a moved line is read from the lines either side', () => {
   );
   // Fair 50% halfway between 45% and 55%, at their average payout of (2.1*0.45 + 1.7*0.55) / 2.
   assert.equal(closingPrice(leg(), index), 1.88);
+  assert.equal(closingQuote(leg(), index)?.source, 'interpolated');
   assert.equal(priceBetweenLines(22.5, [{ line: 23.5, fair: 0.55, price: 1.7 }]), null);
 });
 

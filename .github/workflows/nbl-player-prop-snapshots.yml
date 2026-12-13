@@ -5,8 +5,9 @@ name: NBL Player Prop Snapshots
 
 on:
   schedule:
-    # Every 2 hours — NBL props usually post 4–8h before tip.
-    - cron: '20 */2 * * *'
+    # Every 10 minutes so the last pre-tip snap lands inside the 20-minute strict close window
+    # (a :05/:35 cadence could leave the last price ~30m before tip).
+    - cron: '*/10 * * * *'
   workflow_dispatch:
   push:
     branches: [master]

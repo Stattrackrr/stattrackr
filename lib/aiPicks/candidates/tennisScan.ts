@@ -15,6 +15,8 @@ import { buildMatchPack } from '@/lib/tennisAi/pack';
 export type TennisScanResult = {
   candidates: AiCandidate[];
   matches: Array<{ eventLabel: string; startsAt: string; books: number; candidates: number; skipped?: string }>;
+  /** Latest odds snapshot fetch time across matches in this scan (book-side, not cron). */
+  boardUpdatedAt: string | null;
 };
 
 type Fixture = { next: TennisNextGame; homeId: string | null; awayId: string | null };
@@ -54,7 +56,7 @@ export async function scanTennisCandidates(opts: { nowMs?: number; horizonMs?: n
   const nowMs = opts.nowMs ?? Date.now();
   const horizonMs = opts.horizonMs ?? 24 * 60 * 60 * 1000;
   const params = opts.params ?? DEFAULT_AI_PICKS_PARAMS.tennis;
-  const result: TennisScanResult = { candidates: [], matches: [] };
+  const result: TennisScanResult = { candidates: [], matches: [], boardUpdatedAt: null };
 
   const { byPlayerId: byPlayer } = await readUpcomingTennisByPlayerCache();
   const fixtures = fixturesByMatch(byPlayer).filter((fx) => {
@@ -76,6 +78,9 @@ export async function scanTennisCandidates(opts: { nowMs?: number; horizonMs?: n
     if (!snap?.bookmakers?.length) {
       result.matches.push({ eventLabel: label, startsAt, books: 0, candidates: 0, skipped: 'No odds stored' });
       continue;
+    }
+    if (snap.fetchedAt && (!result.boardUpdatedAt || snap.fetchedAt > result.boardUpdatedAt)) {
+      result.boardUpdatedAt = snap.fetchedAt;
     }
     // Snapshot books are oriented to the snapshot's home name; align ids with it.
     const flipped = tennisNamesMatch(snap.homeName, fx.next.awayName) && !tennisNamesMatch(snap.homeName, fx.next.homeName);

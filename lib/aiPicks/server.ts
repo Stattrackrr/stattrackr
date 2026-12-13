@@ -65,8 +65,130 @@ export async function saveLegGrade(
   );
 }
 
-export async function saveLegClosing(legId: string, line: number | null, price: number | null): Promise<void> {
-  check(await db().from('ai_pick_legs').update({ closing_line: line, closing_price: price }).eq('id', legId), 'save closing');
+export type ClosingSaveOpts = {
+  source?: 'same_book' | 'best_fallback' | 'interpolated' | 'grade_backfill' | 'missing';
+  missingReason?: string | null;
+  capturedAt?: string;
+  clearMissing?: boolean;
+};
+
+export async function saveLegClosing(
+  legId: string,
+  line: number | null,
+  price: number | null,
+  opts: ClosingSaveOpts = {}
+): Promise<void> {
+  const patch: Record<string, unknown> = {
+    closing_line: line,
+    closing_price: price,
+  };
+  if (opts.source) patch.closing_source = opts.source;
+  if (opts.capturedAt) patch.closing_captured_at = opts.capturedAt;
+  if (opts.clearMissing) {
+    patch.closing_missing_reason = null;
+  } else if (opts.missingReason !== undefined) {
+    patch.closing_missing_reason = opts.missingReason;
+  }
+  check(await db().from('ai_pick_legs').update(patch).eq('id', legId), 'save closing');
+}
+
+export async function saveLegPrice5m(legId: string, price: number, book: string, atIso: string): Promise<void> {
+  check(
+    await db()
+      .from('ai_pick_legs')
+      .update({ price_5m: price, price_5m_book: book, price_5m_at: atIso })
+      .eq('id', legId)
+      .is('price_5m', null),
+    'save price_5m'
+  );
+}
+
+export async function markLegClosingMissing(legId: string, reason: string, atIso: string): Promise<void> {
+  check(
+    await db()
+      .from('ai_pick_legs')
+      .update({
+        closing_source: 'missing',
+        closing_missing_reason: reason,
+        closing_captured_at: atIso,
+      })
+      .eq('id', legId)
+      .is('closing_price', null),
+    'mark closing missing'
+  );
+}
+
+export type LegQuoteInsert = {
+  leg_id: string;
+  captured_at: string;
+  bucket_minute: string;
+  book: string;
+  line: number | null;
+  price: number;
+  side: string | null;
+  kind: 'scan' | 'post_5m' | 'pre_tip' | 'close';
+  is_sharp: boolean;
+  source: string;
+  meta?: Record<string, unknown>;
+};
+
+/**
+ * Append quotes. Identical book/kind/minute/price/line is ignored; a changed price or line
+ * in the same minute still inserts (constraint ai_pick_leg_quotes_dedupe_v2).
+ */
+export async function appendLegQuotes(rows: LegQuoteInsert[]): Promise<number> {
+  if (!rows.length) return 0;
+  const res = await db().from('ai_pick_leg_quotes').upsert(rows, {
+    onConflict: 'leg_id,book,kind,bucket_minute,price,line',
+    ignoreDuplicates: true,
+  });
+  if (res.error) throw new Error(`append quotes: ${res.error.message}`);
+  return rows.length;
+}
+
+export type QuoteLogLeg = AiPickLeg & {
+  postedAt: string;
+  price5m: number | null;
+  closingSource: string | null;
+  closingCapturedAt: string | null;
+};
+
+/**
+ * Pending legs on games that still need quote capture: not yet tipped, or tipped within the
+ * post-tip keep window so we can stamp a close / missing reason.
+ */
+export async function listPendingLegsForQuoteLog(nowMs: number, lookbackMs = 6 * 60 * 60 * 1000): Promise<QuoteLogLeg[]> {
+  const fromIso = new Date(nowMs - lookbackMs).toISOString();
+  const rows = check<
+    | Array<
+        AiPickLegRow & {
+          price_5m?: number | string | null;
+          closing_source?: string | null;
+          closing_captured_at?: string | null;
+          ai_picks?: { posted_at: string } | { posted_at: string }[] | null;
+        }
+      >
+    | null
+  >(
+    await db()
+      .from('ai_pick_legs')
+      .select('*, ai_picks!inner(posted_at)')
+      .eq('status', 'pending')
+      .gt('starts_at', fromIso)
+      .limit(500),
+    'quote-log legs'
+  );
+  return (rows ?? []).map((row) => {
+    const pick = Array.isArray(row.ai_picks) ? row.ai_picks[0] : row.ai_picks;
+    const mapped = aiPickLegFromRow(row);
+    return {
+      ...mapped,
+      postedAt: pick?.posted_at ?? new Date(nowMs).toISOString(),
+      price5m: row.price_5m == null ? null : Number(row.price_5m),
+      closingSource: row.closing_source ?? mapped.closingSource ?? null,
+      closingCapturedAt: row.closing_captured_at ?? mapped.closingCapturedAt ?? null,
+    };
+  });
 }
 
 /** A pending leg's match moved: its new start, and the pick's first start. */
@@ -401,7 +523,23 @@ export async function releaseWatch(key: string): Promise<void> {
   await db().from('ai_pick_watchlist').update({ status: 'watching', reason: null }).eq('candidate_key', key).eq('status', 'posted');
 }
 
-export type NewPickLeg = Omit<AiPickLegRow, 'id' | 'pick_id' | 'status' | 'result_value' | 'result_note' | 'closing_line' | 'closing_price' | 'graded_at'>;
+export type NewPickLeg = Omit<
+  AiPickLegRow,
+  | 'id'
+  | 'pick_id'
+  | 'status'
+  | 'result_value'
+  | 'result_note'
+  | 'closing_line'
+  | 'closing_price'
+  | 'price_5m'
+  | 'price_5m_at'
+  | 'price_5m_book'
+  | 'closing_captured_at'
+  | 'closing_source'
+  | 'closing_missing_reason'
+  | 'graded_at'
+>;
 export type NewPick = {
   kind: 'single' | 'multi';
   sport: string;
