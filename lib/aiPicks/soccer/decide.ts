@@ -35,8 +35,55 @@ export function soccerShadowEligible(c: AiCandidate): boolean {
   if (!c.singleEligible) return false;
   if (!c.context?.confirmedStarter) return false;
   if (c.ev < SOCCER_SHADOW_MIN_EV) return false;
-  if (c.flags.some((f) => /pre-lineup|Listed out|Fewer than/i.test(f))) return false;
+  if (c.flags.some((f) => /pre-lineup|Listed out|Fewer than|xi-unresolved/i.test(f))) return false;
   return true;
+}
+
+/** Counts for morning checks: starter → price → edge → price-cap → (match caps in choose). */
+export function soccerShadowFunnel(candidates: AiCandidate[]): {
+  total: number;
+  confirmedStarter: number;
+  priced: number;
+  passedEdge: number;
+  /** Confirmed starter + EV bar (may still fail max price). */
+  starterAndEdge: number;
+  /** Passes soccerShadowEligible (ready for per-match/player caps). */
+  readyForCaps: number;
+  rejectedMaxPrice: number;
+  preLineup: number;
+  xiUnresolved: number;
+} {
+  let confirmedStarter = 0;
+  let priced = 0;
+  let passedEdge = 0;
+  let starterAndEdge = 0;
+  let readyForCaps = 0;
+  let rejectedMaxPrice = 0;
+  let preLineup = 0;
+  let xiUnresolved = 0;
+  for (const c of candidates) {
+    if (c.bestPrice > 1) priced += 1;
+    if (c.ev >= SOCCER_SHADOW_MIN_EV) passedEdge += 1;
+    if (c.context?.confirmedStarter) confirmedStarter += 1;
+    if (c.flags.some((f) => /pre-lineup/i.test(f))) preLineup += 1;
+    if (c.flags.some((f) => /xi-unresolved/i.test(f))) xiUnresolved += 1;
+    if (c.context?.confirmedStarter && c.ev >= SOCCER_SHADOW_MIN_EV && c.bestPrice > 1) {
+      starterAndEdge += 1;
+      if (!c.singleEligible && c.bestPrice > 4.5) rejectedMaxPrice += 1;
+    }
+    if (soccerShadowEligible(c)) readyForCaps += 1;
+  }
+  return {
+    total: candidates.length,
+    confirmedStarter,
+    priced,
+    passedEdge,
+    starterAndEdge,
+    readyForCaps,
+    rejectedMaxPrice,
+    preLineup,
+    xiUnresolved,
+  };
 }
 
 /** Highest EV first; enforce caps. */

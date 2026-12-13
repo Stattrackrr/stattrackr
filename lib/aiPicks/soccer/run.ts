@@ -14,6 +14,7 @@ import {
 } from '@/lib/aiPicks/params';
 import {
   chooseSoccerShadow,
+  soccerShadowFunnel,
   soccerShadowPostedState,
   soccerShadowWriteUp,
 } from '@/lib/aiPicks/soccer/decide';
@@ -34,16 +35,46 @@ import { appendSoccerShadowSnapshots } from '@/lib/soccer/shadow/snapshots';
 
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
 
+export type SoccerShadowGameFunnel = {
+  eventId: string;
+  label: string;
+  tip: string;
+  oddsPlayers: number;
+  unmatched: number;
+  unmatchedNames: string[];
+  noLogs: number;
+  noProj: number;
+  confirmedPlayers: number;
+  preLineupPlayers: number;
+  priced: number;
+  passedEdge: number;
+  candidates: number;
+  xiFixtureId: number | null;
+  xiVia: string | null;
+  xiConfirmed: boolean;
+  xiConfirmedAt: string | null;
+  minutesBeforeKo: number | null;
+  startersOnXi: number;
+  startersMatched: number;
+  startersUnmatched: string[];
+};
+
 export type SoccerShadowRunSummary = {
   boardGames: number;
   leagueGames: number;
   candidates: number;
   eligible: number;
+  /** Funnel after starter+price+edge, before per-match/player caps. */
+  passedEdgeConfirmed: number;
+  cappedOut: number;
   posted: Array<{ id: string; title: string }>;
   skipped: string[];
   snapQuotes: number;
+  snapSkippedUnchanged?: number;
   errors: string[];
   leagues: string[];
+  games: SoccerShadowGameFunnel[];
+  funnel: ReturnType<typeof soccerShadowFunnel>;
 };
 
 function watchMeta(c: AiCandidate): TrackWatchMeta {
@@ -72,16 +103,21 @@ export async function runSoccerShadowArm(opts: {
     leagueGames: 0,
     candidates: 0,
     eligible: 0,
+    passedEdgeConfirmed: 0,
+    cappedOut: 0,
     posted: [],
     skipped: [],
     snapQuotes: 0,
     errors: [],
     leagues: [...leagues],
+    games: [],
+    funnel: soccerShadowFunnel([]),
   };
 
   try {
     const snap = await appendSoccerShadowSnapshots({ leagueKeys: [...leagues] });
     summary.snapQuotes = snap.quotes;
+    summary.snapSkippedUnchanged = snap.skippedUnchanged;
     if (snap.errors.length) summary.errors.push(...snap.errors.map((e) => `snap: ${e}`));
   } catch (e) {
     summary.errors.push(`snap: ${(e as Error).message}`);
@@ -105,17 +141,51 @@ export async function runSoccerShadowArm(opts: {
         nowMs,
       });
       all.push(...built.candidates);
-      if (built.preLineup) summary.skipped.push(`${game.eventId}: ${built.preLineup} pre-lineup`);
+      summary.games.push({
+        eventId: game.eventId,
+        label: `${game.awayTeam} @ ${game.homeTeam}`,
+        tip: game.commenceTime,
+        oddsPlayers: built.oddsPlayers,
+        unmatched: built.unmatched,
+        unmatchedNames: built.unmatchedNames,
+        noLogs: built.noLogs,
+        noProj: built.noProj,
+        confirmedPlayers: built.confirmed,
+        preLineupPlayers: built.preLineup,
+        priced: built.priced,
+        passedEdge: built.passedEdge,
+        candidates: built.candidates.length,
+        xiFixtureId: built.xiFixtureId,
+        xiVia: built.xiVia,
+        xiConfirmed: built.xiConfirmed,
+        xiConfirmedAt: built.xiConfirmedAt,
+        minutesBeforeKo: built.minutesBeforeKo,
+        startersOnXi: built.startersOnXi,
+        startersMatched: built.startersMatched,
+        startersUnmatched: built.startersUnmatched,
+      });
+      if (!built.xiFixtureId) {
+        summary.skipped.push(`${game.eventId}: xi-unresolved (${built.preLineup} players)`);
+      } else if (!built.xiConfirmed) {
+        summary.skipped.push(`${game.eventId}: pre-lineup af=${built.xiFixtureId} via=${built.xiVia}`);
+      } else {
+        summary.skipped.push(
+          `${game.eventId}: xi ok af=${built.xiFixtureId} starters ${built.startersMatched}/${built.startersOnXi} edgeCands=${built.candidates.filter((c) => c.singleEligible).length}`
+        );
+      }
     } catch (e) {
       summary.errors.push(`${game.eventId}: ${(e as Error).message}`);
     }
   }
   summary.candidates = all.length;
+  summary.funnel = soccerShadowFunnel(all);
+  summary.passedEdgeConfirmed = summary.funnel.readyForCaps;
 
   const recent = await listTrackPicksPostedSince(AI_SOCCER_SHADOW_TRACK, new Date(nowMs - RECENT_MS).toISOString(), 500);
   const state = soccerShadowPostedState(recent);
   const chosen = chooseSoccerShadow(all, state);
   summary.eligible = chosen.length;
+  summary.cappedOut = Math.max(0, summary.funnel.readyForCaps - chosen.length);
 
   if (opts.dryRun) {
     summary.skipped.push(`dryRun: would post ${chosen.length}`);
@@ -148,9 +218,14 @@ export async function runSoccerShadowArm(opts: {
             altBooks: alternateBooks([c.quotes], c.bestBook),
             legs: [{ quotes: c.quotes }],
             shadow: true,
+            plumbingOnly: true,
+            excludeFromPublicGate: true,
             leagueKey: c.context?.leagueKey,
+            afFixtureId: c.context?.afFixtureId,
             confirmedStarter: true,
             boardFetchedAt: c.context?.boardFetchedAt,
+            xiConfirmedAt: c.context?.xiConfirmedAt,
+            minutesBeforeKo: c.context?.minutesBeforeKo,
           },
         },
         [

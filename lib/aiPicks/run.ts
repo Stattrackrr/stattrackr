@@ -617,11 +617,25 @@ export async function runAiPicks(nowMs = Date.now(), fixedParams?: AiPicksParams
           leagueGames: 0,
           candidates: 0,
           eligible: 0,
+          passedEdgeConfirmed: 0,
+          cappedOut: 0,
           posted: [],
           skipped: [],
           snapQuotes: 0,
           errors: [(e as Error).message],
           leagues: [],
+          games: [],
+          funnel: {
+            total: 0,
+            confirmedStarter: 0,
+            priced: 0,
+            passedEdge: 0,
+            starterAndEdge: 0,
+            readyForCaps: 0,
+            rejectedMaxPrice: 0,
+            preLineup: 0,
+            xiUnresolved: 0,
+          },
         };
       }
       mark('soccerShadow');
