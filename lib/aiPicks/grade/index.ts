@@ -1,5 +1,6 @@
 import { nblClosingLine } from '@/lib/aiPicks/grade/closing';
 import { nbaClosingFromBoard } from '@/lib/aiPicks/grade/nbaClosing';
+import { gradeSoccerLeg } from '@/lib/aiPicks/grade/soccer';
 import { getNbaOddsCache } from '@/lib/nba/dash/odds';
 import { gradeNblLeg, NblResultsSource } from '@/lib/aiPicks/grade/nbl';
 import { gradeNbaLeg, NbaResultsSource } from '@/lib/aiPicks/grade/nba';
@@ -53,6 +54,7 @@ async function gradeLeg(
   if (leg.sport === 'nbl') return gradeNblLeg(leg, ctx.nbl, ctx.nowMs);
   if (leg.sport === 'nba') return gradeNbaLeg(leg, ctx.nba, ctx.nowMs);
   if (leg.sport === 'tennis') return gradeTennisLeg(leg, ctx.tennisLogs, ctx.nowMs, ctx.tennisUnplayed);
+  if (leg.sport === 'soccer') return gradeSoccerLeg(leg, ctx.nowMs);
   return null;
 }
 

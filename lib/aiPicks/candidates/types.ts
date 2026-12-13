@@ -10,7 +10,7 @@ export type SupportRecord = { label: string; hits: number; games: number };
 export type AiCandidate = {
   /** sport|event|market|player-or-team|side|line */
   key: string;
-  sport: 'nbl' | 'nba' | 'tennis';
+  sport: 'nbl' | 'nba' | 'tennis' | 'soccer';
   eventKey: string;
   eventLabel: string;
   startsAt: string;

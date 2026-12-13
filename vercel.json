@@ -119,6 +119,14 @@
       "schedule": "*/5 * * * *"
     },
     {
+      "path": "/api/cron/ai-picks-soccer-shadow",
+      "schedule": "8,23,38,53 * * * *"
+    },
+    {
+      "path": "/api/cron/soccer-shadow-snaps",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/ai-picks-learn",
       "schedule": "30 16 * * *"
     },
@@ -252,6 +260,14 @@
       "regions": ["syd1"]
     },
     "app/api/cron/ai-picks-quote-log/route.ts": {
+      "maxDuration": 120,
+      "regions": ["syd1"]
+    },
+    "app/api/cron/ai-picks-soccer-shadow/route.ts": {
+      "maxDuration": 180,
+      "regions": ["syd1"]
+    },
+    "app/api/cron/soccer-shadow-snaps/route.ts": {
       "maxDuration": 120,
       "regions": ["syd1"]
     },

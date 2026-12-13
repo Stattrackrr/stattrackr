@@ -37,6 +37,7 @@ import { loadActiveParams } from '@/lib/aiPicks/learn/state';
 import {
   AI_CASH_TRACK,
   AI_PUNTER_TRACK,
+  AI_SOCCER_SHADOW_TRACK,
   modelVersion,
   MULTIS_POSTED,
   policyVersion,
@@ -45,6 +46,7 @@ import {
   type AiPicksParams,
 } from '@/lib/aiPicks/params';
 import { runCashArm, type CashRunSummary } from '@/lib/aiPicks/cash/run';
+import { runSoccerShadowArm, type SoccerShadowRunSummary } from '@/lib/aiPicks/soccer/run';
 import { sizeUnits } from '@/lib/aiPicks/units';
 import { reschedules, type FixtureTimes } from '@/lib/aiPicks/reschedule';
 import { readNblPulseScoreBoardCache } from '@/lib/nbl/pulseScore';
@@ -117,6 +119,8 @@ export type AiPicksRunSummary = {
   review: { model: string | null; tokensIn: number; tokensOut: number; error: string | null } | null;
   /** Admin-only cash arm (market EV ≥ 3%, ≤2/game, slate-sized day); failures stay here, not in `errors`. */
   cash?: CashRunSummary;
+  /** Admin-only soccer shots/SOT shadow (Batch 1); never alerts members. */
+  soccerShadow?: SoccerShadowRunSummary;
   /** Seconds spent in each step, to spot a slow source. */
   timings?: Record<string, number>;
   /** New-pick web push sent after posting. */
@@ -489,7 +493,10 @@ export async function runAiPicks(nowMs = Date.now(), fixedParams?: AiPicksParams
     const gone = (await listWatchingKeys()).filter((r) => !seen.has(r.candidate_key));
     const started = (r: { starts_at: string }) => Date.parse(r.starts_at) <= nowMs + MIN_LEAD_MS;
     const liveWatch = (key: string) =>
-      !key.startsWith('multi|') && !key.startsWith(`${AI_PUNTER_TRACK}|`) && !key.startsWith(`${AI_CASH_TRACK}|`);
+      !key.startsWith('multi|') &&
+      !key.startsWith(`${AI_PUNTER_TRACK}|`) &&
+      !key.startsWith(`${AI_CASH_TRACK}|`) &&
+      !key.startsWith(`${AI_SOCCER_SHADOW_TRACK}|`);
     await setWatchStatus(gone.filter(started).map((r) => r.candidate_key), 'expired', 'Started');
     await setWatchStatus(
       gone.filter((r) => !started(r) && liveWatch(r.candidate_key)).map((r) => r.candidate_key),
@@ -598,6 +605,26 @@ export async function runAiPicks(nowMs = Date.now(), fixedParams?: AiPicksParams
         };
       }
       mark('cash');
+    }
+
+    // Admin-only soccer shadow (shots/SOT). No member push; quote-log covers closes.
+    if (!settings.paused && Date.now() - startedAt <= REVIEW_CUTOFF_MS) {
+      try {
+        summary.soccerShadow = await runSoccerShadowArm({ nowMs });
+      } catch (e) {
+        summary.soccerShadow = {
+          boardGames: 0,
+          leagueGames: 0,
+          candidates: 0,
+          eligible: 0,
+          posted: [],
+          skipped: [],
+          snapQuotes: 0,
+          errors: [(e as Error).message],
+          leagues: [],
+        };
+      }
+      mark('soccerShadow');
     }
   } catch (e) {
     summary.errors.push((e as Error).message);
