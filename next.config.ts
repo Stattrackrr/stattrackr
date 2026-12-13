@@ -420,6 +420,8 @@ const nextConfig: NextConfig = {
     ...routeTrace(AFL_PROPS_ROUTES, AFL_PROPS_CWD_TRACE),
     '/api/cron/ai-picks-run': [...AI_PICKS_RUN_TRACE],
     '/api/cron/ai-picks-run/route': [...AI_PICKS_RUN_TRACE],
+    '/api/cron/ai-picks-quote-log': [...AI_PICKS_RUN_TRACE, ...AI_PICKS_GRADE_TRACE],
+    '/api/cron/ai-picks-quote-log/route': [...AI_PICKS_RUN_TRACE, ...AI_PICKS_GRADE_TRACE],
     '/api/cron/ai-picks-grade': [...AI_PICKS_GRADE_TRACE],
     '/api/cron/ai-picks-grade/route': [...AI_PICKS_GRADE_TRACE],
     '/api/afl/cron/league-player-stats': [
@@ -505,6 +507,8 @@ const nextConfig: NextConfig = {
     ...routeTrace(NBL_ANALYTICS_ROUTES, NBL_ANALYTICS_EXCLUDES),
     '/api/cron/ai-picks-run': [...AI_PICKS_RUN_EXCLUDES],
     '/api/cron/ai-picks-run/route': [...AI_PICKS_RUN_EXCLUDES],
+    '/api/cron/ai-picks-quote-log': [...AI_PICKS_RUN_EXCLUDES],
+    '/api/cron/ai-picks-quote-log/route': [...AI_PICKS_RUN_EXCLUDES],
     '/api/cron/ai-picks-grade': [...AI_PICKS_GRADE_EXCLUDES],
     '/api/cron/ai-picks-grade/route': [...AI_PICKS_GRADE_EXCLUDES],
     '/api/cron/ai-picks-learn': [...AI_PICKS_GRADE_EXCLUDES],

@@ -5,19 +5,20 @@ import { gradeNblLeg, NblResultsSource } from '@/lib/aiPicks/grade/nbl';
 import { gradeNbaLeg, NbaResultsSource } from '@/lib/aiPicks/grade/nba';
 import type { LegGrade } from '@/lib/aiPicks/grade/rules';
 import { gradeTennisLeg, loadTennisLogs, loadTennisLogsWithFreshResults } from '@/lib/aiPicks/grade/tennis';
+import { writeLegClosing } from '@/lib/aiPicks/quotes/closingWrite';
 import {
   finishRun,
   listLegsMissingClosing,
   listPendingLegsStartedBefore,
   listPendingPicks,
   listWatchRowsToGrade,
-  saveLegClosing,
   saveLegGrade,
   savePickSettlement,
   saveWatchGrade,
   startRun,
   type WatchRow,
 } from '@/lib/aiPicks/server';
+import { readNblPlayerPropSnapshotByKeyAsync } from '@/lib/nbl/playerPropSnapshots';
 import { settlePick } from '@/lib/aiPicks/settle';
 import { isNblGameMarket } from '@/lib/aiPicks/markets';
 import type { AiPickLeg } from '@/lib/aiPicks/types';
@@ -63,10 +64,16 @@ async function captureClosingLines(nowMs: number, summary: GradeRunSummary): Pro
   );
   for (const leg of legs) {
     try {
+      const snap = await readNblPlayerPropSnapshotByKeyAsync(leg.eventKey);
       const close = await nblClosingLine(leg);
-      if (!close) continue;
-      await saveLegClosing(leg.id, close.line, close.price);
-      summary.closingCaptured += 1;
+      if (!close?.price || !snap?.capturedAt) continue;
+      const result = await writeLegClosing(leg.id, {
+        line: close.line,
+        price: close.price,
+        source: 'grade_backfill',
+        oddsAt: snap.capturedAt,
+      });
+      if (result === 'saved') summary.closingCaptured += 1;
     } catch (e) {
       summary.errors.push(`closing ${leg.id}: ${(e as Error).message}`);
     }
@@ -82,13 +89,21 @@ async function captureClosingLines(nowMs: number, summary: GradeRunSummary): Pro
   if (!nbaLegs.length) return;
   const board = await getNbaOddsCache();
   const byId = new Map((board?.games ?? []).map((g) => [g.gameId, g]));
+  // Only the board's own fetch time counts — never grade cron wall-clock.
+  const boardAsOf = board?.oddsNetFetchedAt ?? board?.lastUpdated ?? null;
+  if (!boardAsOf) return;
   for (const leg of nbaLegs) {
     try {
       const game = byId.get(leg.eventKey);
       const close = game ? nbaClosingFromBoard(leg, game) : null;
       if (!close?.price) continue;
-      await saveLegClosing(leg.id, close.line, close.price);
-      summary.closingCaptured += 1;
+      const result = await writeLegClosing(leg.id, {
+        line: close.line,
+        price: close.price,
+        source: 'grade_backfill',
+        oddsAt: boardAsOf,
+      });
+      if (result === 'saved') summary.closingCaptured += 1;
     } catch (e) {
       summary.errors.push(`closing ${leg.id}: ${(e as Error).message}`);
     }
