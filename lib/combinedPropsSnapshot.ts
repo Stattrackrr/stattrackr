@@ -17,6 +17,8 @@ import { getTennisPlayerPropsList } from '@/lib/tennis/playerPropsList';
 import { getNblPlayerPropsList } from '@/lib/nbl/playerPropsList';
 import { getSoccerPlayerPropsList } from '@/lib/soccer/playerPropsList';
 import { attachTennisHeadshots } from '@/lib/tennis/headshots';
+import { finalizeTennisPropsForPaint } from '@/lib/tennis/finalizePropsForPaint';
+import { secondaryPropMergeKey } from '@/lib/props/secondaryPropMergeKey';
 import {
   COMBINED_PROPS_PAINT_SNAPSHOT_CACHE_KEY,
   COMBINED_PROPS_SNAPSHOT_CACHE_KEY,
@@ -194,7 +196,10 @@ function normalizeCombinedAflDfsRole(value: unknown): string | null {
   return raw || null;
 }
 
-function aggregateAflProps(listData: any): {
+function aggregateAflProps(
+  listData: any,
+  sportHint?: string | null
+): {
   games: CombinedAflGame[];
   props: CombinedPlayerProp[];
   ingestMessage: string | null;
@@ -250,7 +255,7 @@ function aggregateAflProps(listData: any): {
   }>();
 
   for (const row of rows) {
-    const key = `${row.playerName}|${row.gameId}|${row.statType}|${row.line}`;
+    const key = secondaryPropMergeKey(row, sportHint);
     const existing = keyToRow.get(key);
     const line: BookmakerLine = {
       bookmaker: row.bookmaker,
@@ -508,8 +513,9 @@ export async function buildCombinedPropsSnapshot(
   const aflPayload = await aflResponse.json().catch(() => null);
   const nbaProps = nbaList?.data ?? [];
 
-  const aflAggregated = aggregateAflProps(aflPayload);
-  const tennisAggregated = aggregateAflProps(tennisPayload);
+  const aflAggregated = aggregateAflProps(aflPayload, 'afl');
+  const tennisAggregated = aggregateAflProps(tennisPayload, 'tennis');
+  const tennisPropsFinal = finalizeTennisPropsForPaint(tennisAggregated.props);
   const now = Date.now();
   // Degrade gracefully: the combined slate is usable as long as at least one
   // sport responded. A sport that's out of season (e.g. NBA odds cache empty →
@@ -553,9 +559,9 @@ export async function buildCombinedPropsSnapshot(
       lastUpdated: tennisAggregated.lastUpdated,
       nextUpdate: tennisAggregated.nextUpdate,
       ingestMessage: tennisPayload?.ingestMessage ?? tennisAggregated.ingestMessage,
-      noTennisOdds: Boolean(tennisPayload?.noTennisOdds) && tennisAggregated.props.length === 0,
+      noTennisOdds: Boolean(tennisPayload?.noTennisOdds) && tennisPropsFinal.length === 0,
       games: tennisAggregated.games,
-      props: tennisAggregated.props,
+      props: tennisPropsFinal,
     },
     nbl: {
       ok: Boolean(nblPayload?.success),
@@ -606,8 +612,9 @@ export async function buildCombinedPropsSnapshot(
         .then(async (payload) => {
           if (!payload || payload.success === false) return;
           const latest = (await getCombinedPropsSnapshot()) || toStore;
-          const nextTennis = aggregateAflProps(payload);
-          if (!nextTennis.props.length) return;
+          const nextTennis = aggregateAflProps(payload, 'tennis');
+          const nextTennisProps = finalizeTennisPropsForPaint(nextTennis.props);
+          if (!nextTennisProps.length) return;
           const next: CombinedPropsSnapshot = {
             ...latest,
             tennis: {
@@ -616,9 +623,9 @@ export async function buildCombinedPropsSnapshot(
               lastUpdated: nextTennis.lastUpdated,
               nextUpdate: nextTennis.nextUpdate,
               ingestMessage: payload.ingestMessage ?? nextTennis.ingestMessage,
-              noTennisOdds: Boolean(payload.noTennisOdds) || nextTennis.props.length === 0,
+              noTennisOdds: Boolean(payload.noTennisOdds) || nextTennisProps.length === 0,
               games: nextTennis.games,
-              props: nextTennis.props,
+              props: nextTennisProps,
             },
           };
           if (!combinedTennisHasFormStats(next) && combinedTennisHasFormStats(latest)) return;

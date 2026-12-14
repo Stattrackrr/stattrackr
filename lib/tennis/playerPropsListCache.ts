@@ -2,12 +2,12 @@ import sharedCache from '@/lib/sharedCache';
 import type { CombinedAflGame, CombinedPlayerProp } from '@/lib/combinedPropsSnapshotTypes';
 import { tennisCommenceTimeStillOnBoard } from '@/lib/tennis/oddsBoard';
 
-export const TENNIS_LIST_CACHE_KEY = 'tennis_player_props_list_v34';
+export const TENNIS_LIST_CACHE_KEY = 'tennis_player_props_list_v35';
 export const TENNIS_LIST_CACHE_TTL_SECONDS = 30 * 60;
 export const TENNIS_LIST_LAST_GOOD_KEY = 'tennis_player_props_list_last_good_v1';
 const TENNIS_LIST_LAST_GOOD_TTL_SECONDS = 7 * 24 * 60 * 60;
-// Prefer v34. Accept v33 only while deploy rolls so the board is not empty.
-const TENNIS_LIST_CACHE_READ_KEYS = [TENNIS_LIST_CACHE_KEY, 'tennis_player_props_list_v33'] as const;
+// Prefer v35 (identity finalize). Accept v34 while deploy rolls so the board is not empty.
+const TENNIS_LIST_CACHE_READ_KEYS = [TENNIS_LIST_CACHE_KEY, 'tennis_player_props_list_v34'] as const;
 
 export type TennisListCachePayload = {
   success?: boolean;

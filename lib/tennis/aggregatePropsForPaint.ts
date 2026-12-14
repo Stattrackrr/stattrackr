@@ -229,11 +229,24 @@ export function dropTennisWinASetRowsWithoutPrice<T extends TennisPaintRow>(rows
   return out;
 }
 
+/**
+ * True when paint finalize must run: missing book lines/tipoff, OR the same
+ * identity+match+market appears more than once (raw-name / per-book duplicates).
+ */
 export function tennisPropsNeedPaintAggregation(rows: TennisPaintRow[] | null | undefined): boolean {
   if (!Array.isArray(rows) || rows.length === 0) return false;
-  return rows.some((row) => {
+  const marketCounts = new Map<string, number>();
+  for (const row of rows) {
     const hasLines = Array.isArray(row.bookmakerLines) && row.bookmakerLines.length > 0;
-    const hasTipoff = Boolean(tennisPaintTipoff(String(row.gameDate || '')) || tennisPaintTipoff(String(row.commenceTime || '')));
-    return !hasLines || !hasTipoff;
-  });
+    const hasTipoff = Boolean(
+      tennisPaintTipoff(String(row.gameDate || '')) || tennisPaintTipoff(String(row.commenceTime || ''))
+    );
+    if (!hasLines || !hasTipoff) return true;
+    const key = tennisPaintMarketKey(row);
+    marketCounts.set(key, (marketCounts.get(key) ?? 0) + 1);
+  }
+  for (const n of marketCounts.values()) {
+    if (n > 1) return true;
+  }
+  return false;
 }

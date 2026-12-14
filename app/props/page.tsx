@@ -111,6 +111,8 @@ import { tennisFlagUrl } from '@/lib/tennis/flags';
 import { tennisIdentityMatch } from '@/lib/tennis/oddsApi';
 import { tennisEventPlaceLabel, tennisTourLabel } from '@/lib/tennis/chartStats';
 import { collapseTennisRowsToPrimaryMarketLine } from '@/lib/tennis/propsMarketCollapse';
+import { finalizeTennisPropsForPaint } from '@/lib/tennis/finalizePropsForPaint';
+import { secondaryPropMergeKey } from '@/lib/props/secondaryPropMergeKey';
 import { tennisSurfaceLabel } from '@/lib/tennis/venues';
 import {
   formatTennisStartClock,
@@ -119,7 +121,6 @@ import {
   tennisStartColumnState,
 } from '@/lib/tennis/oddsBoard';
 import {
-  aggregateTennisPropsForPaint,
   bookmakerLinesFromTennisRow,
   tennisPaintMarketKey,
   tennisPaintRowKey,
@@ -2843,7 +2844,7 @@ function sortPropsLineGroupsByBestAuOdds<T extends { bookmaker?: string | null; 
 }
 
 function tennisPropsForPaint(rows: PlayerProp[]): PlayerProp[] {
-  return aggregateTennisPropsForPaint(rows.filter(isTennisListProp).filter(tennisRowStillOnPropsPage)) as PlayerProp[];
+  return finalizeTennisPropsForPaint(rows.filter(isTennisListProp).filter(tennisRowStillOnPropsPage)) as PlayerProp[];
 }
 
 function tennisRowStillOnPropsPage(row: PlayerProp): boolean {
@@ -4100,7 +4101,20 @@ export default function NBALandingPage() {
     }>();
 
     for (const r of rows) {
-      const key = `${r.playerName}|${r.gameId}|${r.statType}|${r.line}`;
+      const key = secondaryPropMergeKey(
+        {
+          playerId: r.playerId,
+          playerName: r.playerName,
+          gameId: r.gameId,
+          homeTeam: r.homeTeam,
+          awayTeam: r.awayTeam,
+          opponent: r.opponent,
+          statType: r.statType,
+          line: r.line,
+          sportSource: r.sportSource ?? sport,
+        },
+        sport
+      );
       const existing = keyToRow.get(key);
       const bl = { bookmaker: r.bookmaker, line: r.line, overOdds: r.overOdds || 'N/A', underOdds: r.underOdds || 'N/A' };
       const incomingLines =
@@ -4411,7 +4425,7 @@ export default function NBALandingPage() {
     }
 
     if (isTennisPropsSport(sport)) {
-      finalAggregated = collapseTennisRowsToPrimaryMarketLine(finalAggregated);
+      finalAggregated = finalizeTennisPropsForPaint(finalAggregated);
     }
 
     return {
