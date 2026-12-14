@@ -24,7 +24,8 @@ function tennisMarketCollapseKey(row: TennisMarketLineRow): string {
   const game = String(row.gameId || '').trim();
   const opp = tennisPlayerIdentityKey(row.opponent);
   const stat = String(row.statType || '').trim().toLowerCase();
-  return `${player}|${game || opp}|${stat}`;
+  // Opponent first so empty vs filled gameId cannot duplicate; else gameId.
+  return `${player}|${opp ? `o:${opp}` : game ? `g:${game}` : 'o:'}|${stat}`;
 }
 
 function snapTennisLine(line: number | null | undefined): number {

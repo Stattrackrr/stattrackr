@@ -58,18 +58,34 @@ export function tennisPlayerIdentityKey(name: string | null | undefined): string
   return [...tokens.slice(0, -1).map((token) => token[0]), last].join(' ');
 }
 
+/**
+ * Stable match bucket: prefer opponent identity so empty vs filled gameId
+ * for the same match cannot paint as two markets. Fall back to gameId.
+ */
+export function tennisPaintMatchKey(row: {
+  gameId?: string | null;
+  opponent?: string | null;
+}): string {
+  const opp = tennisPlayerIdentityKey(row.opponent);
+  if (opp) return `o:${opp}`;
+  const game = String(row.gameId || '').trim();
+  return game ? `g:${game}` : 'o:';
+}
+
 /** Same player, match and market regardless of line. */
 export function tennisPaintMarketKey(row: {
   playerName?: string | null;
   gameId?: string | null;
+  opponent?: string | null;
   statType?: string | null;
 }): string {
-  return `${tennisPlayerIdentityKey(row.playerName)}|${row.gameId || ''}|${row.statType || ''}`;
+  return `${tennisPlayerIdentityKey(row.playerName)}|${tennisPaintMatchKey(row)}|${row.statType || ''}`;
 }
 
 export function tennisPaintRowKey(row: {
   playerName?: string | null;
   gameId?: string | null;
+  opponent?: string | null;
   statType?: string | null;
   line?: number | null;
 }): string {
