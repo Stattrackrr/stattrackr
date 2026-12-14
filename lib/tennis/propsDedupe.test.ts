@@ -70,14 +70,23 @@ test('both players in a match keep their own rows', () => {
   assert.equal(shown.length, 2);
 });
 
+test('empty gameId and filled gameId for the same match collapse to one market', () => {
+  const rows = [
+    row('A. Davidovich Fokina', { gameId: '12169719' }),
+    row('Alejandro Davidovich Fokina', { gameId: '', bookmaker: 'Bet365' }),
+  ];
+  const shown = finalizeTennisPropsForPaint(rows);
+  assert.equal(shown.length, 1);
+});
+
 test('secondary merge keys collapse tennis name variants and prefer playerId elsewhere', () => {
   assert.equal(
     secondaryPropMergeKey(
-      { playerName: 'A. Davidovich Fokina', gameId: '1', statType: 'spread', line: 0.5 },
+      { playerName: 'A. Davidovich Fokina', gameId: '1', opponent: 'F. Tiafoe', statType: 'spread', line: 0.5 },
       'tennis'
     ),
     secondaryPropMergeKey(
-      { playerName: 'Alejandro Davidovich Fokina', gameId: '1', statType: 'spread', line: 0.5 },
+      { playerName: 'Alejandro Davidovich Fokina', gameId: '1', opponent: 'F. Tiafoe', statType: 'spread', line: 0.5 },
       'atp'
     )
   );
