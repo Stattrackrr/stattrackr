@@ -69,7 +69,7 @@ import {
   type TennisBookRow,
   type TennisOuLine,
 } from '@/lib/tennis/oddsTypes';
-import { collapseTennisRowsToPrimaryMarketLine } from '@/lib/tennis/propsMarketCollapse';
+import { finalizeTennisPropsForPaint } from '@/lib/tennis/finalizePropsForPaint';
 import {
   TENNIS_DVP_METRICS,
   tennisDvpTournamentBestOf,
@@ -1080,11 +1080,8 @@ async function buildTennisPlayerPropsList(): Promise<TennisPlayerPropsListPayloa
     }
   }
 
-  const primaryData = attachTennisHeadshots(
-    collapseTennisRowsToPrimaryMarketLine(data, {
-      keepAllWinningLineRows: true,
-    })
-  );
+  // Aggregate books by identity + one row per market before cache/API (never keepAllWinningLineRows).
+  const primaryData = attachTennisHeadshots(finalizeTennisPropsForPaint(data));
   const filledData = fillMissingTennisOpponentIoc(primaryData);
   games.sort((a, b) => String(a.commenceTime).localeCompare(String(b.commenceTime)));
   const lastUpdated =

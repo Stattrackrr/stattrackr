@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aggregateTennisPropsForPaint, tennisPlayerIdentityKey } from './aggregatePropsForPaint';
+import {
+  aggregateTennisPropsForPaint,
+  tennisPlayerIdentityKey,
+  tennisPropsNeedPaintAggregation,
+} from './aggregatePropsForPaint';
+import { finalizeTennisPropsForPaint } from './finalizePropsForPaint';
 import { collapseTennisRowsToPrimaryMarketLine } from './propsMarketCollapse';
+import { secondaryPropMergeKey } from '@/lib/props/secondaryPropMergeKey';
 
 test('API-Tennis, Odds API and accented/hyphenated names share one identity key', () => {
   const key = tennisPlayerIdentityKey('A. Davidovich Fokina');
@@ -21,6 +27,7 @@ const row = (playerName: string, overrides: Record<string, unknown> = {}) => ({
   bookmaker: '1xBet',
   overOdds: '1.81',
   underOdds: '1.93',
+  gameDate: '2026-12-14T12:00:00.000Z',
   ...overrides,
 });
 
@@ -35,6 +42,24 @@ test('the same player under two name formats shows as one row per market (the Da
   assert.equal(painted.length, 2);
   const shown = collapseTennisRowsToPrimaryMarketLine(painted);
   assert.deepEqual(shown.map((r) => r.statType).sort(), ['moneyline', 'spread']);
+  const finalized = finalizeTennisPropsForPaint(rows);
+  assert.equal(finalized.length, 2);
+});
+
+test('per-book rows with bookmakerLines still finalize to one market (skip-path regression)', () => {
+  const rows = [
+    row('A. Davidovich Fokina', {
+      bookmakerLines: [{ bookmaker: '1xBet', line: 0.5, overOdds: '1.81', underOdds: '1.93' }],
+    }),
+    row('Alejandro Davidovich Fokina', {
+      bookmaker: 'Bet365',
+      bookmakerLines: [{ bookmaker: 'Bet365', line: 0.5, overOdds: '1.85', underOdds: '1.90' }],
+    }),
+  ];
+  assert.equal(tennisPropsNeedPaintAggregation(rows), true);
+  const shown = finalizeTennisPropsForPaint(rows);
+  assert.equal(shown.length, 1);
+  assert.equal((shown[0]!.bookmakerLines || []).length, 2);
 });
 
 test('both players in a match keep their own rows', () => {
@@ -43,4 +68,25 @@ test('both players in a match keep their own rows', () => {
     row('F. Tiafoe', { opponent: 'A. Davidovich Fokina' }),
   ]);
   assert.equal(shown.length, 2);
+});
+
+test('secondary merge keys collapse tennis name variants and prefer playerId elsewhere', () => {
+  assert.equal(
+    secondaryPropMergeKey(
+      { playerName: 'A. Davidovich Fokina', gameId: '1', statType: 'spread', line: 0.5 },
+      'tennis'
+    ),
+    secondaryPropMergeKey(
+      { playerName: 'Alejandro Davidovich Fokina', gameId: '1', statType: 'spread', line: 0.5 },
+      'atp'
+    )
+  );
+  assert.equal(
+    secondaryPropMergeKey({ playerId: '42', playerName: 'A', gameId: 'g', statType: 'goals', line: 0.5 }, 'soccer'),
+    secondaryPropMergeKey({ playerId: '42', playerName: 'B', gameId: 'g', statType: 'goals', line: 0.5 }, 'soccer')
+  );
+  assert.notEqual(
+    secondaryPropMergeKey({ playerName: 'A', gameId: 'g', statType: 'goals', line: 0.5 }, 'soccer'),
+    secondaryPropMergeKey({ playerName: 'B', gameId: 'g', statType: 'goals', line: 0.5 }, 'soccer')
+  );
 });

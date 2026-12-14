@@ -10,10 +10,7 @@ import {
   readTennisPlayerPropsListCache,
   stripJunkTennisPlayerGameRows,
 } from '@/lib/tennis/playerPropsListCache';
-import {
-  aggregateTennisPropsForPaint,
-  tennisPropsNeedPaintAggregation,
-} from '@/lib/tennis/aggregatePropsForPaint';
+import { finalizeTennisPropsForPaint } from '@/lib/tennis/finalizePropsForPaint';
 
 /** Full combined snapshot (server). Keep in lockstep with the paint key below. */
 export const COMBINED_PROPS_SNAPSHOT_CACHE_KEY = 'combined_props_snapshot_v6';
@@ -123,21 +120,18 @@ export async function getCombinedPropsPaintSnapshot(): Promise<CombinedPropsSnap
 function withAggregatedTennisSlice(snapshot: CombinedPropsSnapshot): CombinedPropsSnapshot {
   const tennis = snapshot.tennis;
   if (!tennis?.props?.length) return snapshot;
-  const props = stripJunkTennisPlayerGameRows(tennis.props);
+  const props = finalizeTennisPropsForPaint(stripJunkTennisPlayerGameRows(tennis.props));
   if (!props.length) {
     return {
       ...snapshot,
       tennis: { ...tennis, props, noTennisOdds: true },
     };
   }
-  if (!tennisPropsNeedPaintAggregation(props)) {
-    return props === tennis.props ? snapshot : { ...snapshot, tennis: { ...tennis, props } };
-  }
   return {
     ...snapshot,
     tennis: {
       ...tennis,
-      props: aggregateTennisPropsForPaint(props),
+      props,
     },
   };
 }
@@ -164,7 +158,7 @@ export async function attachCachedTennisSlice(
       ingestMessage: payload.ingestMessage ?? null,
       noTennisOdds: Boolean(payload.noTennisOdds) && payload.data.length === 0,
       games: payload.games || [],
-      props: aggregateTennisPropsForPaint(payload.data),
+      props: finalizeTennisPropsForPaint(payload.data),
     },
   };
 }
