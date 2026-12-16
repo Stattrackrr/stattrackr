@@ -32,5 +32,10 @@ type TennisFinalizeRow = {
 
 export function finalizeTennisPropsForPaint<T extends TennisFinalizeRow>(rows: T[]): T[] {
   if (!Array.isArray(rows) || rows.length === 0) return [];
-  return collapseTennisRowsToPrimaryMarketLine(aggregateTennisPropsForPaint(stripJunkTennisPlayerGameRows(rows)));
+  const cleaned = stripJunkTennisPlayerGameRows(rows);
+  const aggregated = aggregateTennisPropsForPaint(cleaned);
+  // Collapse typing is stricter on bookmakerLines; preserve caller row shape.
+  return collapseTennisRowsToPrimaryMarketLine(
+    aggregated as Parameters<typeof collapseTennisRowsToPrimaryMarketLine>[0]
+  ) as T[];
 }
