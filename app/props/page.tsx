@@ -2365,8 +2365,8 @@ const AFL_PROPS_CACHE_KEY = 'afl_props_list_cache_v6';
 const NBL_PROPS_CACHE_KEY = 'nbl_props_list_cache_v14';
 const SOCCER_PROPS_CACHE_KEY = 'soccer_props_list_cache_v7';
 
-const ATP_PROPS_CACHE_KEY = 'atp_props_list_cache_v22';
-const WTA_PROPS_CACHE_KEY = 'wta_props_list_cache_v27';
+const ATP_PROPS_CACHE_KEY = 'atp_props_list_cache_v23';
+const WTA_PROPS_CACHE_KEY = 'wta_props_list_cache_v28';
 
 
 function aflPropHasHistoricalStats(row: {
@@ -3295,7 +3295,7 @@ function writeNblOuOnlyFilter(on: boolean) {
     /* ignore quota / private mode */
   }
 }
-const COMBINED_PROPS_CACHE_KEY = 'combined_props_snapshot_cache_v21';
+const COMBINED_PROPS_CACHE_KEY = 'combined_props_snapshot_cache_v22';
 const COMBINED_PROPS_LS_KEY = 'combined_props_snapshot_ls_v19';
 const COMBINED_PROPS_LS_TS_KEY = 'combined_props_snapshot_ls_ts_v16';
 const COMBINED_PROPS_LS_TTL_MS = 30 * 60 * 1000;

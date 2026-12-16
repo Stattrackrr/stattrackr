@@ -13,13 +13,13 @@ import {
 import { finalizeTennisPropsForPaint } from '@/lib/tennis/finalizePropsForPaint';
 
 /** Full combined snapshot (server). Keep in lockstep with the paint key below. */
-export const COMBINED_PROPS_SNAPSHOT_CACHE_KEY = 'combined_props_snapshot_v8';
+export const COMBINED_PROPS_SNAPSHOT_CACHE_KEY = 'combined_props_snapshot_v9';
 
 /** Browser paint payload — no per-row game logs or other dashboard-only fields. */
-export const COMBINED_PROPS_PAINT_SNAPSHOT_CACHE_KEY = 'combined_props_snapshot_paint_v8';
+export const COMBINED_PROPS_PAINT_SNAPSHOT_CACHE_KEY = 'combined_props_snapshot_paint_v9';
 
-const COMBINED_SNAPSHOT_LAST_GOOD_KEY = 'combined_props_snapshot_last_good_v1';
-const COMBINED_PAINT_LAST_GOOD_KEY = 'combined_props_snapshot_paint_last_good_v1';
+const COMBINED_SNAPSHOT_LAST_GOOD_KEY = 'combined_props_snapshot_last_good_v2';
+const COMBINED_PAINT_LAST_GOOD_KEY = 'combined_props_snapshot_paint_last_good_v2';
 const COMBINED_PROPS_SNAPSHOT_TTL_SECONDS = 8 * 60 * 60;
 const COMBINED_PROPS_LAST_GOOD_TTL_SECONDS = 7 * 24 * 60 * 60;
 

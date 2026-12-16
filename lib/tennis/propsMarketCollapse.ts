@@ -12,11 +12,11 @@ type TennisMarketLineRow = {
   underOdds?: string | null;
   bookmaker?: string | null;
   bookmakerLines?: Array<{
-    bookmaker?: string;
-    line?: number;
-    overOdds?: string;
-    underOdds?: string;
-  }>;
+    bookmaker?: string | null;
+    line?: number | null;
+    overOdds?: string | null;
+    underOdds?: string | null;
+  }> | null;
 };
 
 function tennisMarketCollapseKey(row: TennisMarketLineRow): string {
@@ -103,11 +103,75 @@ export function collapseTennisRowsToPrimaryMarketLine<T extends TennisMarketLine
       out.push(...bestBucket);
       continue;
     }
-    out.push(
-      bestBucket.reduce((winner, row) =>
-        tennisRowBookCount(row) > tennisRowBookCount(winner) ? row : winner
-      )
+    // Prefer the densest book row, then fold in bookmaker chips from dual-id siblings
+    // (API-Tennis + oddsnet) so production does not drop AU books when collapsing.
+    const winner = bestBucket.reduce((best, row) =>
+      tennisRowBookCount(row) > tennisRowBookCount(best) ? row : best
     );
+    out.push(mergeTennisMarketBookmakerLines(winner, bestBucket));
   }
   return out;
+}
+
+type TennisMergedBookLine = {
+  bookmaker: string;
+  line: number;
+  overOdds: string;
+  underOdds: string;
+};
+
+function tennisRowBookmakerLines(row: TennisMarketLineRow): TennisMergedBookLine[] {
+  if (Array.isArray(row.bookmakerLines) && row.bookmakerLines.length > 0) {
+    const out: TennisMergedBookLine[] = [];
+    for (const line of row.bookmakerLines) {
+      const bookmaker = String(line.bookmaker || '').trim();
+      if (!bookmaker) continue;
+      out.push({
+        bookmaker,
+        line: snapTennisLine(line.line),
+        overOdds: String(line.overOdds || 'N/A'),
+        underOdds: String(line.underOdds || 'N/A'),
+      });
+    }
+    return out;
+  }
+  const bookmaker = String(row.bookmaker || '').trim();
+  if (!bookmaker) return [];
+  return [
+    {
+      bookmaker,
+      line: snapTennisLine(row.line),
+      overOdds: String(row.overOdds || 'N/A'),
+      underOdds: String(row.underOdds || 'N/A'),
+    },
+  ];
+}
+
+function mergeTennisMarketBookmakerLines<T extends TennisMarketLineRow>(winner: T, bucket: T[]): T {
+  if (bucket.length <= 1) return winner;
+  const merged: TennisMergedBookLine[] = [];
+  const seen = new Set<string>();
+  for (const row of [winner, ...bucket]) {
+    for (const line of tennisRowBookmakerLines(row)) {
+      const key = `${line.bookmaker}|${line.line}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(line);
+    }
+  }
+  if (!merged.length) return winner;
+  const preferNonOddsNet = !String(winner.gameId || '').startsWith('oddsnet:');
+  const canonical =
+    preferNonOddsNet
+      ? winner
+      : bucket.find((row) => !String(row.gameId || '').startsWith('oddsnet:')) || winner;
+  const primary = merged[0]!;
+  return {
+    ...canonical,
+    bookmakerLines: merged,
+    bookmaker: primary.bookmaker || canonical.bookmaker,
+    overOdds: primary.overOdds || canonical.overOdds,
+    underOdds: primary.underOdds || canonical.underOdds,
+    line: primary.line ?? canonical.line,
+  };
 }

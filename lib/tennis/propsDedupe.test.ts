@@ -79,6 +79,61 @@ test('empty gameId and filled gameId for the same match collapse to one market',
   assert.equal(shown.length, 1);
 });
 
+test('API-Tennis + oddsnet gameIds for the same pairing collapse (production duplicate)', () => {
+  const rows = [
+    row('Greet Minnen', {
+      gameId: '12186849',
+      opponent: 'Maria Timofeeva',
+      statType: 'setsWon',
+      line: 0.5,
+      bookmaker: 'Ladbrokes',
+      overOdds: '1.30',
+      underOdds: '3.30',
+      bookmakerLines: [
+        { bookmaker: 'Ladbrokes', line: 0.5, overOdds: '1.30', underOdds: '3.30' },
+        { bookmaker: 'Sportsbet', line: 0.5, overOdds: '1.30', underOdds: '3.30' },
+      ],
+    }),
+    row('Greet Minnen', {
+      gameId: 'oddsnet:56206739',
+      opponent: 'Maria Timofeeva',
+      statType: 'setsWon',
+      line: 0.5,
+      bookmaker: 'Bet365',
+      overOdds: '1.30',
+      underOdds: '3.30',
+      bookmakerLines: [{ bookmaker: 'Bet365', line: 0.5, overOdds: '1.30', underOdds: '3.30' }],
+    }),
+    row('Maria Timofeeva', {
+      gameId: '12186849',
+      opponent: 'Greet Minnen',
+      statType: 'setsWon',
+      line: 0.5,
+      bookmaker: 'Ladbrokes',
+      overOdds: '1.48',
+      underOdds: '2.50',
+    }),
+    row('Maria Timofeeva', {
+      gameId: 'oddsnet:56206739',
+      opponent: 'Greet Minnen',
+      statType: 'setsWon',
+      line: 0.5,
+      bookmaker: 'Bet365',
+      overOdds: '1.45',
+      underOdds: '2.60',
+    }),
+  ];
+  const shown = finalizeTennisPropsForPaint(rows);
+  assert.equal(shown.length, 2);
+  assert.deepEqual(
+    shown.map((r) => r.playerName).sort(),
+    ['Greet Minnen', 'Maria Timofeeva']
+  );
+  const minnen = shown.find((r) => r.playerName === 'Greet Minnen')!;
+  assert.equal(String(minnen.gameId), '12186849');
+  assert.ok((minnen.bookmakerLines || []).length >= 2);
+});
+
 test('secondary merge keys collapse tennis name variants and prefer playerId elsewhere', () => {
   assert.equal(
     secondaryPropMergeKey(
