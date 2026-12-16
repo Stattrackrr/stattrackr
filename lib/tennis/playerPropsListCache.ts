@@ -2,9 +2,9 @@ import sharedCache from '@/lib/sharedCache';
 import type { CombinedAflGame, CombinedPlayerProp } from '@/lib/combinedPropsSnapshotTypes';
 import { tennisCommenceTimeStillOnBoard } from '@/lib/tennis/oddsBoard';
 
-export const TENNIS_LIST_CACHE_KEY = 'tennis_player_props_list_v36';
+export const TENNIS_LIST_CACHE_KEY = 'tennis_player_props_list_v37';
 export const TENNIS_LIST_CACHE_TTL_SECONDS = 30 * 60;
-export const TENNIS_LIST_LAST_GOOD_KEY = 'tennis_player_props_list_last_good_v1';
+export const TENNIS_LIST_LAST_GOOD_KEY = 'tennis_player_props_list_last_good_v2';
 const TENNIS_LIST_LAST_GOOD_TTL_SECONDS = 7 * 24 * 60 * 60;
 // Do not fall back to pre-finalize caches — those still contain duplicated markets.
 const TENNIS_LIST_CACHE_READ_KEYS = [TENNIS_LIST_CACHE_KEY] as const;
@@ -74,6 +74,7 @@ export async function writeTennisPlayerPropsListCache(payload: {
 export async function deleteTennisPlayerPropsListCache(): Promise<void> {
   await Promise.allSettled([
     sharedCache.deleteJSON(TENNIS_LIST_CACHE_KEY),
+    sharedCache.deleteJSON('tennis_player_props_list_v36'),
     sharedCache.deleteJSON('tennis_player_props_list_v35'),
     sharedCache.deleteJSON('tennis_player_props_list_v34'),
     sharedCache.deleteJSON('tennis_player_props_list_v33'),

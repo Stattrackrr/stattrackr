@@ -860,11 +860,19 @@ export async function refreshTennisOddsSnapshots(opts?: {
     }
     // Challenger/ITF oddsnet orphans flicker off the props board when a refresh prices
     // the main tour but misses this cycle's orphan pull (quota/timeout/cap). Keep prior
-    // oddsnet index rows that still have snapshots and a tip still on the board.
+    // oddsnet index rows that still have snapshots and a tip still on the board — unless
+    // API-Tennis (or another non-oddsnet id) already covers the same pairing, which would
+    // paint the same "To Win a Set" market twice on production Redis.
     for (const row of index) {
       const matchId = String(row.matchId || '').trim();
       if (!matchId || seen.has(matchId) || !isTennisOddsNetMatchId(matchId)) continue;
       if (!keepOddsIndexMatch(row, upcomingForIndex)) continue;
+      const coveredByCanonical = indexMatches.some(
+        (other) =>
+          !isTennisOddsNetMatchId(other.matchId) &&
+          tennisPairingMatches(row.homeName, row.awayName, other.homeName, other.awayName)
+      );
+      if (coveredByCanonical) continue;
       const snap = await getSnapshot(matchId);
       if (!snap?.bookmakers?.length) continue;
       seen.add(matchId);

@@ -32,5 +32,7 @@ type TennisFinalizeRow = {
 
 export function finalizeTennisPropsForPaint<T extends TennisFinalizeRow>(rows: T[]): T[] {
   if (!Array.isArray(rows) || rows.length === 0) return [];
-  return collapseTennisRowsToPrimaryMarketLine(aggregateTennisPropsForPaint(stripJunkTennisPlayerGameRows(rows)));
+  return collapseTennisRowsToPrimaryMarketLine(
+    aggregateTennisPropsForPaint(stripJunkTennisPlayerGameRows(rows))
+  ) as T[];
 }

@@ -20,7 +20,7 @@ export const maxDuration = 60;
 
 /** Empty board: never CDN-cache. Populated board: short edge cache so WiFi reloads aren't a 2.7MB origin pull every time. */
 const COMBINED_CACHE_CONTROL = 'private, no-store';
-const COMBINED_CACHE_CONTROL_HIT = 'public, s-maxage=45, stale-while-revalidate=180';
+const COMBINED_CACHE_CONTROL_HIT = 'public, s-maxage=300, stale-while-revalidate=600';
 
 function emptyCombinedShell(): CombinedPropsSnapshot {
   const now = new Date().toISOString();

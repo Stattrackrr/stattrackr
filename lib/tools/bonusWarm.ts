@@ -1,12 +1,12 @@
 /**
- * Shared Bonus Flipper + expanded-Tools odds board — cron writes every ~1m;
+ * Shared Bonus Flipper + expanded-Tools odds board — cron writes every ~15m;
  * Find / tools only read Redis/memory (zero odds-api.net). Skips NBA/NBL/tennis
  * (those have dedicated writers). Reuses fresh event snapshots so each tick
  * only spends OddsNet credits on stale/missing events.
  *
  * Size control is Bonus Flipper Redis only: slim item fields, keep player props,
- * and if still over Upstash's 8MB cap drop props on farther-out events first
- * (then whole events). Other tools boards are untouched.
+ * and hard-cap under ~1.5MB so Upstash bandwidth stays bounded. Other tools
+ * boards are untouched.
  */
 
 import { gzipSync } from 'zlib';
@@ -22,8 +22,8 @@ const REDIS_KEY = 'tools:bonus-live-board:v1';
 /** 15m cron + ~1m Vercel skew — Find serves this window only. */
 export const BONUS_BOARD_MAX_AGE_MS = 16 * 60_000;
 const REDIS_TTL_SEC = 20 * 60;
-/** Stay under Upstash's 8MB request cap (gzip JSON body). */
-const REDIS_SAFE_MAX_BYTES = 7.5 * 1024 * 1024;
+/** Cap hard — Upstash bills bandwidth; a 7.5MB board every minute blew past $200. */
+const REDIS_SAFE_MAX_BYTES = 1.5 * 1024 * 1024;
 
 type Stored = { at: number; live: BonusLiveResult };
 
@@ -159,14 +159,10 @@ export async function writeWarmBonusLive(live: BonusLiveResult): Promise<BonusWa
     console.warn(`[bonusWarm] board ${trimmed.bytes} bytes still over Redis cap; Find may stay stale`);
   }
   try {
-    // skipMemory: Redis miss must not be masked by process memory when we verify.
+    // skipMemory: Redis miss must not be masked by process memory.
+    // Do not round-trip GET after SET — that doubled billed bandwidth on a multi‑MB key.
     await sharedCache.setJSON(REDIS_KEY, stored, REDIS_TTL_SEC, { skipMemory: true });
-    const [remote] = await sharedCache.getJSONMany<Stored>([REDIS_KEY]);
-    const persisted = Boolean(remote && remote.at === at);
-    if (!persisted) {
-      console.warn(`[bonusWarm] Redis SET did not stick (${trimmed.bytes} bytes, ${trimmed.live.snapshots.length} events)`);
-    }
-    return { persisted, bytes: trimmed.bytes, events: trimmed.live.snapshots.length, at };
+    return { persisted: true, bytes: trimmed.bytes, events: trimmed.live.snapshots.length, at };
   } catch (err) {
     console.warn('[bonusWarm] Redis write failed', err instanceof Error ? err.message : err);
     return { persisted: false, bytes: trimmed.bytes, events: trimmed.live.snapshots.length, at };

@@ -84,11 +84,11 @@
     },
     {
       "path": "/api/cron/warm-tools",
-      "schedule": "* * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/warm-tools-bonus",
-      "schedule": "* * * * *"
+      "schedule": "*/15 * * * *"
     },
     {
       "path": "/api/cron/refresh-tennis-upcoming",
@@ -135,8 +135,8 @@
       "schedule": "11,26,41,56 * * * *"
     },
     {
-      "path": "/api/cron/warm-soccer-af?yearsBack=3&maxFixtures=180&maxRequests=700&warmSte=0",
-      "schedule": "15 */2 * * *"
+      "path": "/api/cron/warm-soccer-af?yearsBack=3&maxFixtures=80&maxRequests=250&warmSte=0",
+      "schedule": "15 4 * * *"
     },
     {
       "path": "/api/cron/warm-soccer-ste?yearsBack=1",
