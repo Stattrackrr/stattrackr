@@ -45,18 +45,19 @@ function parseSoccerAfCacheRaw<T>(raw: string | null | undefined): T | null {
 }
 
 const PREFIX = 'soccer:af:v1';
-const PLAYER_LOGS_TTL = 60 * 60 * 24 * 400;
+/** Shorter TTLs — Upstash PAYG bills per command; long-lived soccer keys were sprawling. */
+const PLAYER_LOGS_TTL = 60 * 60 * 24 * 90;
 const ROSTER_TTL = 60 * 60 * 24 * 14;
 const TEAMS_TTL = 60 * 60 * 24 * 30;
-const WARMED_TTL = 60 * 60 * 24 * 400;
+const WARMED_TTL = 60 * 60 * 24 * 90;
 const NEXT_GAME_TTL = 60 * 60 * 6;
 const INJURIES_TTL = 60 * 60 * 6;
 /** Keep a longer last-good injuries snapshot so AF quota/empty responses don't blank the card. */
 const INJURIES_LAST_GOOD_TTL = 60 * 60 * 24 * 7;
 const STANDINGS_TTL = 60 * 60 * 6;
-const TEAM_STATS_TTL = 60 * 60 * 24 * 120;
-const TEAM_RESULTS_TTL = 60 * 60 * 24 * 120;
-const LINEUPS_TTL = 60 * 60 * 24 * 120;
+const TEAM_STATS_TTL = 60 * 60 * 24 * 30;
+const TEAM_RESULTS_TTL = 60 * 60 * 24 * 45;
+const LINEUPS_TTL = 60 * 60 * 24 * 45;
 /** Opponent Breakdown / Team Matchup STE board (rebuilt from team-results). */
 const STE_STATS_TTL = 60 * 60 * 12;
 /** Defense VS Position (DVP) matrix from AF player logs. */
