@@ -4,7 +4,7 @@
   "homeTeam": "New Zealand Breakers",
   "awayTeam": "Tasmania JackJumpers",
   "commenceTime": "2026-12-18T06:30:00.000Z",
-  "capturedAt": "2026-12-16T18:13:36.109Z",
+  "capturedAt": "2026-12-17T00:16:34.179Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -27,7 +27,7 @@
     "Picklebet",
     "BetMGM"
   ],
-  "lineCount": 2881,
+  "lineCount": 2884,
   "lines": [
     {
       "player": "Carlin Davison",
@@ -37480,6 +37480,45 @@
       "over": "+675",
       "under": "N/A",
       "overDecimal": 7.75,
+      "underDecimal": null
+    },
+    {
+      "player": "Charles Bediako",
+      "playerKey": "charles bediako",
+      "book": "Dabble",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 17.5,
+      "label": "18+",
+      "over": "+1100",
+      "under": "N/A",
+      "overDecimal": 12,
+      "underDecimal": null
+    },
+    {
+      "player": "Josiah-Jordan James",
+      "playerKey": "josiah jordan james",
+      "book": "Dabble",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 19.5,
+      "label": "20+",
+      "over": "+1100",
+      "under": "N/A",
+      "overDecimal": 12,
+      "underDecimal": null
+    },
+    {
+      "player": "Sam Mennenga",
+      "playerKey": "sam mennenga",
+      "book": "Dabble",
+      "stat": "threeMade",
+      "kind": "milestone",
+      "line": 3.5,
+      "label": "4+",
+      "over": "+1100",
+      "under": "N/A",
+      "overDecimal": 12,
       "underDecimal": null
     }
   ]
