@@ -19,11 +19,11 @@ import { toolsCacheGetEntry, toolsCacheSet } from './cache';
 
 const MEM_KEY = 'bonus-live-board:v1';
 const REDIS_KEY = 'tools:bonus-live-board:v1';
-/** 15m cron + ~1m Vercel skew — Find serves this window only. */
-export const BONUS_BOARD_MAX_AGE_MS = 16 * 60_000;
+/** 30m cron + skew — Find serves this window only. */
+export const BONUS_BOARD_MAX_AGE_MS = 32 * 60_000;
 const REDIS_TTL_SEC = 20 * 60;
-/** Cap hard — Upstash bills bandwidth; a 7.5MB board every minute blew past $200. */
-const REDIS_SAFE_MAX_BYTES = 1.5 * 1024 * 1024;
+/** Cap hard — Upstash bills bandwidth; keep bonus board tiny while usage is emergency-high. */
+const REDIS_SAFE_MAX_BYTES = 512 * 1024;
 
 type Stored = { at: number; live: BonusLiveResult };
 
