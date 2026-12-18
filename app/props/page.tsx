@@ -8203,6 +8203,50 @@ export default function NBALandingPage() {
     };
   }, [propsSport, aflPropsRetryKey, aggregateSecondaryListPayload, setSecondaryPropsFetchComplete]);
 
+  // Direct /props?sport=nba skips the combined fetch. Load the NBA list so the tab is not empty.
+  useEffect(() => {
+    if (propsSport !== 'nba' || !NBA_PUBLIC_ENABLED) return;
+    if (playerPropsRef.current.length > 0) {
+      setPropsLoading(false);
+      setShowNoPropsMessage(false);
+      return;
+    }
+    let cancelled = false;
+    setPropsLoading(true);
+    void fetch('/api/nba/player-props/list', { cache: 'no-store' })
+      .then(async (res) => {
+        const payload = await res.json().catch(() => null);
+        if (cancelled) return;
+        const rows = res.ok && Array.isArray(payload?.data) ? (payload.data as PlayerProp[]) : [];
+        if (!rows.length) {
+          setShowNoPropsMessage(true);
+          return;
+        }
+        const merged = mergeNbaPropsWithStoredCalculatedStats(rows);
+        merged.calculatedKeys.forEach((key) => calculatedKeysRef.current.add(key));
+        propsLoadedRef.current = true;
+        initialFetchCompletedRef.current = true;
+        setPlayerProps(merged.props);
+        setPropsWithCalculatedStats(merged.calculatedMap);
+        setShowNoPropsMessage(false);
+        try {
+          sessionStorage.setItem('nba-player-props-cache', JSON.stringify(merged.props));
+          sessionStorage.setItem('nba-player-props-cache-timestamp', String(Date.now()));
+        } catch {
+          // Ignore quota / private mode.
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setShowNoPropsMessage(true);
+      })
+      .finally(() => {
+        if (!cancelled) setPropsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [propsSport, mergeNbaPropsWithStoredCalculatedStats]);
+
   // Combined mode loads NBA + AFL + tennis from /api/props/combined.
   useEffect(() => {
     if (propsSport !== 'combined') return;
