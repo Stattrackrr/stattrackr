@@ -82,12 +82,16 @@ const COMBINED_PROPS_CWD_TRACE = [
   './data/tennis/tournament-surfaces.json',
   './data/nbl-roster-*.json',
   './data/nbl-league-player-stats-*.json',
-  './data/nbl-model/cache/player-prop-lines/**/*',
+  // player-prop-lines archives grew past ~85MB and blow Vercel 250MB NFT —
+  // serve live NBL props from Redis/list JSON instead of packing every game file.
   './data/nbl-model/cache/player-props-list.json',
   './data/nbl-model/cache/player-logs/**/*',
 ] as const;
 const COMBINED_PROPS_CWD_EXCLUDES = [
   ...NBL_HEAVY_UNUSED_EXCLUDES,
+  './data/nbl-model/cache/player-prop-lines/**/*',
+  './data/nbl-model/cache/player-prop-history/**/*',
+  './data/nbl-model/cache/engine-picks/**/*',
   ...DATA_JUNK_EXCLUDES,
 ] as const;
 

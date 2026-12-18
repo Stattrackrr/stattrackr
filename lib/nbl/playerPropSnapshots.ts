@@ -290,14 +290,24 @@ async function readRedisSnapshot(gameKey: string): Promise<NblPlayerPropSnapshot
   }
 }
 
-/** Disk/GitHub is source of truth — Redis rewrites of ~1MB/game every 5m blew Upstash. */
+/** Stop rewriting ~1MB/game into Redis every cron tick — existing keys still serve reads. */
 async function writeRedisSnapshot(_snap: NblPlayerPropSnapshot): Promise<void> {
   return;
 }
 
 export async function listNblPlayerPropSnapshotsFromRedis(): Promise<NblPlayerPropSnapshot[]> {
-  // Do not MGET the whole season index — disk list covers props.
-  return [];
+  try {
+    const keys = (await sharedCache.getJSON<string[]>(REDIS_INDEX_KEY)) ?? [];
+    if (!keys.length) return [];
+    // Cap MGET — full-season index fan-out was burning command quota.
+    const limited = keys.slice(-40);
+    const rows = await sharedCache.getJSONMany<NblPlayerPropSnapshot>(
+      limited.map((key) => `${REDIS_PREFIX}${key}`)
+    );
+    return rows.filter((row): row is NblPlayerPropSnapshot => Boolean(row && Array.isArray(row.lines)));
+  } catch {
+    return [];
+  }
 }
 
 type SnapshotListCache = { at: number; snaps: NblPlayerPropSnapshot[] };
