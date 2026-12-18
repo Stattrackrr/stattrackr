@@ -589,11 +589,16 @@ async function writeSnapshot(
   books: TennisBookRow[],
   extra?: { oddsApiEventId?: string; sportKey?: string | null }
 ): Promise<TennisOddsSnapshot> {
+  const slimBooks = tennisAustralianBet365(books).map((book) => {
+    if (!book.extraMarkets?.length) return book;
+    const { extraMarkets: _extra, ...rest } = book;
+    return rest;
+  });
   const snapshot: TennisOddsSnapshot = {
     matchId: String(next.matchId),
     homeName: next.homeName,
     awayName: next.awayName,
-    bookmakers: tennisAustralianBet365(books),
+    bookmakers: slimBooks,
     fetchedAt: new Date().toISOString(),
     oddsApiEventId: extra?.oddsApiEventId,
     commenceTime: next.tipoff,

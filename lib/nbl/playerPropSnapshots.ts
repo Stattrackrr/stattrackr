@@ -290,21 +290,19 @@ async function readRedisSnapshot(gameKey: string): Promise<NblPlayerPropSnapshot
   }
 }
 
-async function writeRedisSnapshot(snap: NblPlayerPropSnapshot): Promise<void> {
-  await sharedCache.setJSON(`${REDIS_PREFIX}${snap.gameKey}`, snap, REDIS_TTL_SECONDS);
-  const index = (await sharedCache.getJSON<string[]>(REDIS_INDEX_KEY)) ?? [];
-  if (!index.includes(snap.gameKey)) {
-    index.push(snap.gameKey);
-    await sharedCache.setJSON(REDIS_INDEX_KEY, index, REDIS_TTL_SECONDS);
-  }
+/** Stop rewriting ~1MB/game into Redis every cron tick — existing keys still serve reads. */
+async function writeRedisSnapshot(_snap: NblPlayerPropSnapshot): Promise<void> {
+  return;
 }
 
 export async function listNblPlayerPropSnapshotsFromRedis(): Promise<NblPlayerPropSnapshot[]> {
   try {
     const keys = (await sharedCache.getJSON<string[]>(REDIS_INDEX_KEY)) ?? [];
     if (!keys.length) return [];
+    // Cap MGET — full-season index fan-out was burning command quota.
+    const limited = keys.slice(-40);
     const rows = await sharedCache.getJSONMany<NblPlayerPropSnapshot>(
-      keys.map((key) => `${REDIS_PREFIX}${key}`)
+      limited.map((key) => `${REDIS_PREFIX}${key}`)
     );
     return rows.filter((row): row is NblPlayerPropSnapshot => Boolean(row && Array.isArray(row.lines)));
   } catch {

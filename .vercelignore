@@ -1,0 +1,9 @@
+# Keep Vercel upload under the limit — these are huge and traced/excluded for routes that need them.
+data/nbl-model/cache/engine-picks
+data/nbl-model/cache/player-prop-history
+data/nbl-model/cache/player-prop-lines
+data/nbl-model/cache/game-odds-history
+data/nbl-model/cache/shot-charts
+data/tennis/api-tennis
+data/tennis/rank-raw
+data/tennis/surface-raw

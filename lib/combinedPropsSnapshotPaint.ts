@@ -311,16 +311,12 @@ export async function persistCombinedPropsSnapshot(
     ...paintBase,
     soccer: paintSoccerSlice(paintBase, previousPaint) ?? paintBase.soccer,
   };
+  // Live keys only — last_good doubled billed bandwidth on every sport upsert.
+  // Reads still fall back to any existing last_good keys until they expire.
   const entries: Array<{ key: string; value: CombinedPropsSnapshot; ttlSeconds: number }> = [
     { key: COMBINED_PROPS_SNAPSHOT_CACHE_KEY, value: merged, ttlSeconds: COMBINED_PROPS_SNAPSHOT_TTL_SECONDS },
     { key: COMBINED_PROPS_PAINT_SNAPSHOT_CACHE_KEY, value: paint, ttlSeconds: COMBINED_PROPS_SNAPSHOT_TTL_SECONDS },
   ];
-  if (combinedSnapshotPropCount(merged) > 0) {
-    entries.push(
-      { key: COMBINED_SNAPSHOT_LAST_GOOD_KEY, value: merged, ttlSeconds: COMBINED_PROPS_LAST_GOOD_TTL_SECONDS },
-      { key: COMBINED_PAINT_LAST_GOOD_KEY, value: paint, ttlSeconds: COMBINED_PROPS_LAST_GOOD_TTL_SECONDS }
-    );
-  }
   await sharedCache.setJSONMany(entries);
   return merged;
 }
