@@ -291,7 +291,7 @@ async function readRedisSnapshot(gameKey: string): Promise<NblPlayerPropSnapshot
   }
 }
 
-/** Write when lines change; skip identical rewrites so */5 odds cron stays fast without bandwidth spam. */
+/** Write when lines change; skip identical rewrites so 5m odds cron stays fast without bandwidth spam. */
 async function writeRedisSnapshot(snap: NblPlayerPropSnapshot): Promise<void> {
   const key = `${REDIS_PREFIX}${snap.gameKey}`;
   const fpKey = `${REDIS_PREFIX}fp:${snap.gameKey}`;
