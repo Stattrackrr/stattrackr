@@ -4,7 +4,7 @@
   "homeTeam": "Illawarra Hawks",
   "awayTeam": "Melbourne United",
   "commenceTime": "2026-12-20T04:00:00.000Z",
-  "capturedAt": "2026-12-18T13:50:49.127Z",
+  "capturedAt": "2026-12-18T18:29:45.673Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -26,7 +26,7 @@
     "TABtouch",
     "Unibet"
   ],
-  "lineCount": 3562,
+  "lineCount": 3563,
   "lines": [
     {
       "player": "Cole Anthony",
@@ -46332,6 +46332,19 @@
       "over": "+180",
       "under": "N/A",
       "overDecimal": 2.8,
+      "underDecimal": null
+    },
+    {
+      "player": "Makur Maker",
+      "playerKey": "makur maker",
+      "book": "Ladbrokes",
+      "stat": "pra",
+      "kind": "milestone",
+      "line": 44.5,
+      "label": "45+",
+      "over": "+1300",
+      "under": "N/A",
+      "overDecimal": 14,
       "underDecimal": null
     }
   ]

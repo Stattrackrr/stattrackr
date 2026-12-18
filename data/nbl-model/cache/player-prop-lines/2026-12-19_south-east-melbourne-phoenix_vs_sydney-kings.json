@@ -4,7 +4,7 @@
   "homeTeam": "South East Melbourne Phoenix",
   "awayTeam": "Sydney Kings",
   "commenceTime": "2026-12-19T09:00:00.000Z",
-  "capturedAt": "2026-12-18T13:50:49.127Z",
+  "capturedAt": "2026-12-18T18:29:45.673Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -26,7 +26,7 @@
     "BetMGM",
     "Betnation_nl"
   ],
-  "lineCount": 3253,
+  "lineCount": 3260,
   "lines": [
     {
       "player": "Andrew Carr",
@@ -42315,6 +42315,97 @@
       "over": "+1500",
       "under": "N/A",
       "overDecimal": 16,
+      "underDecimal": null
+    },
+    {
+      "player": "D'Shawn Schwartz",
+      "playerKey": "d shawn schwartz",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 24.5,
+      "label": "25+",
+      "over": "+700",
+      "under": "N/A",
+      "overDecimal": 8,
+      "underDecimal": null
+    },
+    {
+      "player": "Jayden Stone",
+      "playerKey": "jayden stone",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 14.5,
+      "label": "15+",
+      "over": "+750",
+      "under": "N/A",
+      "overDecimal": 8.5,
+      "underDecimal": null
+    },
+    {
+      "player": "Nathan Sobey",
+      "playerKey": "nathan sobey",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 14.5,
+      "label": "15+",
+      "over": "-1111",
+      "under": "N/A",
+      "overDecimal": 1.09,
+      "underDecimal": null
+    },
+    {
+      "player": "Tanner Krebs",
+      "playerKey": "tanner krebs",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 14.5,
+      "label": "15+",
+      "over": "+380",
+      "under": "N/A",
+      "overDecimal": 4.8,
+      "underDecimal": null
+    },
+    {
+      "player": "Torrey Craig",
+      "playerKey": "torrey craig",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 24.5,
+      "label": "25+",
+      "over": "+650",
+      "under": "N/A",
+      "overDecimal": 7.5,
+      "underDecimal": null
+    },
+    {
+      "player": "Will Cherry",
+      "playerKey": "will cherry",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 14.5,
+      "label": "15+",
+      "over": "+900",
+      "under": "N/A",
+      "overDecimal": 10,
+      "underDecimal": null
+    },
+    {
+      "player": "Yannis Morin",
+      "playerKey": "yannis morin",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 14.5,
+      "label": "15+",
+      "over": "+360",
+      "under": "N/A",
+      "overDecimal": 4.6,
       "underDecimal": null
     }
   ]
