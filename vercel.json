@@ -24,31 +24,31 @@
     },
     {
       "path": "/api/cron/refresh-tennis-odds",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/refresh-nbl-odds",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/refresh-nba-odds",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/refresh-nba-odds-near",
-      "schedule": "*/10 * * * *"
+      "schedule": "*/3 * * * *"
     },
     {
       "path": "/api/cron/nba-prop-log",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/nba-lag-poll",
-      "schedule": "*/15 * * * *"
+      "schedule": "* * * * *"
     },
     {
       "path": "/api/cron/tennis-log",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/3 * * * *"
     },
     {
       "path": "/api/cron/nba-officials",
@@ -80,23 +80,23 @@
     },
     {
       "path": "/api/cron/refresh-combined-props",
-      "schedule": "0 * * * *"
+      "schedule": "*/20 * * * *"
     },
     {
       "path": "/api/cron/warm-tools",
-      "schedule": "*/15 * * * *"
+      "schedule": "* * * * *"
     },
     {
       "path": "/api/cron/warm-tools-bonus",
-      "schedule": "*/30 * * * *"
+      "schedule": "* * * * *"
     },
     {
       "path": "/api/cron/refresh-tennis-upcoming",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/refresh-tennis-dvp",
-      "schedule": "0 * * * *"
+      "schedule": "*/20 * * * *"
     },
     {
       "path": "/api/cron/refresh-tennis-ai",
@@ -108,35 +108,35 @@
     },
     {
       "path": "/api/cron/ai-picks-grade-tennis",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/ai-picks-run",
-      "schedule": "5,35 * * * *"
+      "schedule": "5,20,35,50 * * * *"
     },
     {
       "path": "/api/cron/ai-picks-quote-log",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/ai-picks-soccer-shadow",
-      "schedule": "8,38 * * * *"
+      "schedule": "8,23,38,53 * * * *"
     },
     {
       "path": "/api/cron/soccer-shadow-snaps",
-      "schedule": "*/30 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/ai-picks-learn",
       "schedule": "30 16 * * *"
     },
     {
-      "path": "/api/cron/warm-soccer-af?yearsBack=1&maxFixtures=60&maxRequests=200&warmH2h=0",
-      "schedule": "11 * * * *"
+      "path": "/api/cron/warm-soccer-af?yearsBack=1&maxFixtures=120&maxRequests=500&warmH2h=0",
+      "schedule": "11,26,41,56 * * * *"
     },
     {
-      "path": "/api/cron/warm-soccer-af?yearsBack=3&maxFixtures=80&maxRequests=250&warmSte=0",
-      "schedule": "15 4 * * *"
+      "path": "/api/cron/warm-soccer-af?yearsBack=3&maxFixtures=180&maxRequests=700&warmSte=0",
+      "schedule": "15 */2 * * *"
     },
     {
       "path": "/api/cron/warm-soccer-ste?yearsBack=1",

@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import sharedCache from '@/lib/sharedCache';
 import type { CombinedAflGame, CombinedPlayerProp, CombinedPropsSnapshot } from '@/lib/combinedPropsSnapshotTypes';
 import {
@@ -20,8 +21,24 @@ export const COMBINED_PROPS_PAINT_SNAPSHOT_CACHE_KEY = 'combined_props_snapshot_
 
 const COMBINED_SNAPSHOT_LAST_GOOD_KEY = 'combined_props_snapshot_last_good_v2';
 const COMBINED_PAINT_LAST_GOOD_KEY = 'combined_props_snapshot_paint_last_good_v2';
+const COMBINED_SNAPSHOT_FP_KEY = 'combined_props_snapshot_fp_v9';
 const COMBINED_PROPS_SNAPSHOT_TTL_SECONDS = 8 * 60 * 60;
 const COMBINED_PROPS_LAST_GOOD_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+function combinedSnapshotFingerprint(snapshot: CombinedPropsSnapshot): string {
+  // Ignore clock fields so identical sport payloads do not rewrite multi‑MB keys.
+  return createHash('sha1')
+    .update(
+      JSON.stringify({
+        nba: snapshot.nba,
+        afl: snapshot.afl,
+        tennis: snapshot.tennis,
+        nbl: snapshot.nbl,
+        soccer: snapshot.soccer,
+      })
+    )
+    .digest('hex');
+}
 
 const COMBINED_SNAPSHOT_READ_KEYS = [
   COMBINED_PROPS_SNAPSHOT_CACHE_KEY,
@@ -313,9 +330,17 @@ export async function persistCombinedPropsSnapshot(
   };
   // Live keys only — last_good doubled billed bandwidth on every sport upsert.
   // Reads still fall back to any existing last_good keys until they expire.
-  const entries: Array<{ key: string; value: CombinedPropsSnapshot; ttlSeconds: number }> = [
+  const fp = combinedSnapshotFingerprint(merged);
+  try {
+    const prevFp = await sharedCache.getJSON<string>(COMBINED_SNAPSHOT_FP_KEY);
+    if (prevFp === fp) return previousFull || merged;
+  } catch {
+    /* write anyway */
+  }
+  const entries: Array<{ key: string; value: unknown; ttlSeconds: number }> = [
     { key: COMBINED_PROPS_SNAPSHOT_CACHE_KEY, value: merged, ttlSeconds: COMBINED_PROPS_SNAPSHOT_TTL_SECONDS },
     { key: COMBINED_PROPS_PAINT_SNAPSHOT_CACHE_KEY, value: paint, ttlSeconds: COMBINED_PROPS_SNAPSHOT_TTL_SECONDS },
+    { key: COMBINED_SNAPSHOT_FP_KEY, value: fp, ttlSeconds: COMBINED_PROPS_SNAPSHOT_TTL_SECONDS },
   ];
   await sharedCache.setJSONMany(entries);
   return merged;
