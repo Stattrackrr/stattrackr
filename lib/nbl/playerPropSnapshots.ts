@@ -3,6 +3,7 @@
  * Live board vanishes after tip — these files keep closing O/Us / milestones.
  */
 
+import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { decimalToAmerican } from '@/lib/currencyUtils';
@@ -290,9 +291,26 @@ async function readRedisSnapshot(gameKey: string): Promise<NblPlayerPropSnapshot
   }
 }
 
-/** Stop rewriting ~1MB/game into Redis every cron tick — existing keys still serve reads. */
-async function writeRedisSnapshot(_snap: NblPlayerPropSnapshot): Promise<void> {
-  return;
+/** Write when lines change; skip identical rewrites so */5 odds cron stays fast without bandwidth spam. */
+async function writeRedisSnapshot(snap: NblPlayerPropSnapshot): Promise<void> {
+  const key = `${REDIS_PREFIX}${snap.gameKey}`;
+  const fpKey = `${REDIS_PREFIX}fp:${snap.gameKey}`;
+  const fp = createHash('sha1')
+    .update(JSON.stringify({ lines: snap.lines, closing: snap.closing, lineCount: snap.lineCount }))
+    .digest('hex');
+  try {
+    const prevFp = await sharedCache.getJSON<string>(fpKey);
+    if (prevFp === fp) return;
+  } catch {
+    /* write anyway */
+  }
+  await sharedCache.setJSON(key, snap, REDIS_TTL_SECONDS);
+  await sharedCache.setJSON(fpKey, fp, REDIS_TTL_SECONDS);
+  const index = (await sharedCache.getJSON<string[]>(REDIS_INDEX_KEY)) ?? [];
+  if (!index.includes(snap.gameKey)) {
+    index.push(snap.gameKey);
+    await sharedCache.setJSON(REDIS_INDEX_KEY, index, REDIS_TTL_SECONDS);
+  }
 }
 
 export async function listNblPlayerPropSnapshotsFromRedis(): Promise<NblPlayerPropSnapshot[]> {

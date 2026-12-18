@@ -1,14 +1,15 @@
 /**
- * Shared Bonus Flipper + expanded-Tools odds board — cron writes every ~15m;
+ * Shared Bonus Flipper + expanded-Tools odds board — cron warms every ~1m;
  * Find / tools only read Redis/memory (zero odds-api.net). Skips NBA/NBL/tennis
  * (those have dedicated writers). Reuses fresh event snapshots so each tick
  * only spends OddsNet credits on stale/missing events.
  *
- * Size control is Bonus Flipper Redis only: slim item fields, keep player props,
- * and hard-cap under ~1.5MB so Upstash bandwidth stays bounded. Other tools
- * boards are untouched.
+ * Cost control (not slowdown): slim item fields, hard-cap under ~1.5MB, skip
+ * Redis SET when the board fingerprint is unchanged, never round-trip GET after
+ * SET. Other tools boards are untouched.
  */
 
+import { createHash } from 'crypto';
 import { gzipSync } from 'zlib';
 import sharedCache from '@/lib/sharedCache';
 import { TOOLS_SHARP_BOOKS, TOOLS_SOFT_BOOKS } from './books';
@@ -19,13 +20,18 @@ import { toolsCacheGetEntry, toolsCacheSet } from './cache';
 
 const MEM_KEY = 'bonus-live-board:v1';
 const REDIS_KEY = 'tools:bonus-live-board:v1';
-/** 30m cron + skew — Find serves this window only. */
-export const BONUS_BOARD_MAX_AGE_MS = 32 * 60_000;
+/** Tiny age/fingerprint key so quiet minutes refresh freshness without rewriting the board body. */
+const REDIS_META_KEY = 'tools:bonus-live-board:meta:v1';
+/** 1m cron + skew — Find serves this window only. */
+export const BONUS_BOARD_MAX_AGE_MS = 16 * 60_000;
 const REDIS_TTL_SEC = 20 * 60;
-/** Cap hard — Upstash bills bandwidth; keep bonus board tiny while usage is emergency-high. */
-const REDIS_SAFE_MAX_BYTES = 512 * 1024;
+/** Body can outlive quiet ticks; meta TTL is what Find uses for freshness. */
+const REDIS_BODY_TTL_SEC = 2 * 60 * 60;
+/** Slim + cap — minute cadence stays; multi‑MB bodies were the bill spike. */
+const REDIS_SAFE_MAX_BYTES = 1.5 * 1024 * 1024;
 
 type Stored = { at: number; live: BonusLiveResult };
+type BoardMeta = { at: number; fp: string };
 
 /** Coverage seed book — sportsbet lists the widest AU slate. */
 const WARM_SEED_BOOK = 'sportsbet';
@@ -131,10 +137,17 @@ export async function readBonusLiveBoard(): Promise<{ live: BonusLiveResult; age
     return { live: mem.value.live, ageMs: Date.now() - mem.at, at: mem.at };
   }
   try {
-    const remote = await sharedCache.getJSON<Stored>(REDIS_KEY);
-    if (remote?.live && Number(remote.at) > 0) {
-      toolsCacheSet(MEM_KEY, remote, remote.at);
-      return { live: remote.live, ageMs: Date.now() - remote.at, at: remote.at };
+    const [remote, meta] = await Promise.all([
+      sharedCache.getJSON<Stored>(REDIS_KEY),
+      sharedCache.getJSON<BoardMeta>(REDIS_META_KEY).catch(() => null),
+    ]);
+    if (remote?.live) {
+      const at = Number(meta?.at) > 0 ? Number(meta!.at) : Number(remote.at) > 0 ? Number(remote.at) : 0;
+      if (at > 0) {
+        const stored: Stored = { at, live: remote.live };
+        toolsCacheSet(MEM_KEY, stored, at);
+        return { live: remote.live, ageMs: Date.now() - at, at };
+      }
     }
   } catch {
     /* fall through */
@@ -148,7 +161,18 @@ export async function readWarmBonusLive(): Promise<{ live: BonusLiveResult; ageM
   return warm ? { live: warm.live, ageMs: warm.ageMs } : null;
 }
 
-export type BonusWarmWriteResult = { persisted: boolean; bytes: number; events: number; at: number };
+export type BonusWarmWriteResult = {
+  persisted: boolean;
+  bytes: number;
+  events: number;
+  at: number;
+  skippedUnchanged?: boolean;
+};
+
+function bonusBoardFingerprint(live: BonusLiveResult): string {
+  // Omit `at` so quiet minutes do not rewrite multi‑hundred‑KB bodies.
+  return createHash('sha1').update(JSON.stringify(live)).digest('hex');
+}
 
 export async function writeWarmBonusLive(live: BonusLiveResult): Promise<BonusWarmWriteResult> {
   const trimmed = trimToRedisLimit(live);
@@ -159,9 +183,24 @@ export async function writeWarmBonusLive(live: BonusLiveResult): Promise<BonusWa
     console.warn(`[bonusWarm] board ${trimmed.bytes} bytes still over Redis cap; Find may stay stale`);
   }
   try {
+    const fp = bonusBoardFingerprint(trimmed.live);
+    const meta: BoardMeta = { at, fp };
+    const prevMeta = await sharedCache.getJSON<BoardMeta>(REDIS_META_KEY).catch(() => null);
+    if (prevMeta?.fp === fp) {
+      // Quiet minute: refresh freshness meta only (bytes ≪ board body).
+      await sharedCache.setJSON(REDIS_META_KEY, meta, REDIS_TTL_SEC, { skipMemory: true });
+      return {
+        persisted: true,
+        bytes: trimmed.bytes,
+        events: trimmed.live.snapshots.length,
+        at,
+        skippedUnchanged: true,
+      };
+    }
     // skipMemory: Redis miss must not be masked by process memory.
     // Do not round-trip GET after SET — that doubled billed bandwidth on a multi‑MB key.
-    await sharedCache.setJSON(REDIS_KEY, stored, REDIS_TTL_SEC, { skipMemory: true });
+    await sharedCache.setJSON(REDIS_KEY, stored, REDIS_BODY_TTL_SEC, { skipMemory: true });
+    await sharedCache.setJSON(REDIS_META_KEY, meta, REDIS_TTL_SEC, { skipMemory: true });
     return { persisted: true, bytes: trimmed.bytes, events: trimmed.live.snapshots.length, at };
   } catch (err) {
     console.warn('[bonusWarm] Redis write failed', err instanceof Error ? err.message : err);
