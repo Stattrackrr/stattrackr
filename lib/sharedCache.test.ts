@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import sharedCache, { withRedisReadMetrics } from './sharedCache';
+import sharedCache from './sharedCache';
+import { withRedisReadMetrics } from './cronRedisMetrics';
 
 function mockUpstash(t: TestContext, respond: (command: string[]) => unknown) {
   const original = process.env;

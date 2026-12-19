@@ -13,7 +13,6 @@
  */
 
 import { createHash } from 'crypto';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { gunzipSync, gzipSync } from 'zlib';
 
 function upstashRestUrl(): string {
@@ -124,23 +123,16 @@ if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development' &&
 // Simple per-process fallback
 const memory = new Map<string, { v: any; exp: number }>();
 
-// A single aggregate per instrumented background job, never Redis keys or values.
-// Counts submitted reads (including retries), not provider billing or HTTP overhead.
-const readMetrics = new AsyncLocalStorage<{ get: number; mget: number; keys: number; valueBytes: number }>();
-
-export function withRedisReadMetrics<Args extends unknown[], T>(job: string, handler: (...args: Args) => Promise<T>) {
-  return async (...args: Args): Promise<T> => {
-    const counters = { get: 0, mget: 0, keys: 0, valueBytes: 0 };
-    try {
-      return await readMetrics.run(counters, handler, ...args);
-    } finally {
-      if (counters.keys) console.info('[redis-reads]', { job, ...counters });
-    }
-  };
+// Some shared odds helpers are also imported by client components. Only the
+// cron entry points install a reader, keeping Node async hooks server-side.
+export type RedisReadMetrics = { get: number; mget: number; keys: number; valueBytes: number };
+let currentReadMetrics: (() => RedisReadMetrics | undefined) | undefined;
+export function registerRedisReadMetrics(reader: () => RedisReadMetrics | undefined) {
+  currentReadMetrics = reader;
 }
 
 function countReads(commands: unknown[][]) {
-  const counters = readMetrics.getStore();
+  const counters = currentReadMetrics?.();
   if (!counters) return;
   for (const cmd of commands) {
     if (cmd[0] === 'GET') counters.get++;
@@ -151,7 +143,7 @@ function countReads(commands: unknown[][]) {
 }
 
 function countReadBytes(commands: unknown[][], rows: unknown[]) {
-  const counters = readMetrics.getStore();
+  const counters = currentReadMetrics?.();
   if (!counters) return;
   rows.forEach((row, i) => {
     const op = commands[i]?.[0];

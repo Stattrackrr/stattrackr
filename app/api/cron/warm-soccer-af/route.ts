@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
-import { withRedisReadMetrics } from '@/lib/sharedCache';
+import { withRedisReadMetrics } from '@/lib/cronRedisMetrics';
 import {
   reconcileSoccerTeamResultsFromWarmed,
   warmSoccerAfClubCache,

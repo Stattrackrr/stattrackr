@@ -1,6 +1,6 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
-import { withRedisReadMetrics } from '@/lib/sharedCache';
+import { withRedisReadMetrics } from '@/lib/cronRedisMetrics';
 import { bakeCachedTennisDvp } from '@/lib/tennis/playerPropsList';
 import { rebuildTennisDvpStore, tennisDvpStoreSummary } from '@/lib/tennis/refreshDvpAndProps';
 

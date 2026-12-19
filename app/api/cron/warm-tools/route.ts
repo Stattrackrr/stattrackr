@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
-import { withRedisReadMetrics } from '@/lib/sharedCache';
+import { withRedisReadMetrics } from '@/lib/cronRedisMetrics';
 import { sendToolsArbPush } from '@/lib/push/send';
 import { resolveSports, runOpportunitiesScan } from '@/lib/tools/runScan';
 
