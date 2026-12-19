@@ -227,7 +227,20 @@ function preservePopulatedSportSlices(
  * multi‑MB serialize that stalls the Node event loop. Keep prior paint soccer props
  * when the merged slate grew a lot; always take canonical games for SportMark.
  */
-const PAINT_SOCCER_PROP_SOFT_CAP = 1200;
+export const PAINT_SOCCER_PROP_SOFT_CAP = 1200;
+
+/** Combined paint must stay small even when the stored paint snapshot already holds the full soccer board. */
+export function capCombinedPaintSoccer(snapshot: CombinedPropsSnapshot): CombinedPropsSnapshot {
+  const props = Array.isArray(snapshot.soccer?.props) ? snapshot.soccer.props : [];
+  if (!snapshot.soccer || props.length <= PAINT_SOCCER_PROP_SOFT_CAP) return snapshot;
+  return {
+    ...snapshot,
+    soccer: {
+      ...snapshot.soccer,
+      props: props.slice(0, PAINT_SOCCER_PROP_SOFT_CAP),
+    },
+  };
+}
 
 function enrichSoccerPropsCompetitionFromGames(
   props: CombinedPlayerProp[],

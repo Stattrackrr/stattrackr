@@ -3,6 +3,7 @@ import {
   attachCachedTennisSlice,
   combinedSnapshotPropCount,
   filterCombinedSnapshotAflEligibility,
+  capCombinedPaintSoccer,
   getCombinedPropsPaintSnapshot,
   getCombinedPropsSnapshot,
   slimCombinedPropsSnapshotForClient,
@@ -249,7 +250,8 @@ async function attachCachedSoccerList(
     };
   }
 
-  const useFullList = opts?.preferFullList === true || currentLen === 0;
+  // Paint responses keep the cached slice. The full soccer list is ~10MB and stalls All.
+  const useFullList = opts?.preferFullList === true;
   const props = useFullList
     ? payload.data
     : enrichSoccerPaintPropsCompetition(currentProps, games);
@@ -340,13 +342,23 @@ export async function GET(request: NextRequest) {
         : Promise.resolve(painted),
       needNba ? settleSportAttach(painted, attachCachedNbaList(painted)) : Promise.resolve(painted),
     ]);
-    const merged: CombinedPropsSnapshot = isolateCombinedSnapshotSports({
-      ...painted,
-      nba: withNba.nba,
-      tennis: withTennis.tennis,
-      nbl: withNbl.nbl,
-      soccer: withSoccer.soccer,
-    });
+    const merged: CombinedPropsSnapshot = isolateCombinedSnapshotSports(
+      wantsFull
+        ? {
+            ...painted,
+            nba: withNba.nba,
+            tennis: withTennis.tennis,
+            nbl: withNbl.nbl,
+            soccer: withSoccer.soccer,
+          }
+        : capCombinedPaintSoccer({
+            ...painted,
+            nba: withNba.nba,
+            tennis: withTennis.tennis,
+            nbl: withNbl.nbl,
+            soccer: withSoccer.soccer,
+          })
+    );
     const hasProps = combinedSnapshotPropCount(merged) > 0;
     return NextResponse.json(
       {

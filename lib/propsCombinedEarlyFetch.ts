@@ -21,7 +21,7 @@ let earlySoccerPromise: Promise<PropsListPayload | null> | null = null;
 /** Bound both the connection and the JSON body. One stalled feed must not block All. */
 export async function fetchPropsJson<T>(url: string, cache: RequestCache = 'no-store'): Promise<T | null> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8_000);
+  const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
     const response = await fetch(url, { cache, signal: controller.signal });
     return response.ok ? await response.json() as T : null;

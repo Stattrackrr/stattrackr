@@ -8741,6 +8741,67 @@ export default function NBALandingPage() {
       // Soccer: fetched in parallel with combined and merged before first apply.
       }
 
+      const paintSportList = async (
+        sport: 'nbl' | 'atp' | 'wta',
+        url: string
+      ) => {
+        try {
+          const listRes = await fetchSecondaryPropsList(url);
+          const listData = await listRes.json();
+          if (!listRes.ok || propsSportRef.current !== 'combined') return;
+          const { aggregated, games } = aggregateSecondaryListPayload(listData, sport);
+          if (sport === 'nbl') {
+            const nblRows = aggregated.filter(isNblListProp);
+            if (nblRows.length === 0) return;
+            applyCombinedSnapshot(
+              buildProgressiveSnapshot({
+                nbl: {
+                  ok: true,
+                  status: listRes.status,
+                  lastUpdated: null,
+                  nextUpdate: null,
+                  ingestMessage: null,
+                  noNblOdds: false,
+                  games,
+                  props: nblRows,
+                },
+              }),
+              { persistCaches: false }
+            );
+            return;
+          }
+          const tennisRows = aggregated.filter(isTennisListProp);
+          if (tennisRows.length === 0) return;
+          const otherTour = sport === 'wta' ? 'atp' : 'wta';
+          const kept = tennisCombinedPropsRef.current.filter(
+            (row) => isTennisListProp(row) && propsSportFromTennisTour(row.team || row.homeTeamCode) === otherTour
+          );
+          applyCombinedSnapshot(
+            buildProgressiveSnapshot({
+              tennis: {
+                ok: true,
+                status: listRes.status,
+                lastUpdated: null,
+                nextUpdate: null,
+                ingestMessage: null,
+                noTennisOdds: false,
+                games,
+                props: [...kept, ...tennisRows],
+              },
+            }),
+            { persistCaches: false }
+          );
+        } catch {
+          // Each sport paints from its own list even if combined is still downloading.
+        }
+      };
+
+      if (NBL_PUBLIC_ENABLED) void paintSportList('nbl', '/api/nbl/player-props/list');
+      if (TENNIS_PUBLIC_ENABLED) {
+        void paintSportList('atp', '/api/tennis/player-props/list?tour=ATP');
+        void paintSportList('wta', '/api/tennis/player-props/list?tour=WTA');
+      }
+
       const params = new URLSearchParams();
       if (forceRefresh) params.set('refresh', '1');
       if (debugStats) params.set('debugStats', '1');
