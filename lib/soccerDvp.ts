@@ -732,36 +732,12 @@ export async function buildSoccerRoleDvpFromAf(options: {
   };
 }
 
-/**
- * Build league DVP matrix from API-Football player game logs in Redis.
- * Outfield roles use attack/create metrics (+ tackles); GK role uses saves / passes / conceded.
- */
-export async function buildSoccerLeagueDvpMatrixFromAf(options: {
-  leagueId: number;
-  seasonYear: number;
-  timeframe: SoccerDvpTimeframe;
-  competitionName: string;
-  competitionCountry?: string | null;
-}): Promise<SoccerDvpLeagueMatrixResult> {
-  const { readSoccerAfRoster, readSoccerAfPlayerLogs } = await import('@/lib/soccer/clubCache');
-  const filter: OpponentBreakdownLeagueFilter = {
-    competitionName: options.competitionName,
-    competitionCountry: options.competitionCountry || null,
-  };
-  const roster = await readSoccerAfRoster(options.leagueId, options.seasonYear);
+/** All three windows use the same inputs. Keep just the matching season's rows. */
+export async function loadSoccerAfDvpRows(leagueId: number, seasonYear: number) {
+  const { readSoccerAfRoster, readSoccerAfPlayerLogsMany } = await import('@/lib/soccer/clubCache');
+  const roster = await readSoccerAfRoster(leagueId, seasonYear);
   const players = roster?.players ?? [];
-  if (!players.length) {
-    return {
-      mode: 'no-data',
-      competitionLabel: competitionLabel(filter),
-      timeframe: options.timeframe,
-      opponentsSampled: 0,
-      opponents: [],
-      roles: ROLE_DEFS.map((role) => ({ id: role.id, label: role.label })),
-      opponentRows: [],
-      note: 'No API-Football roster cache for this league/season.',
-    };
-  }
+  if (!players.length) return null;
 
   type AfRow = {
     match: { matchId: string; kickoffUnix: number; opponent: string };
@@ -773,14 +749,14 @@ export async function buildSoccerLeagueDvpMatrixFromAf(options: {
   const batchSize = 40;
   for (let i = 0; i < players.length; i += batchSize) {
     const batch = players.slice(i, i + batchSize);
-    const logs = await Promise.all(batch.map((p) => readSoccerAfPlayerLogs(p.playerId)));
+    const logs = await readSoccerAfPlayerLogsMany(batch.map((p) => p.playerId));
     for (let j = 0; j < batch.length; j += 1) {
       const player = batch[j];
       const cached = logs[j];
       if (!cached?.games?.length) continue;
       for (const game of cached.games) {
-        if (game.leagueId !== options.leagueId) continue;
-        if (game.season !== options.seasonYear) continue;
+        if (game.leagueId !== leagueId) continue;
+        if (game.season !== seasonYear) continue;
         if ((game.minutes ?? 0) <= 0) continue;
         const roles = rolesFromAfPosition(game.position);
         const fallbackRoles =
@@ -808,6 +784,37 @@ export async function buildSoccerLeagueDvpMatrixFromAf(options: {
     }
   }
 
+  return rowsByOpponent;
+}
+
+/** Build one DVP window, optionally reusing a single league/season warm's inputs. */
+export async function buildSoccerLeagueDvpMatrixFromAf(options: {
+  leagueId: number;
+  seasonYear: number;
+  timeframe: SoccerDvpTimeframe;
+  competitionName: string;
+  competitionCountry?: string | null;
+  rows?: Awaited<ReturnType<typeof loadSoccerAfDvpRows>>;
+}): Promise<SoccerDvpLeagueMatrixResult> {
+  const filter: OpponentBreakdownLeagueFilter = {
+    competitionName: options.competitionName,
+    competitionCountry: options.competitionCountry || null,
+  };
+  const rowsByOpponent = options.rows === undefined
+    ? await loadSoccerAfDvpRows(options.leagueId, options.seasonYear)
+    : options.rows;
+  if (!rowsByOpponent) {
+    return {
+      mode: 'no-data',
+      competitionLabel: competitionLabel(filter),
+      timeframe: options.timeframe,
+      opponentsSampled: 0,
+      opponents: [],
+      roles: ROLE_DEFS.map((role) => ({ id: role.id, label: role.label })),
+      opponentRows: [],
+      note: 'No API-Football roster cache for this league/season.',
+    };
+  }
   const recentLimit =
     options.timeframe === 'last5' ? 5 : options.timeframe === 'last10' ? 10 : null;
 

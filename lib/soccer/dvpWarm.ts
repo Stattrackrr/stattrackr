@@ -13,7 +13,7 @@ import {
   writeSoccerAfDvpMatrix,
   type SoccerAfDvpTimeframe,
 } from '@/lib/soccer/clubCache';
-import { buildSoccerLeagueDvpMatrixFromAf } from '@/lib/soccerDvp';
+import { buildSoccerLeagueDvpMatrixFromAf, loadSoccerAfDvpRows } from '@/lib/soccerDvp';
 
 export const SOCCER_DVP_WARM_TIMEFRAMES: SoccerAfDvpTimeframe[] = ['season', 'last10', 'last5'];
 
@@ -73,7 +73,8 @@ async function warmOneSlot(
   league: SoccerClubLeague,
   season: number,
   timeframe: SoccerAfDvpTimeframe,
-  force: boolean
+  force: boolean,
+  inputs: { rows?: Awaited<ReturnType<typeof loadSoccerAfDvpRows>> }
 ): Promise<SoccerDvpWarmSlotResult> {
   const slot: SoccerDvpWarmSlotResult = {
     leagueId: league.leagueId,
@@ -95,7 +96,11 @@ async function warmOneSlot(
     }
   }
 
+  if (inputs.rows === undefined) {
+    inputs.rows = await loadSoccerAfDvpRows(league.leagueId, season);
+  }
   const matrix = await buildSoccerLeagueDvpMatrixFromAf({
+    rows: inputs.rows,
     leagueId: league.leagueId,
     seasonYear: season,
     timeframe,
@@ -149,9 +154,11 @@ export async function warmSoccerDvpStats(
 
   for (const season of seasons) {
     for (const league of leagues) {
+      // Lazy so a fully warm league reads no player logs. Never share across jobs.
+      const inputs = {};
       for (const timeframe of uniqueTimeframes) {
         try {
-          const slot = await warmOneSlot(league, season, timeframe, force);
+          const slot = await warmOneSlot(league, season, timeframe, force, inputs);
           slots.push(slot);
           if (slot.skipped) skipped += 1;
           else if (slot.ok) warmed += 1;
