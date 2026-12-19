@@ -11,6 +11,7 @@ import {
   resolveDomesticLeagueIdForTeam,
 } from '@/lib/soccer/clubDomesticResolve';
 import { soccerLeagueSupportsXgstats } from '@/lib/soccer/xgstats/leagues';
+import { withShotChartWarm } from '@/lib/soccer/xgstats/shotChart';
 import { isAfPlayerId } from '@/lib/soccer/clubIds';
 import { GET as nextGameGET } from '@/app/api/soccer/af/next-game/route';
 import { GET as dvpGET } from '@/app/api/soccer/dvp/route';
@@ -237,7 +238,7 @@ export async function GET(request: NextRequest) {
   const failed: string[] = [];
   failed.push(...(await runAll(shared, PLAYER_CONCURRENCY)));
   failed.push(...(await runAll(perTeam, PLAYER_CONCURRENCY)));
-  failed.push(...(await runAll(dedupedPlayers, PLAYER_CONCURRENCY)));
+  failed.push(...(await withShotChartWarm(() => runAll(dedupedPlayers, PLAYER_CONCURRENCY))));
 
   return NextResponse.json({
     success: failed.length === 0,

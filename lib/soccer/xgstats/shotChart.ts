@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import sharedCache from '@/lib/sharedCache';
 import {
   readXgstatsDefense,
   readXgstatsLeagueIndex,
@@ -5,6 +7,7 @@ import {
   writeXgstatsDefense,
   writeXgstatsLeagueIndex,
   writeXgstatsPlayerShots,
+  xgstatsPlayerShotsKey,
   type XgstatsLeagueIndexCache,
   type XgstatsPlayerShotsCache,
 } from '@/lib/soccer/xgstats/cache';
@@ -117,7 +120,45 @@ function isLeagueIndexComplete(cached: XgstatsLeagueIndexCache | null | undefine
   return teams >= 10 && players >= 100;
 }
 
-async function loadLeagueIndex(leagueSlug: string): Promise<XgstatsLeagueIndexCache> {
+// Every player lookup searches the same small set of league indexes. Share
+// completed and in-flight loads only inside this run, never with a user request.
+const warmData = new AsyncLocalStorage<{
+  indexes: Map<string, Promise<XgstatsLeagueIndexCache>>;
+  defense: Map<string, ReturnType<typeof loadLeagueShots>>;
+}>();
+
+export function withShotChartWarm<T>(run: () => Promise<T>): Promise<T> {
+  return warmData.run({ indexes: new Map(), defense: new Map() }, run);
+}
+
+async function reuseInWarm<T>(
+  cache: Map<string, Promise<T>> | undefined,
+  key: string,
+  load: () => Promise<T>,
+  complete: (value: T) => boolean
+): Promise<T> {
+  if (!cache) return load();
+  const existing = cache.get(key);
+  if (existing) return existing;
+  const pending = load();
+  cache.set(key, pending);
+  try {
+    const result = await pending;
+    if (!complete(result)) cache.delete(key);
+    return result;
+  } catch (err) {
+    cache.delete(key);
+    throw err;
+  }
+}
+
+function loadLeagueIndex(leagueSlug: string) {
+  return reuseInWarm<XgstatsLeagueIndexCache>(
+    warmData.getStore()?.indexes, leagueSlug, () => readOrBuildLeagueIndex(leagueSlug), isLeagueIndexComplete
+  );
+}
+
+async function readOrBuildLeagueIndex(leagueSlug: string): Promise<XgstatsLeagueIndexCache> {
   const cached = await readXgstatsLeagueIndex(leagueSlug);
   if (isLeagueIndexComplete(cached)) return cached!;
 
@@ -586,29 +627,12 @@ export async function loadSoccerDefenseShotChart(opts: {
     };
   }
 
-  const index = await loadLeagueIndex(leagueSlug);
-  // Wider sample so opp situation ranks cover most clubs (was 80 → sparse N/A).
-  const shooters = index.players.slice(0, 160);
-  const playerCaches = await mapPool(shooters, 5, async (p) => loadPlayerShotsById(p.id, p.slug));
-
-  const shotsByTeam = new Map<string, XgstatsShot[]>();
-  let shooterCount = 0;
-  for (const pc of playerCaches) {
-    if (!pc?.shots?.length) continue;
-    const seasonShots = filterCurrentSeasonShots(pc.shots, seasonYear);
-    if (!seasonShots.length) continue;
-    let contributed = false;
-    for (const shot of seasonShots) {
-      if (shot.league && shot.league !== leagueSlug) continue;
-      const opp = normSoccerName(shot.opponent);
-      if (!opp) continue;
-      const list = shotsByTeam.get(opp) || [];
-      list.push(shot);
-      shotsByTeam.set(opp, list);
-      contributed = true;
-    }
-    if (contributed) shooterCount += 1;
-  }
+  const { shotsByTeam, shooterCount } = await reuseInWarm(
+    warmData.getStore()?.defense,
+    `${leagueSlug}:${seasonYear}`,
+    () => loadLeagueShots(leagueSlug, seasonYear),
+    (data) => data.complete
+  );
 
   const teamKey = findTeamKey(shotsByTeam, teamName);
   if (!teamKey) {
@@ -673,5 +697,43 @@ export async function loadSoccerDefenseShotChart(opts: {
     seasons: currentSeasonLabels(teamShots),
     empty: teamShots.length === 0,
     message: teamShots.length === 0 ? 'No opponent shot chart available.' : undefined,
+  };
+}
+
+async function loadLeagueShots(leagueSlug: string, seasonYear: number): Promise<{
+  shotsByTeam: Map<string, XgstatsShot[]>;
+  shooterCount: number;
+  complete: boolean;
+}> {
+  const index = await loadLeagueIndex(leagueSlug);
+  const shooters = index.players.slice(0, 160);
+  const cachedShots = await sharedCache.getJSONMany<XgstatsPlayerShotsCache>(
+    shooters.map((p) => xgstatsPlayerShotsKey(p.id))
+  );
+  const playerCaches = await mapPool(shooters, 5, async (p, i) => {
+    const cached = cachedShots[i];
+    // Recheck misses before scraping: a concurrent warmer may have filled them.
+    return cached && Array.isArray(cached.shots) ? cached : loadPlayerShotsById(p.id, p.slug);
+  });
+  const shotsByTeam = new Map<string, XgstatsShot[]>();
+  let shooterCount = 0;
+  for (const pc of playerCaches) {
+    if (!pc?.shots?.length) continue;
+    const seasonShots = filterCurrentSeasonShots(pc.shots, seasonYear);
+    let contributed = false;
+    for (const shot of seasonShots) {
+      if (shot.league && shot.league !== leagueSlug) continue;
+      const opp = normSoccerName(shot.opponent);
+      if (!opp) continue;
+      const list = shotsByTeam.get(opp) || [];
+      list.push(shot);
+      shotsByTeam.set(opp, list);
+      contributed = true;
+    }
+    if (contributed) shooterCount += 1;
+  }
+  return {
+    shotsByTeam, shooterCount,
+    complete: isLeagueIndexComplete(index) && playerCaches.every(Boolean),
   };
 }
