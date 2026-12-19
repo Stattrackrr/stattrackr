@@ -3,6 +3,7 @@
  * detailed roles (LB/CB/RW/…), patch those roles onto AF player game logs.
  */
 
+import sharedCache from '@/lib/sharedCache';
 import {
   afLoadFixtureLineups,
   afLoadFixtures,
@@ -14,9 +15,10 @@ import {
 } from '@/lib/soccer/apiFootball';
 import {
   patchSoccerAfPlayerGamePositions,
-  readSoccerAfFixtureLineups,
+  readSoccerAfPlayerLogsMany,
   readSoccerAfRoster,
   readSoccerAfWarmedFixtures,
+  soccerAfFixtureLineupsKey,
   writeSoccerAfFixtureLineups,
   writeSoccerAfRoster,
 } from '@/lib/soccer/clubCache';
@@ -25,7 +27,11 @@ import {
   resolveSoccerClubWarmLeagues,
   type SoccerClubLeague,
 } from '@/lib/soccer/clubLeagues';
-import type { SoccerAfFixtureLineupsCache, SoccerAfTeamLineup } from '@/lib/soccer/clubTypes';
+import type {
+  SoccerAfFixtureLineupsCache,
+  SoccerAfPlayerGameLog,
+  SoccerAfTeamLineup,
+} from '@/lib/soccer/clubTypes';
 import {
   mapLineupSlotsToDetailedRoles,
   preferDetailedSoccerPosition,
@@ -110,20 +116,9 @@ function rolePatchesFromLineup(lineup: SoccerAfTeamLineup, fixtureId: number) {
   return patches;
 }
 
-async function ensureFixtureLineups(
-  fixture: AfFixture,
-  force: boolean
-): Promise<{ cache: SoccerAfFixtureLineupsCache | null; fetched: boolean }> {
-  if (!force) {
-    const cached = await readSoccerAfFixtureLineups(fixture.fixture.id);
-    if (cached?.home?.starters?.length || cached?.away?.starters?.length) {
-      return { cache: cached, fetched: false };
-    }
-  }
+async function fetchFixtureLineups(fixture: AfFixture): Promise<SoccerAfFixtureLineupsCache | null> {
   const rows = await afLoadFixtureLineups(fixture.fixture.id);
-  if (!rows.length) {
-    return { cache: null, fetched: true };
-  }
+  if (!rows.length) return null;
   const mapped = rows.map(mapTeamLineup);
   const payload: SoccerAfFixtureLineupsCache = {
     fetchedAt: new Date().toISOString(),
@@ -134,7 +129,7 @@ async function ensureFixtureLineups(
     away: mapped[1] ?? null,
   };
   await writeSoccerAfFixtureLineups(payload);
-  return { cache: payload, fetched: true };
+  return payload;
 }
 
 function normalizeStoredPosition(code: string | null | undefined): string | null {
@@ -184,13 +179,27 @@ function pickModalPosition(
   };
 }
 
+function rosterRole(games: SoccerAfPlayerGameLog[], leagueId: number, season: number) {
+  const appearances = games.filter(
+    (g) => g.season === season && g.leagueId === leagueId && (g.minutes ?? 0) > 0
+  );
+  return (
+    pickModalPosition(appearances, true)?.code ?? pickModalPosition(appearances, false)?.code ?? null
+  );
+}
+
 /**
  * Store each roster player's primary position = minutes-weighted mode of season roles.
  * Prefers detailed codes (LB/CB/RW/…) when available; else broad G/D/M/F.
  */
-export async function syncSoccerRosterPositionsFromLogs(
+export async function syncSoccerRosterPositionsFromLogs(league: SoccerClubLeague, season: number) {
+  return syncRosterPositions(league, season, new Map());
+}
+
+async function syncRosterPositions(
   league: SoccerClubLeague,
-  season: number
+  season: number,
+  roles: Map<string, string | null>
 ): Promise<{
   players: number;
   detailed: number;
@@ -204,31 +213,25 @@ export async function syncSoccerRosterPositionsFromLogs(
     return { players: 0, detailed: 0, broad: 0, missing: 0, updated: 0, byPosition: {} };
   }
 
-  const { readSoccerAfPlayerLogs } = await import('@/lib/soccer/clubCache');
-  const nextPlayers = [];
-  let updated = 0;
+  const ids = [...new Set(roster.players.map((p) => String(p.playerId).trim()))]
+    .filter((id) => !roles.has(id));
   const batchSize = 40;
-  for (let i = 0; i < roster.players.length; i += batchSize) {
-    const batch = roster.players.slice(i, i + batchSize);
-    const logs = await Promise.all(batch.map((p) => readSoccerAfPlayerLogs(p.playerId)));
-    for (let j = 0; j < batch.length; j += 1) {
-      const player = batch[j];
-      const games = (logs[j]?.games ?? []).filter(
-        (g) => g.season === season && g.leagueId === league.leagueId && (g.minutes ?? 0) > 0
-      );
-      const detailed = pickModalPosition(games, true);
-      const any = pickModalPosition(games, false);
-      const nextPos =
-        normalizeStoredPosition(
-          preferDetailedSoccerPosition(detailed?.code, any?.code, player.position)
-        ) || player.position;
-      if (nextPos && nextPos !== player.position) updated += 1;
-      nextPlayers.push({
-        ...player,
-        position: nextPos,
-      });
+  for (let i = 0; i < ids.length; i += batchSize) {
+    const batch = ids.slice(i, i + batchSize);
+    const logs = await readSoccerAfPlayerLogsMany(batch);
+    for (const [j, id] of batch.entries()) {
+      roles.set(id, rosterRole(logs[j]?.games ?? [], league.leagueId, season));
     }
   }
+
+  let updated = 0;
+  const nextPlayers = roster.players.map((player) => {
+    const role = roles.get(String(player.playerId).trim());
+    const nextPos =
+      normalizeStoredPosition(preferDetailedSoccerPosition(role, player.position)) || player.position;
+    if (nextPos && nextPos !== player.position) updated += 1;
+    return { ...player, position: nextPos };
+  });
 
   await writeSoccerAfRoster({
     ...roster,
@@ -259,10 +262,6 @@ export async function syncSoccerRosterPositionsFromLogs(
     updated,
     byPosition,
   };
-}
-
-async function refreshRosterDetailedRoles(league: SoccerClubLeague, season: number): Promise<void> {
-  await syncSoccerRosterPositionsFromLogs(league, season);
 }
 
 async function warmLeagueLineups(
@@ -305,33 +304,35 @@ async function warmLeagueLineups(
 
     const allPatches: Array<{ playerId: string; fixtureId: number; position: string }> = [];
 
-    for (const fixture of ordered) {
-      const existingCache = options.force
-        ? null
-        : await readSoccerAfFixtureLineups(fixture.fixture.id);
-      const haveCache = Boolean(
-        existingCache?.home?.starters?.length || existingCache?.away?.starters?.length
-      );
-      // Only count uncached fetches against the fixture budget.
-      if (!haveCache && result.fetchedThisRun >= options.maxFixtures) {
-        result.skippedQuota = true;
-        break;
+    const batchSize = 20;
+    const lineups = new Map<number, SoccerAfFixtureLineupsCache | null>();
+    for (const [i, fixture] of ordered.entries()) {
+      if (!options.force && i % batchSize === 0) {
+        lineups.clear();
+        const ids = [...new Set(ordered.slice(i, i + batchSize).map((f) => f.fixture.id))];
+        const rows = await sharedCache.getJSONMany<SoccerAfFixtureLineupsCache>(
+          ids.map(soccerAfFixtureLineupsKey)
+        );
+        ids.forEach((id, j) => lineups.set(id, rows[j]));
       }
-      if (
-        !haveCache &&
-        options.maxRequests > 0 &&
-        getApiFootballRequestCount() >= options.maxRequests
-      ) {
-        result.skippedQuota = true;
-        break;
+      const id = fixture.fixture.id;
+      let cache = lineups.get(id);
+      if (cache?.home?.starters?.length || cache?.away?.starters?.length) {
+        result.alreadyCached += 1;
+      } else {
+        // Cached fixtures still count for role patches after the fetch budget runs out.
+        if (
+          result.fetchedThisRun >= options.maxFixtures ||
+          (options.maxRequests > 0 && getApiFootballRequestCount() >= options.maxRequests)
+        ) {
+          result.skippedQuota = true;
+          break;
+        }
+        cache = await fetchFixtureLineups(fixture);
+        result.fetchedThisRun += 1;
+        if (!cache) continue;
+        if (!options.force) lineups.set(id, cache);
       }
-
-      const { cache, fetched } = haveCache
-        ? { cache: existingCache, fetched: false }
-        : await ensureFixtureLineups(fixture, options.force);
-      if (fetched) result.fetchedThisRun += 1;
-      else result.alreadyCached += 1;
-      if (!cache) continue;
 
       for (const side of [cache.home, cache.away]) {
         if (!side?.starters?.length) continue;
@@ -339,14 +340,22 @@ async function warmLeagueLineups(
       }
     }
 
+    // Only retain primary roles for this league. Re-read changed logs after the
+    // writes: the cache may cap games or fall back to a memory-only write.
+    const roles = new Map<string, string | null>();
     if (allPatches.length) {
-      const patched = await patchSoccerAfPlayerGamePositions(allPatches);
+      const patched = await patchSoccerAfPlayerGamePositions(
+        allPatches,
+        options.refreshRosterRoles
+          ? (id, games) => roles.set(id, rosterRole(games, league.leagueId, season))
+          : undefined
+      );
       result.rolesPatched = patched.gamesPatched;
       result.playersTouched = patched.playersTouched;
     }
 
     if (options.refreshRosterRoles) {
-      await refreshRosterDetailedRoles(league, season);
+      await syncRosterPositions(league, season, roles);
     }
   } catch (err) {
     result.error = err instanceof Error ? err.message : String(err);

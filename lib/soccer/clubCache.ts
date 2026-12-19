@@ -274,41 +274,63 @@ export async function mergeSoccerAfPlayerLogs(
  * Used after formation+grid lineup mapping (LB/CB/RW/…).
  */
 export async function patchSoccerAfPlayerGamePositions(
-  patches: Array<{ playerId: string; fixtureId: number; position: string }>
+  patches: Array<{ playerId: string; fixtureId: number; position: string }>,
+  onUnchangedLogs?: (playerId: string, games: SoccerAfPlayerLogsCache['games']) => void
 ): Promise<{ playersTouched: number; gamesPatched: number }> {
-  const byPlayer = new Map<string, Array<{ fixtureId: number; position: string }>>();
+  const byPlayer = new Map<string, Map<number, string>>();
   for (const p of patches) {
     const playerId = String(p.playerId || '').trim();
     const position = String(p.position || '').trim();
     const fixtureId = Number(p.fixtureId);
     if (!playerId || !position || !Number.isFinite(fixtureId)) continue;
-    const list = byPlayer.get(playerId) ?? [];
-    list.push({ fixtureId, position });
-    byPlayer.set(playerId, list);
+    const roles = byPlayer.get(playerId) ?? new Map<number, string>();
+    if (!roles.has(fixtureId)) roles.set(fixtureId, position);
+    byPlayer.set(playerId, roles);
   }
 
   let playersTouched = 0;
   let gamesPatched = 0;
-  for (const [playerId, list] of byPlayer.entries()) {
-    const cached = await readSoccerAfPlayerLogs(playerId);
-    if (!cached?.games?.length) continue;
-    let changed = false;
-    const games = cached.games.map((g) => {
-      const hit = list.find((x) => x.fixtureId === g.fixtureId);
-      if (!hit) return g;
-      const nextPos = preferDetailedSoccerPosition(hit.position, g.position);
-      if (!nextPos || nextPos === g.position) return g;
-      changed = true;
-      gamesPatched += 1;
-      return { ...g, position: nextPos };
-    });
-    if (!changed) continue;
-    playersTouched += 1;
-    await writeSoccerAfPlayerLogs({
-      ...cached,
-      fetchedAt: new Date().toISOString(),
-      games,
-    });
+  const players = [...byPlayer.entries()];
+  const batchSize = 20;
+  for (let i = 0; i < players.length; i += batchSize) {
+    const batch = players.slice(i, i + batchSize);
+    const logs = await readSoccerAfPlayerLogsMany(batch.map(([id]) => id));
+    let wroteInBatch = false;
+    for (const [j, [playerId, roles]] of batch.entries()) {
+      let cached = logs[j];
+      if (!cached?.games.length) continue;
+      const replacement = (g: SoccerAfPlayerLogsCache['games'][number]) => {
+        const role = roles.get(g.fixtureId);
+        if (!role) return null;
+        const next = preferDetailedSoccerPosition(role, g.position);
+        return next && next !== g.position ? next : null;
+      };
+      if (!cached.games.some(replacement)) {
+        onUnchangedLogs?.(playerId, cached.games);
+        continue;
+      }
+      // Don't overwrite stats added while awaiting an earlier player's write.
+      if (wroteInBatch) {
+        cached = await readSoccerAfPlayerLogs(playerId);
+        if (!cached?.games.length) continue;
+      }
+      let changed = 0;
+      const games = cached.games.map((g) => {
+        const position = replacement(g);
+        if (!position) return g;
+        changed += 1;
+        return { ...g, position };
+      });
+      if (!changed) continue;
+      playersTouched += 1;
+      gamesPatched += changed;
+      await writeSoccerAfPlayerLogs({
+        ...cached,
+        fetchedAt: new Date().toISOString(),
+        games,
+      });
+      wroteInBatch = true;
+    }
   }
   return { playersTouched, gamesPatched };
 }
