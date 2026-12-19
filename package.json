@@ -60,6 +60,7 @@
     "fetch:afl-2026-jumper-numbers": "node scripts/fetch-afl-2026-jumper-numbers.js",
     "fix:afl-player-names-with-symbols": "node scripts/fix-afl-player-names-with-symbols.js",
     "warm:afl:player-logs": "node scripts/warm-afl-player-logs.js",
+    "warm:afl:props-ingest": "node scripts/trigger-afl-props-ingest.js",
     "warm:afl:player-logs:local": "node scripts/warm-afl-player-logs-local.js",
     "validate:afl:role-stats-warm": "node scripts/validate-afl-role-stats-warm.js",
     "fetch:afl:role-leaders": "npx tsx scripts/fetch-afl-role-leaders.ts",
