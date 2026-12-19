@@ -3,6 +3,7 @@
  * Default scope = all domestics in SOCCER_CLUB_LEAGUES; pass scope=big5 to limit.
  */
 
+import sharedCache from '@/lib/sharedCache';
 import {
   afLoadFixturePlayers,
   afLoadFixtures,
@@ -28,10 +29,11 @@ import {
   mergeSoccerAfTeamResult,
   readSoccerAfFixtureLineups,
   readSoccerAfRoster,
-  readSoccerAfTeamFixtureStats,
   readSoccerAfTeamResults,
   readSoccerAfTeams,
   readSoccerAfWarmedFixtures,
+  soccerAfTeamFixtureStatsKey,
+  soccerAfTeamResultsKey,
   writeSoccerAfInjuries,
   writeSoccerAfNextGame,
   writeSoccerAfRoster,
@@ -55,9 +57,11 @@ import {
 } from '@/lib/soccer/clubLeagues';
 import { mapAfPlayerBlockToCatalogStats, mapAfTeamStatRows } from '@/lib/soccer/clubStatMap';
 import type {
+  SoccerAfFixtureTeamStats,
   SoccerAfPlayerGameLog,
   SoccerAfRosterPlayer,
   SoccerAfTeamResultMatch,
+  SoccerAfTeamResultsCache,
   SoccerAfTeamRow,
 } from '@/lib/soccer/clubTypes';
 import { preferFullSoccerPlayerName } from '@/lib/soccer/playerDisplayName';
@@ -948,6 +952,48 @@ function matchHasTeamStats(match: SoccerAfTeamResultMatch | null | undefined): b
   );
 }
 
+const RECONCILE_BATCH_SIZE = 20;
+type ReconcileResults = Map<number, SoccerAfTeamResultMatch[]>;
+type ReconcileStats = Map<string, SoccerAfFixtureTeamStats['stats']>;
+
+function bothResultsHaveStats(results: ReconcileResults, { fixture, teams }: AfFixture): boolean {
+  return [teams.home.id, teams.away.id].every((id) =>
+    matchHasTeamStats(results.get(id)?.find((m) => m.fixtureId === fixture.id))
+  );
+}
+
+async function loadReconcileStats(stats: ReconcileStats, keys: string[]) {
+  const missing = [...new Set(keys)].filter((key) => !stats.has(key));
+  if (!missing.length) return;
+  const rows = await sharedCache.getJSONMany<SoccerAfFixtureTeamStats>(missing);
+  missing.forEach((key, i) => stats.set(key, rows[i]?.stats ?? {}));
+}
+
+async function prefetchReconcileBatch(
+  batch: AfFixture[],
+  results: ReconcileResults,
+  stats: ReconcileStats
+) {
+  const teams = new Set(batch.flatMap((f) => [f.teams.home.id, f.teams.away.id]));
+  const ids = [...teams].filter((id) => !results.has(id));
+  if (ids.length) {
+    const rows = await sharedCache.getJSONMany<SoccerAfTeamResultsCache>(ids.map(soccerAfTeamResultsKey));
+    ids.forEach((id, i) => {
+      const matches = rows[i]?.matches;
+      results.set(id, Array.isArray(matches) ? matches : []);
+    });
+  }
+
+  // Missing fixture stats take precedence over alreadyOk, even for complete results.
+  // One nonempty side proves presence; only repairs need the full pair.
+  const homeKeys = batch.map((f) => soccerAfTeamFixtureStatsKey(f.fixture.id, f.teams.home.id));
+  await loadReconcileStats(stats, homeKeys);
+  const awayKeys = batch
+    .filter((f, i) => !Object.keys(stats.get(homeKeys[i]) ?? {}).length || !bothResultsHaveStats(results, f))
+    .map((f) => soccerAfTeamFixtureStatsKey(f.fixture.id, f.teams.away.id));
+  await loadReconcileStats(stats, awayKeys);
+}
+
 /**
  * Heal team-results from already-cached per-fixture teamstats.
  * Parallel warms can leave warmed fixtures + teamstats in Redis while team-results
@@ -1001,19 +1047,23 @@ export async function reconcileSoccerTeamResultsFromWarmed(options: {
           (f) => warmedSet.has(f.fixture.id) && isFinishedAfStatus(f.fixture.status.short)
         );
 
-        for (const fixture of finished) {
+        const results: ReconcileResults = new Map();
+        const stats: ReconcileStats = new Map();
+        for (let i = 0; i < finished.length; i += 1) {
           row.checked += 1;
           checked += 1;
+          if (i % RECONCILE_BATCH_SIZE === 0) {
+            await prefetchReconcileBatch(finished.slice(i, i + RECONCILE_BATCH_SIZE), results, stats);
+          }
+          const fixture = finished[i];
           const homeId = fixture.teams.home.id;
           const awayId = fixture.teams.away.id;
-          const [homeCached, awayCached, homeResults, awayResults] = await Promise.all([
-            readSoccerAfTeamFixtureStats(fixture.fixture.id, homeId),
-            readSoccerAfTeamFixtureStats(fixture.fixture.id, awayId),
-            readSoccerAfTeamResults(homeId),
-            readSoccerAfTeamResults(awayId),
-          ]);
-          const homeStats = homeCached?.stats ?? {};
-          const awayStats = awayCached?.stats ?? {};
+          // Earlier merges can add a duplicate fixture or evict an older match at the cap.
+          const alreadyComplete = bothResultsHaveStats(results, fixture);
+          const awayKey = soccerAfTeamFixtureStatsKey(fixture.fixture.id, awayId);
+          if (!alreadyComplete && !stats.has(awayKey)) await loadReconcileStats(stats, [awayKey]);
+          const homeStats = stats.get(soccerAfTeamFixtureStatsKey(fixture.fixture.id, homeId)) ?? {};
+          const awayStats = stats.get(awayKey) ?? {};
           const hasStats =
             Object.keys(homeStats).length > 0 || Object.keys(awayStats).length > 0;
           if (!hasStats) {
@@ -1022,9 +1072,7 @@ export async function reconcileSoccerTeamResultsFromWarmed(options: {
             continue;
           }
 
-          const homeRow = homeResults?.matches?.find((m) => m.fixtureId === fixture.fixture.id);
-          const awayRow = awayResults?.matches?.find((m) => m.fixtureId === fixture.fixture.id);
-          if (matchHasTeamStats(homeRow) && matchHasTeamStats(awayRow)) {
+          if (alreadyComplete) {
             row.alreadyOk += 1;
             alreadyOk += 1;
             continue;
@@ -1055,8 +1103,8 @@ export async function reconcileSoccerTeamResultsFromWarmed(options: {
             homeStats,
             awayStats,
           };
-          await mergeSoccerAfTeamResult(homeId, teamResult);
-          await mergeSoccerAfTeamResult(awayId, teamResult);
+          results.set(homeId, (await mergeSoccerAfTeamResult(homeId, teamResult)).matches);
+          results.set(awayId, (await mergeSoccerAfTeamResult(awayId, teamResult)).matches);
           row.repaired += 1;
           repaired += 1;
         }
