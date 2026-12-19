@@ -365,8 +365,11 @@ function emptyNbaListPayload(): NbaPlayerPropsListPayload {
 }
 
 function payloadFromCache(cached: NbaListCachePayload): NbaPlayerPropsListPayload {
+  const tagged = (Array.isArray(cached.data) ? cached.data : [])
+    .filter((row) => !row.sportSource || row.sportSource === 'nba')
+    .map((row) => (row.sportSource === 'nba' ? row : { ...row, sportSource: 'nba' as const }));
   const live = applyLiveAflPropsCutoff(
-    Array.isArray(cached.data) ? cached.data : [],
+    tagged,
     Array.isArray(cached.games) ? cached.games : []
   );
   const empty = live.props.length === 0;

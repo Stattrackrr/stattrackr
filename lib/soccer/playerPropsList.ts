@@ -637,8 +637,11 @@ function enrichSoccerPropsCompetitionFromGames(
  * including AF rebuilds on miss. Cron refresh already stamps ranks into Redis.
  */
 async function payloadFromCache(cached: SoccerListCachePayload): Promise<SoccerPlayerPropsListPayload> {
+  const tagged = (Array.isArray(cached.data) ? cached.data : [])
+    .filter((row) => !row.sportSource || row.sportSource === 'soccer')
+    .map((row) => (row.sportSource === 'soccer' ? row : { ...row, sportSource: 'soccer' as const }));
   const live = applyLiveAflPropsCutoff(
-    Array.isArray(cached.data) ? cached.data : [],
+    tagged,
     Array.isArray(cached.games) ? cached.games : []
   );
   const props = enrichSoccerPropsCompetitionFromGames(live.props, live.games);

@@ -697,9 +697,15 @@ function emptyNblListPayload(): NblPlayerPropsListPayload {
   };
 }
 
+function tagNblRows(rows: CombinedPlayerProp[]): CombinedPlayerProp[] {
+  return rows
+    .filter((row) => !row.sportSource || row.sportSource === 'nbl')
+    .map((row) => (row.sportSource === 'nbl' ? row : { ...row, sportSource: 'nbl' }));
+}
+
 function payloadFromCache(cached: NonNullable<Awaited<ReturnType<typeof readNblPlayerPropsListCache>>>): NblPlayerPropsListPayload {
   const live = applyLiveAflPropsCutoff(
-    Array.isArray(cached.data) ? cached.data : [],
+    tagNblRows(Array.isArray(cached.data) ? cached.data : []),
     Array.isArray(cached.games) ? cached.games : []
   );
   const empty = live.props.length === 0;
@@ -840,7 +846,7 @@ async function buildNblPlayerPropsList(): Promise<NblPlayerPropsListPayload> {
 
   // Props page only — drop finished tips so we don't paint a full board of
   // ineligible rows that the UI then filters to empty.
-  const live = applyLiveAflPropsCutoff(deduped, games);
+  const live = applyLiveAflPropsCutoff(tagNblRows(deduped), games);
   const empty = live.props.length === 0;
   return {
     success: true,

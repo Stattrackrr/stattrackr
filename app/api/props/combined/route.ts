@@ -79,6 +79,54 @@ function sportSliceHasProps(
   return Array.isArray(slice?.props) && slice.props.length > 0;
 }
 
+type SportTag = 'nba' | 'afl' | 'nbl' | 'soccer' | 'atp' | 'wta';
+
+/** Keep each combined slice on its own sport. A row tagged for another sport is dropped. */
+function isolateSportSlice<T extends { sportSource?: string }>(
+  props: T[] | null | undefined,
+  allowed: SportTag | SportTag[]
+): T[] {
+  const allowedTags = Array.isArray(allowed) ? allowed : [allowed];
+  const fallback = allowedTags[0]!;
+  return (Array.isArray(props) ? props : [])
+    .filter((row) => !row?.sportSource || allowedTags.includes(row.sportSource as SportTag))
+    .map((row) => (row.sportSource ? row : { ...row, sportSource: fallback }));
+}
+
+function isolateCombinedSnapshotSports(snapshot: CombinedPropsSnapshot): CombinedPropsSnapshot {
+  return {
+    ...snapshot,
+    nba: snapshot.nba ? { ...snapshot.nba, props: isolateSportSlice(snapshot.nba.props, 'nba') } : snapshot.nba,
+    afl: snapshot.afl ? { ...snapshot.afl, props: isolateSportSlice(snapshot.afl.props, 'afl') } : snapshot.afl,
+    tennis: snapshot.tennis
+      ? { ...snapshot.tennis, props: isolateSportSlice(snapshot.tennis.props, ['atp', 'wta']) }
+      : snapshot.tennis,
+    nbl: snapshot.nbl ? { ...snapshot.nbl, props: isolateSportSlice(snapshot.nbl.props, 'nbl') } : snapshot.nbl,
+    soccer: snapshot.soccer
+      ? { ...snapshot.soccer, props: isolateSportSlice(snapshot.soccer.props, 'soccer') }
+      : snapshot.soccer,
+  };
+}
+
+async function settleSportAttach(
+  snapshot: CombinedPropsSnapshot,
+  attach: Promise<CombinedPropsSnapshot>
+): Promise<CombinedPropsSnapshot> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      attach,
+      new Promise<CombinedPropsSnapshot>((resolve) => {
+        timer = setTimeout(() => resolve(snapshot), 4000);
+      }),
+    ]);
+  } catch {
+    return snapshot;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** Cache-only fill when the paint snapshot is missing NBL. Never rebuilds on miss. */
 async function attachCachedNblList(
   snapshot: CombinedPropsSnapshot
@@ -285,20 +333,20 @@ export async function GET(request: NextRequest) {
     const needSoccer = SOCCER_PUBLIC_ENABLED;
     const needNba = NBA_PUBLIC_ENABLED && !sportSliceHasProps(painted.nba);
     const [withTennis, withNbl, withSoccer, withNba] = await Promise.all([
-      needTennis ? attachCachedTennisSlice(painted) : Promise.resolve(painted),
-      needNbl ? attachCachedNblList(painted) : Promise.resolve(painted),
+      needTennis ? settleSportAttach(painted, attachCachedTennisSlice(painted)) : Promise.resolve(painted),
+      needNbl ? settleSportAttach(painted, attachCachedNblList(painted)) : Promise.resolve(painted),
       needSoccer
-        ? attachCachedSoccerList(painted, { preferFullList: wantsFull })
+        ? settleSportAttach(painted, attachCachedSoccerList(painted, { preferFullList: wantsFull }))
         : Promise.resolve(painted),
-      needNba ? attachCachedNbaList(painted) : Promise.resolve(painted),
+      needNba ? settleSportAttach(painted, attachCachedNbaList(painted)) : Promise.resolve(painted),
     ]);
-    const merged: CombinedPropsSnapshot = {
+    const merged: CombinedPropsSnapshot = isolateCombinedSnapshotSports({
       ...painted,
       nba: withNba.nba,
       tennis: withTennis.tennis,
       nbl: withNbl.nbl,
       soccer: withSoccer.soccer,
-    };
+    });
     const hasProps = combinedSnapshotPropCount(merged) > 0;
     return NextResponse.json(
       {

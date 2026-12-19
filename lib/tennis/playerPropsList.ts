@@ -148,6 +148,7 @@ export type TennisListPropRow = {
   awayTeamCode?: string | null;
   homeTeamLogo?: string | null;
   awayTeamLogo?: string | null;
+  sportSource?: 'atp' | 'wta';
   statType: string;
   line: number;
   overOdds: string;
@@ -1765,6 +1766,19 @@ function fillRosterFlags(rows: TennisListPropRow[]): TennisListPropRow[] {
   });
 }
 
+function tagTennisRows(rows: TennisListPropRow[]): TennisListPropRow[] {
+  return rows
+    .filter((row) => {
+      const tag = (row as TennisListPropRow & { sportSource?: string }).sportSource;
+      return !tag || tag === 'atp' || tag === 'wta';
+    })
+    .map((row) => {
+      const tour = String(row.playerTeam || row.homeTeamCode || '').toUpperCase() === 'WTA' ? 'wta' : 'atp';
+      const current = (row as TennisListPropRow & { sportSource?: string }).sportSource;
+      return current === tour ? row : { ...row, sportSource: tour };
+    });
+}
+
 export async function getTennisPlayerPropsList(opts?: {
   refresh?: boolean;
   tour?: TennisTour | null;
@@ -1788,10 +1802,11 @@ export async function getTennisPlayerPropsList(opts?: {
         dvpFieldSize: null,
       })),
     };
-    return applyListWorldRanks(
+    const ranked = applyListWorldRanks(
       { ...cleared, data: fillMissingTennisOpponentIoc(fillRosterFlags(cleared.data)) },
       roster
     );
+    return { ...ranked, data: tagTennisRows(ranked.data) };
   } catch {
     const cleared = {
       ...payload,
@@ -1802,9 +1817,10 @@ export async function getTennisPlayerPropsList(opts?: {
         dvpFieldSize: null,
       })),
     };
-    return applyListWorldRanks(
+    const ranked = applyListWorldRanks(
       { ...cleared, data: fillMissingTennisOpponentIoc(fillRosterFlags(cleared.data)) },
       roster
     );
+    return { ...ranked, data: tagTennisRows(ranked.data) };
   }
 }
