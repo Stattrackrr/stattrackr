@@ -2696,6 +2696,11 @@ function isNblListProp(row: PlayerProp): boolean {
   return Boolean(row.nblPosition || row.nblPlayType) && isNblListPropStatType(row.statType);
 }
 
+/** Rows the props board can still paint. Finished tips stay in cache but must not flash an empty tab. */
+function livePaintableSecondaryRows(rows: PlayerProp[]): PlayerProp[] {
+  return rows.filter((row) => isAflCommenceTimePropsEligible(row.gameDate));
+}
+
 function hasSoccerPropMarkers(row: PlayerProp): boolean {
   if (row.soccerLeagueId != null && Number(row.soccerLeagueId) > 0) return true;
   if (row.soccerCompetitionId != null && Number(row.soccerCompetitionId) > 0) return true;
@@ -5962,12 +5967,15 @@ export default function NBALandingPage() {
                       (sportParam === 'wta' ? 'wta' : 'atp')
                 )
               : sportParam === 'nbl'
-                ? cachedPropsRaw.filter(isNblListProp)
+                ? livePaintableSecondaryRows(cachedPropsRaw.filter(isNblListProp))
               : sportParam === 'soccer'
                 ? (() => {
-                    const fromSession = cachedPropsRaw.filter(isSoccerListProp);
+                    const fromSession = livePaintableSecondaryRows(cachedPropsRaw.filter(isSoccerListProp));
                     const fromCaches = readSoccerPropsFromCaches();
-                    return preferSoccerPropsForPaint(fromSession, fromCaches.props);
+                    return preferSoccerPropsForPaint(
+                      fromSession,
+                      livePaintableSecondaryRows(fromCaches.props)
+                    );
                   })()
                 : cachedPropsRaw.filter(
                     (p) =>
@@ -5984,7 +5992,7 @@ export default function NBALandingPage() {
                   })()
                 : cachedGamesRaw;
             const hasPaintableSecondaryRows =
-              isTennisSportParam(sportParam)
+              isTennisSportParam(sportParam) || sportParam === 'nbl' || sportParam === 'soccer'
                 ? cachedProps.length > 0
                 : cachedProps.length > 0 || cachedGames.length > 0;
             if (
@@ -6096,6 +6104,35 @@ export default function NBALandingPage() {
         }
       } catch {
         // ignore cache parse errors
+      }
+      // NBL hard refresh with a stale or empty session: paint live rows already saved for All.
+      if (sportParam === 'nbl' && !restoredAflCache) {
+        const combinedNbl = readCombinedSnapshotBrowserCache();
+        const nblRows = livePaintableSecondaryRows(
+          (Array.isArray(combinedNbl?.nbl?.props) ? combinedNbl.nbl.props : []).filter(isNblListProp)
+        );
+        if (nblRows.length > 0) {
+          const nblGames = Array.isArray(combinedNbl?.nbl?.games) ? combinedNbl.nbl.games : [];
+          setAflProps(nblRows);
+          setNblCombinedProps(nblRows);
+          const matchedGames = gamesMatchingProps(nblRows, nblGames);
+          const gamesForUi = nblGames.length > matchedGames.length ? nblGames : matchedGames;
+          setAflGames(gamesForUi);
+          seedSecondaryGameSelection('nbl', {
+            selectedGameIds: [],
+            userModifiedGames: false,
+          });
+          applyRememberedGameSelection(
+            'nbl',
+            gamesForUi.length > 0
+              ? gamesForUi.map((game) => game.gameId)
+              : Array.from(propGameIdsFromRows(nblRows))
+          );
+          secondaryListSportRef.current = 'nbl';
+          secondaryRestoreCanSkipFetch = false;
+          secondarySkipFetchSportRef.current = null;
+          restoredAflCache = true;
+        }
       }
       // Soccer hard refresh with empty/expired session: hydrate from combined browser cache.
       if (sportParam === 'soccer' && !restoredAflCache) {
@@ -7085,15 +7122,19 @@ export default function NBALandingPage() {
       const home = normalizeNbaTeam(prop.homeTeamCode || prop.homeTeam || '');
       const away = normalizeNbaTeam(prop.awayTeamCode || prop.awayTeam || '');
       if (!home || !away) continue;
-      const dateKey = getEasternDateKey(prop.gameDate);
+      const tipoffAt =
+        tennisTipoffValue(prop.gameDate) ||
+        tennisTipoffValue((prop as PlayerProp & { commenceTime?: string | null }).commenceTime) ||
+        prop.gameDate;
+      const dateKey = getEasternDateKey(tipoffAt);
       const key = `${away}@${home}:${dateKey}`;
       if (byKey.has(key)) continue;
       const numericId = Number(prop.gameId);
       byKey.set(key, {
         id: Number.isSafeInteger(numericId) && numericId > 0 ? numericId : byKey.size + 1,
         date: dateKey,
-        status: prop.gameDate || dateKey,
-        datetime: prop.gameDate || undefined,
+        status: tipoffAt || dateKey,
+        datetime: tipoffAt || undefined,
         home_team: { id: 0, abbreviation: home },
         visitor_team: { id: 0, abbreviation: away },
       });
@@ -7189,6 +7230,7 @@ export default function NBALandingPage() {
       const parsedGameDate = new Date(tipoffAt);
       if (!Number.isNaN(parsedGameDate.getTime())) {
         if (
+          rowSport === 'nba' ||
           rowSport === 'afl' ||
           rowSport === 'nbl' ||
           rowSport === 'soccer' ||
@@ -10734,9 +10776,9 @@ export default function NBALandingPage() {
                     propsSportFromTennisTour(p.team || p.homeTeamCode) === nextMode
                 )
               : nextMode === 'nbl'
-                ? cachedPropsRaw.filter(isNblListProp)
+                ? livePaintableSecondaryRows(cachedPropsRaw.filter(isNblListProp))
               : nextMode === 'soccer'
-                ? cachedPropsRaw.filter(isSoccerListProp)
+                ? livePaintableSecondaryRows(cachedPropsRaw.filter(isSoccerListProp))
               : cachedPropsRaw.filter(
                   (p) =>
                     !isTennisPropStatType(p.statType) &&
@@ -10744,7 +10786,7 @@ export default function NBALandingPage() {
                     !isSoccerListProp(p)
                 );
             const cachedGames = Array.isArray(parsed?.games) ? parsed.games : [];
-            const hasPaintableSecondaryRows = isTennisPropsSport(nextMode)
+            const hasPaintableSecondaryRows = isTennisPropsSport(nextMode) || nextMode === 'nbl' || nextMode === 'soccer'
               ? cachedProps.length > 0
               : cachedProps.length > 0 || cachedGames.length > 0;
             if (age < AFL_PROPS_CACHE_TTL_MS && hasPaintableSecondaryRows) {
@@ -10790,14 +10832,25 @@ export default function NBALandingPage() {
       }
 
       if (!secondaryRestoredFromCache && nextMode === 'nbl') {
-        const nblRows = nblCombinedProps.filter(isNblListProp);
         const cachedNbl = readSecondaryPropsSessionCache('nbl');
+        const combinedNbl = readCombinedSnapshotBrowserCache();
+        const nblRows = livePaintableSecondaryRows(
+          nblCombinedProps.filter(isNblListProp).length > 0
+            ? nblCombinedProps.filter(isNblListProp)
+            : (Array.isArray(combinedNbl?.nbl?.props) ? combinedNbl.nbl.props : []).filter(isNblListProp)
+        );
+        const nblGames =
+          cachedNbl.games.length > 0
+            ? cachedNbl.games
+            : Array.isArray(combinedNbl?.nbl?.games)
+              ? combinedNbl.nbl.games
+              : [];
         seedSecondaryGameSelection('nbl', {
           selectedGameIds: cachedNbl.selectedGameIds,
           userModifiedGames: cachedNbl.userModifiedGames,
         });
         if (nblRows.length > 0) {
-          applySecondaryHydrate(nblRows, cachedNbl.games);
+          applySecondaryHydrate(nblRows, nblGames);
         } else {
           setAflProps([]);
           setAflGames([]);
