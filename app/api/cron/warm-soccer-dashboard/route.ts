@@ -4,7 +4,6 @@ import { readSoccerPlayerPropsListCache } from '@/lib/soccer/playerPropsListCach
 import {
   currentSoccerClubSeasonYear,
   isSoccerCupCompetitionId,
-  soccerClubChartHistoryYears,
   soccerClubLeagueById,
 } from '@/lib/soccer/clubLeagues';
 import {
@@ -13,12 +12,7 @@ import {
 } from '@/lib/soccer/clubDomesticResolve';
 import { soccerLeagueSupportsXgstats } from '@/lib/soccer/xgstats/leagues';
 import { isAfPlayerId } from '@/lib/soccer/clubIds';
-import { GET as rosterGET } from '@/app/api/soccer/af/roster/route';
-import { GET as teamsGET } from '@/app/api/soccer/af/teams/route';
 import { GET as nextGameGET } from '@/app/api/soccer/af/next-game/route';
-import { GET as playerGameLogsGET } from '@/app/api/soccer/af/player-game-logs/route';
-import { GET as involvementShareGET } from '@/app/api/soccer/af/involvement-share/route';
-import { GET as playerProfileGET } from '@/app/api/soccer/af/player-profile/route';
 import { GET as dvpGET } from '@/app/api/soccer/dvp/route';
 import { GET as shotChartGET } from '@/app/api/soccer/shot-chart/route';
 import { GET as injuriesGET } from '@/app/api/soccer/af/injuries/route';
@@ -59,8 +53,9 @@ async function runAll(tasks: Task[], concurrency: number) {
 }
 
 /**
- * Pre-hit soccer dashboard API routes for every player/team on the props list
- * (NBA `warm-nba-dashboard` parity) so refresh / first open is served from cache.
+ * Warm only handlers that populate shared data. Calling a route function
+ * directly doesn't populate the CDN. Roster, teams, logs, involvement and
+ * profile just read Redis and return JSON that this job would discard.
  */
 export async function GET(request: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
@@ -78,7 +73,6 @@ export async function GET(request: NextRequest) {
     {
       name: string;
       team: string;
-      teamId: number | null;
       opponent: string | null;
       leagueId: number | null;
     }
@@ -105,7 +99,6 @@ export async function GET(request: NextRequest) {
     players.set(playerId, {
       name: String(row.playerName || playerId),
       team: teamName,
-      teamId,
       opponent: row.opponent ? String(row.opponent) : null,
       leagueId,
     });
@@ -132,20 +125,9 @@ export async function GET(request: NextRequest) {
     if (resolved != null) domesticLeagues.add(resolved);
   }
 
-  const years = soccerClubChartHistoryYears().join(',');
   const season = String(currentSoccerClubSeasonYear());
 
-  const shared: Task[] = [
-    {
-      label: 'roster',
-      run: () =>
-        rosterGET(req('/api/soccer/af/roster', { scope: 'with-feeders', minMatches: '1' })),
-    },
-    {
-      label: 'teams',
-      run: () => teamsGET(req('/api/soccer/af/teams', { scope: 'with-feeders' })),
-    },
-  ];
+  const shared: Task[] = [];
 
   for (const leagueId of domesticLeagues) {
     const league = soccerClubLeagueById(leagueId);
@@ -186,50 +168,14 @@ export async function GET(request: NextRequest) {
         return new Response(null, { status: 200 });
       },
     },
-    {
-      label: `usage L5 ${t.name}`,
-      run: () =>
-        involvementShareGET(
-          req('/api/soccer/af/involvement-share', { teamId: String(teamId), window: 'last5' })
-        ),
-    },
-    {
-      label: `usage L10 ${t.name}`,
-      run: () =>
-        involvementShareGET(
-          req('/api/soccer/af/involvement-share', { teamId: String(teamId), window: 'last10' })
-        ),
-    },
   ]);
 
   const perPlayer: Task[] = [];
-  for (const [playerId, p] of players) {
-    perPlayer.push({
-      label: `logs ${p.name}`,
-      run: () =>
-        playerGameLogsGET(
-          req('/api/soccer/af/player-game-logs', {
-            playerId,
-            years,
-            limit: '0',
-            v: '3',
-          })
-        ),
-    });
-    perPlayer.push({
-      label: `profile ${p.name}`,
-      run: () =>
-        playerProfileGET(
-          req('/api/soccer/af/player-profile', {
-            playerId,
-            ...(p.teamId != null ? { teamId: String(p.teamId) } : {}),
-            timeframe: 'season',
-            compare: 'team',
-            v: '5',
-          })
-        ),
-    });
-    if (p.leagueId != null && p.opponent) {
+  // DVP writes one whole league matrix per timeframe, not one per opponent.
+  const dvpLeagues = new Set<number>();
+  for (const p of players.values()) {
+    if (p.leagueId != null && p.opponent && !dvpLeagues.has(p.leagueId)) {
+      dvpLeagues.add(p.leagueId);
       const league = soccerClubLeagueById(p.leagueId);
       for (const timeframe of ['season', 'last10', 'last5'] as const) {
         perPlayer.push({

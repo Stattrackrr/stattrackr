@@ -6,7 +6,7 @@
  * "Barcelona" / "Bayern München" — always resolve via shared team-name aliases.
  */
 
-import { readSoccerAfTeams } from '@/lib/soccer/clubCache';
+import { readSoccerAfTeamsMany } from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
   soccerAllWarmDomestics,
@@ -56,28 +56,27 @@ export async function buildSoccerDomesticTeamIndex(
   const byTeamName = new Map<string, number>();
   const teamNames: Array<{ name: string; leagueId: number }> = [];
 
-  await Promise.all(
-    soccerAllWarmDomestics().map(async (league) => {
-      const cache = await readSoccerAfTeams(league.leagueId, season);
-      for (const team of cache?.teams ?? []) {
-        const id = Number(team.teamId);
-        if (!Number.isFinite(id) || id <= 0) continue;
-        // Prefer product domestics over feeders if a team somehow appears in both.
-        const existing = byTeamId.get(id);
-        if (existing != null) {
-          const existingLeague = soccerClubLeagueById(existing);
-          if (existingLeague && !existingLeague.feeder) continue;
-        }
-        byTeamId.set(id, league.leagueId);
-        const raw = String(team.name || '').trim();
-        if (raw) {
-          teamNames.push({ name: raw, leagueId: league.leagueId });
-          addNameKey(byTeamName, normName(raw), league.leagueId);
-          addNameKey(byTeamName, normalizeSoccerOpponentKey(raw), league.leagueId);
-        }
+  const leagues = soccerAllWarmDomestics();
+  const caches = await readSoccerAfTeamsMany(leagues.map((league) => league.leagueId), season);
+  for (const [i, league] of leagues.entries()) {
+    for (const team of caches[i]?.teams ?? []) {
+      const id = Number(team.teamId);
+      if (!Number.isFinite(id) || id <= 0) continue;
+      // Prefer product domestics over feeders if a team somehow appears in both.
+      const existing = byTeamId.get(id);
+      if (existing != null) {
+        const existingLeague = soccerClubLeagueById(existing);
+        if (existingLeague && !existingLeague.feeder) continue;
       }
-    })
-  );
+      byTeamId.set(id, league.leagueId);
+      const raw = String(team.name || '').trim();
+      if (raw) {
+        teamNames.push({ name: raw, leagueId: league.leagueId });
+        addNameKey(byTeamName, normName(raw), league.leagueId);
+        addNameKey(byTeamName, normalizeSoccerOpponentKey(raw), league.leagueId);
+      }
+    }
+  }
 
   return { season, byTeamId, byTeamName, teamNames };
 }

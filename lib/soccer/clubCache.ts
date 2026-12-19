@@ -209,6 +209,12 @@ export async function readSoccerAfPlayerLogs(playerId: string | number): Promise
   return cached && typeof cached === 'object' && Array.isArray(cached.games) ? cached : null;
 }
 
+/** Keep positions aligned with the input IDs, including misses and invalid cache entries. */
+export async function readSoccerAfPlayerLogsMany(ids: Array<string | number>) {
+  const rows = await sharedCache.getJSONMany<SoccerAfPlayerLogsCache>(ids.map(soccerAfPlayerLogsKey));
+  return rows.map((row) => row && Array.isArray(row.games) ? row : null);
+}
+
 export async function writeSoccerAfPlayerLogs(payload: SoccerAfPlayerLogsCache): Promise<void> {
   await sharedCache.setJSON(soccerAfPlayerLogsKey(payload.playerId), capGames(payload), PLAYER_LOGS_TTL);
 }
@@ -312,6 +318,12 @@ export async function readSoccerAfRoster(leagueId: number, season: number): Prom
   return cached && Array.isArray(cached.players) ? cached : null;
 }
 
+export async function readSoccerAfRosters(leagueIds: number[], season: number) {
+  const keys = leagueIds.map((id) => soccerAfRosterKey(id, season));
+  const rows = await sharedCache.getJSONMany<SoccerAfRosterCache>(keys);
+  return rows.map((row) => row && Array.isArray(row.players) ? row : null);
+}
+
 export async function writeSoccerAfRoster(payload: SoccerAfRosterCache): Promise<void> {
   await sharedCache.setJSON(soccerAfRosterKey(payload.leagueId, payload.season), payload, ROSTER_TTL);
 }
@@ -319,6 +331,12 @@ export async function writeSoccerAfRoster(payload: SoccerAfRosterCache): Promise
 export async function readSoccerAfTeams(leagueId: number, season: number): Promise<SoccerAfTeamsCache | null> {
   const cached = await sharedCache.getJSON<SoccerAfTeamsCache>(soccerAfTeamsKey(leagueId, season));
   return cached && Array.isArray(cached.teams) ? cached : null;
+}
+
+export async function readSoccerAfTeamsMany(leagueIds: number[], season: number) {
+  const keys = leagueIds.map((id) => soccerAfTeamsKey(id, season));
+  const rows = await sharedCache.getJSONMany<SoccerAfTeamsCache>(keys);
+  return rows.map((row) => row && Array.isArray(row.teams) ? row : null);
 }
 
 export async function writeSoccerAfTeams(payload: SoccerAfTeamsCache): Promise<void> {
