@@ -24,6 +24,8 @@ import {
 } from '@/lib/aflPropsStatsBackfillControl';
 import { abortAflDashboardFetches } from '@/lib/aflDashboardFetch';
 import {
+  fetchPropsJson,
+  fetchPropsList,
   kickCombinedPropsEarlyFetch,
   peekCombinedPropsEarlyPayload,
   peekCombinedPropsEarlySoccerList,
@@ -2542,7 +2544,13 @@ function tennisWinASetRowHasPrice(row: PlayerProp): boolean {
   return over !== '' && over !== 'N/A' && over !== '—' && over !== '-';
 }
 
+function propSportTag(row: PlayerProp): string {
+  return String((row as CombinedPlayerPropRow).sportSource || '').toLowerCase();
+}
+
 function isTennisListProp(row: PlayerProp): boolean {
+  const tag = propSportTag(row);
+  if (tag && tag !== 'atp' && tag !== 'wta') return false;
   return (
     isTennisPropStatType(row.statType) &&
     propsSportFromTennisTour(row.team || row.homeTeamCode) != null &&
@@ -2620,8 +2628,8 @@ function resolvePropsRowSport(
   const tennis = propsSportFromTennisTour(prop.team || prop.homeTeamCode);
   if (tennis) return tennis;
   if (isTennisPropStatType(prop.statType)) return 'atp';
-  if (isNblListPropStatType(prop.statType)) return 'nbl';
-  if (isSoccerListPropStatType(prop.statType)) return 'soccer';
+  if (prop.nblPosition || prop.nblPlayType) return 'nbl';
+  if (isSoccerListPropStatType(prop.statType) && hasSoccerPropMarkers(prop)) return 'soccer';
   if (
     isAflExclusivePropStatType(prop.statType) ||
     prop.aflFantasyPosition ||
@@ -2680,30 +2688,17 @@ function isNblPropsPlayerName(name: string | null | undefined): boolean {
 }
 
 function isNblListProp(row: PlayerProp): boolean {
-  if ((row as CombinedPlayerPropRow).sportSource === 'nba') return false;
-  if ((row as CombinedPlayerPropRow).sportSource === 'soccer') return false;
-  return isNblListPropStatType(row.statType) && isNblPropsPlayerName(row.playerName);
+  const tag = propSportTag(row);
+  if (tag && tag !== 'nbl') return false;
+  if (!isNblPropsPlayerName(row.playerName)) return false;
+  if (tag === 'nbl') return true;
+  // Untagged basketball rows are NBL only when the NBL list marked them.
+  return Boolean(row.nblPosition || row.nblPlayType) && isNblListPropStatType(row.statType);
 }
 
-function isSoccerOnlyPropStatType(statType: string): boolean {
-  const n = normalizeSecondaryPropStatType(statType);
-  return (
-    n === 'shots' ||
-    n === 'total_shots' ||
-    n === 'sot' ||
-    n === 'shots_on_target' ||
-    n === 'goals' ||
-    n === 'tackles' ||
-    n === 'tackles_won' ||
-    n === 'fouls' ||
-    n === 'fouls_committed' ||
-    n === 'fouls_drawn' ||
-    n === 'fouls_suffered' ||
-    n === 'saves' ||
-    n === 'goalkeeper_saves' ||
-    n === 'cards' ||
-    n === 'yellow_cards'
-  );
+/** Rows the props board can still paint. Finished tips stay in cache but must not flash an empty tab. */
+function livePaintableSecondaryRows(rows: PlayerProp[]): PlayerProp[] {
+  return rows.filter((row) => isAflCommenceTimePropsEligible(row.gameDate));
 }
 
 function hasSoccerPropMarkers(row: PlayerProp): boolean {
@@ -2722,8 +2717,8 @@ function isSoccerListProp(row: PlayerProp): boolean {
   if (tagged) return false;
   // Untagged cache rows: never classify on AST/assists alone (NBA leak into Soccer tab).
   if (!isSoccerListPropStatType(row.statType) || !String(row.playerName || '').trim()) return false;
-  if (hasSoccerPropMarkers(row)) return true;
-  return isSoccerOnlyPropStatType(row.statType);
+  // Untagged rows need soccer markers. Stat type alone pulls AFL tackles onto the Soccer tab.
+  return hasSoccerPropMarkers(row);
 }
 
 function soccerPropsDataScore(rows: PlayerProp[]): number {
@@ -2784,9 +2779,12 @@ function preferNblPropsForPaint(previous: PlayerProp[], incoming: PlayerProp[]):
 }
 
 function isAflCombinedListProp(row: PlayerProp): boolean {
+  const tag = propSportTag(row);
+  if (tag && tag !== 'afl') return false;
+  if (tag === 'afl') return true;
   return (
     !isTennisPropStatType(row.statType) &&
-    !isNblListPropStatType(row.statType) &&
+    !isNblListProp(row) &&
     !isSoccerListProp(row)
   );
 }
@@ -3138,6 +3136,21 @@ function combinedModeFirstPaintReady(
   return nbaReady && aflReady && tennisReady && nblReady && soccerReady;
 }
 
+/** All may paint as soon as any enabled sport has rows. Missing sports keep loading in the background. */
+function combinedModeCanPaint(
+  nbaProps: PlayerProp[],
+  aflProps: PlayerProp[],
+  tennisProps: PlayerProp[] = [],
+  nblProps: PlayerProp[] = [],
+  oddsFlags?: CombinedPaintOddsFlags,
+  soccerProps: PlayerProp[] = []
+): boolean {
+  return (
+    combinedModeFirstPaintReady(nbaProps, aflProps, tennisProps, nblProps, oddsFlags, soccerProps) ||
+    combinedModeHasVisibleRows(nbaProps, aflProps, tennisProps, nblProps, soccerProps)
+  );
+}
+
 function combinedModeNeedsDataRefresh(
   nbaProps: PlayerProp[],
   aflProps: PlayerProp[],
@@ -3436,12 +3449,22 @@ function getSecondaryPropsListUrl(sport: SecondaryPropsSport, debugStats: boolea
   return qs ? `${base}?${qs}` : base;
 }
 
-async function fetchSecondaryPropsList(url: string): Promise<Response> {
-  const timeoutMs = 25_000;
+async function fetchSecondaryPropsList(url: string): Promise<{
+  ok: boolean;
+  status: number;
+  json: () => Promise<any>;
+}> {
+  const timeoutMs = 12_000;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { cache: 'no-store', signal: controller.signal });
+    const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    const data = await response.json().catch(() => null);
+    return {
+      ok: response.ok,
+      status: response.status,
+      json: async () => data,
+    };
   } finally {
     clearTimeout(timeoutId);
   }
@@ -3871,6 +3894,11 @@ export default function NBALandingPage() {
   const [combinedPropsLoading, setCombinedPropsLoading] = useState(false);
   const [combinedPropsFetchComplete, setCombinedPropsFetchComplete] = useState(false);
   const [combinedPaintUnlocked, setCombinedPaintUnlocked] = useState(false);
+  // Cache completeness controls refetches, not whether a finished network
+  // request can show its available sports. Refills must not re-lock the page.
+  const [combinedRequestState, setCombinedRequestState] = useState<'pending' | 'settled' | 'failed'>('pending');
+  const combinedBoardReady = combinedRequestState !== 'pending' ||
+    (combinedPaintUnlocked && combinedPropsFetchComplete && !combinedPropsLoading);
   const combinedPaintUnlockedRef = useRef(false);
   combinedPaintUnlockedRef.current = combinedPaintUnlocked;
   const aflPropsFetchCompleteRef = useRef(false);
@@ -4264,7 +4292,15 @@ export default function NBALandingPage() {
           teamHref: r.teamHref ?? null,
           sportSource:
             (r as CombinedPlayerPropRow).sportSource ??
-            (sport === 'soccer' ? 'soccer' : sport === 'nbl' ? 'nbl' : null),
+            (sport === 'soccer'
+              ? 'soccer'
+              : sport === 'nbl'
+                ? 'nbl'
+                : sport === 'afl'
+                  ? 'afl'
+                  : isTennisPropsSport(sport)
+                    ? propsSportFromTennisTour(r.homeTeamCode || r.playerTeam) ?? sport
+                    : null),
           playerIoc: r.playerIoc ?? null,
           playerRank: r.playerRank ?? null,
           opponentId: r.opponentId != null ? String(r.opponentId) : null,
@@ -4361,7 +4397,15 @@ export default function NBALandingPage() {
         teamHref: a.teamHref ?? null,
         sportSource:
           a.sportSource ??
-          (sport === 'soccer' ? 'soccer' : sport === 'nbl' ? 'nbl' : undefined),
+          (sport === 'soccer'
+            ? 'soccer'
+            : sport === 'nbl'
+              ? 'nbl'
+              : sport === 'afl'
+                ? 'afl'
+                : isTennisPropsSport(sport)
+                  ? propsSportFromTennisTour(a.homeTeamCode || a.playerTeam) ?? sport
+                  : undefined),
         playerTeam,
         playerIoc: a.playerIoc ?? null,
         playerRank: a.playerRank ?? null,
@@ -4390,7 +4434,7 @@ export default function NBALandingPage() {
     if (sport === 'afl') {
       const live = applyLiveAflPropsCutoff(aggregated, games);
       finalGames = live.games;
-      finalAggregated = live.props;
+      finalAggregated = live.props.map((row) => ({ ...row, sportSource: 'afl' as const }));
       // Never resurrect stale rows past the live kickoff window — that leaves ingestMessage
       // saying "Fetched N stats" while the UI filters every row out (empty list + Try again).
       if (live.noAflOdds || live.props.length === 0) {
@@ -4425,7 +4469,14 @@ export default function NBALandingPage() {
     }
 
     if (isTennisPropsSport(sport)) {
-      finalAggregated = finalizeTennisPropsForPaint(finalAggregated);
+      finalAggregated = finalizeTennisPropsForPaint(finalAggregated).map((row) => ({
+        ...row,
+        sportSource: (propsSportFromTennisTour(row.team || row.homeTeamCode) ?? sport) as 'atp' | 'wta',
+      }));
+    } else if (sport === 'nbl') {
+      finalAggregated = finalAggregated
+        .filter((row) => !propSportTag(row) || propSportTag(row) === 'nbl')
+        .map((row) => ({ ...row, sportSource: 'nbl' as const }));
     }
 
     return {
@@ -4706,7 +4757,7 @@ export default function NBALandingPage() {
     };
     const oddsFlagsNext = combinedOddsFlagsRef.current;
     const noAflOdds = oddsFlagsNext.noAflOdds === true;
-    const combinedComplete = combinedModeFirstPaintReady(
+    const combinedComplete = combinedModeCanPaint(
       mergedNba.props,
       aflPropsNext,
       tennisPropsNext,
@@ -4836,7 +4887,7 @@ export default function NBALandingPage() {
   // Re-unlock combined paint when returning to All with every enabled sport already in memory.
   useEffect(() => {
     if (propsSport !== 'combined' || combinedPaintUnlocked) return;
-    const ready = combinedModeFirstPaintReady(
+    const ready = combinedModeCanPaint(
       playerPropsRef.current,
       aflPropsRef.current,
       tennisCombinedPropsRef.current,
@@ -4860,18 +4911,43 @@ export default function NBALandingPage() {
     setCombinedFetchComplete,
   ]);
 
+  // NBA tab loads only the NBA list. It does not wait on All or any other sport.
+  useEffect(() => {
+    if (propsSport !== 'nba' || !NBA_PUBLIC_ENABLED) return;
+    if (playerPropsRef.current.length > 0) {
+      setPropsLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setPropsLoading(true);
+    void fetchPropsJson<{ success?: boolean; data?: PlayerProp[] }>('/api/nba/player-props/list').then((payload) => {
+      if (cancelled) return;
+      const rows = Array.isArray(payload?.data)
+        ? payload.data.filter((row) => !propSportTag(row) || propSportTag(row) === 'nba')
+        : [];
+      if (rows.length > 0) {
+        const merged = mergeNbaPropsWithStoredCalculatedStats(rows);
+        merged.calculatedKeys.forEach((key) => calculatedKeysRef.current.add(key));
+        setPlayerProps(merged.props);
+        setPropsWithCalculatedStats(merged.calculatedMap);
+        propsLoadedRef.current = true;
+        setShowNoPropsMessage(false);
+      } else {
+        setShowNoPropsMessage(true);
+      }
+      setPropsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [propsSport, mergeNbaPropsWithStoredCalculatedStats]);
+
   // Boot splash → board: only dissolve once All can paint (no skeleton underneath).
   useLayoutEffect(() => {
     if (propsSport !== 'combined') return;
-    if (!combinedPaintUnlocked) return;
-    if (combinedPropsLoading || !combinedPropsFetchComplete) return;
+    if (!combinedBoardReady) return;
     signalBootPropsReady();
-  }, [
-    propsSport,
-    combinedPaintUnlocked,
-    combinedPropsLoading,
-    combinedPropsFetchComplete,
-  ]);
+  }, [propsSport, combinedBoardReady]);
 
   const skipPropsRefetchOnceRef = useRef(false);
 
@@ -5560,7 +5636,22 @@ export default function NBALandingPage() {
           ? (warmSnapshot.soccerCombinedProps as PlayerProp[]).filter(isSoccerListProp)
           : []
       );
-      setCombinedPaintUnlocked(warmPaintReady);
+      const warmCanPaint =
+        warmPaintReady ||
+        combinedModeHasVisibleRows(
+          warmSnapshot.playerProps as PlayerProp[],
+          warmSnapshot.aflProps as PlayerProp[],
+          Array.isArray(warmSnapshot.tennisCombinedProps)
+            ? (warmSnapshot.tennisCombinedProps as PlayerProp[])
+            : [],
+          Array.isArray(warmSnapshot.nblCombinedProps)
+            ? (warmSnapshot.nblCombinedProps as PlayerProp[]).filter(isNblListProp)
+            : [],
+          Array.isArray(warmSnapshot.soccerCombinedProps)
+            ? (warmSnapshot.soccerCombinedProps as PlayerProp[]).filter(isSoccerListProp)
+            : []
+        );
+      setCombinedPaintUnlocked(warmCanPaint);
       // A restore that can't paint the All view must not also skip the fetch, or the skeleton never clears.
       if (!warmPaintReady) {
         skipPropsRefetchOnceRef.current = false;
@@ -5664,25 +5755,6 @@ export default function NBALandingPage() {
                       ? parsed.soccer.games
                       : [],
                   props: earlySoccerRows,
-                },
-              };
-            } else if (
-              SOCCER_PUBLIC_ENABLED &&
-              parsed?.soccer?.noSoccerOdds !== true &&
-              paintSoccerLen > 0 &&
-              sessionSoccerLen === 0
-            ) {
-              snapshotForApply = {
-                ...parsed,
-                soccer: {
-                  ok: false,
-                  status: 200,
-                  lastUpdated: parsed?.soccer?.lastUpdated ?? null,
-                  nextUpdate: parsed?.soccer?.nextUpdate ?? null,
-                  ingestMessage: parsed?.soccer?.ingestMessage ?? null,
-                  noSoccerOdds: false,
-                  games: Array.isArray(parsed?.soccer?.games) ? parsed.soccer.games : [],
-                  props: [],
                 },
               };
             }
@@ -5895,12 +5967,15 @@ export default function NBALandingPage() {
                       (sportParam === 'wta' ? 'wta' : 'atp')
                 )
               : sportParam === 'nbl'
-                ? cachedPropsRaw.filter(isNblListProp)
+                ? livePaintableSecondaryRows(cachedPropsRaw.filter(isNblListProp))
               : sportParam === 'soccer'
                 ? (() => {
-                    const fromSession = cachedPropsRaw.filter(isSoccerListProp);
+                    const fromSession = livePaintableSecondaryRows(cachedPropsRaw.filter(isSoccerListProp));
                     const fromCaches = readSoccerPropsFromCaches();
-                    return preferSoccerPropsForPaint(fromSession, fromCaches.props);
+                    return preferSoccerPropsForPaint(
+                      fromSession,
+                      livePaintableSecondaryRows(fromCaches.props)
+                    );
                   })()
                 : cachedPropsRaw.filter(
                     (p) =>
@@ -5917,7 +5992,7 @@ export default function NBALandingPage() {
                   })()
                 : cachedGamesRaw;
             const hasPaintableSecondaryRows =
-              isTennisSportParam(sportParam)
+              isTennisSportParam(sportParam) || sportParam === 'nbl' || sportParam === 'soccer'
                 ? cachedProps.length > 0
                 : cachedProps.length > 0 || cachedGames.length > 0;
             if (
@@ -6030,6 +6105,35 @@ export default function NBALandingPage() {
       } catch {
         // ignore cache parse errors
       }
+      // NBL hard refresh with a stale or empty session: paint live rows already saved for All.
+      if (sportParam === 'nbl' && !restoredAflCache) {
+        const combinedNbl = readCombinedSnapshotBrowserCache();
+        const nblRows = livePaintableSecondaryRows(
+          (Array.isArray(combinedNbl?.nbl?.props) ? combinedNbl.nbl.props : []).filter(isNblListProp)
+        );
+        if (nblRows.length > 0) {
+          const nblGames = Array.isArray(combinedNbl?.nbl?.games) ? combinedNbl.nbl.games : [];
+          setAflProps(nblRows);
+          setNblCombinedProps(nblRows);
+          const matchedGames = gamesMatchingProps(nblRows, nblGames);
+          const gamesForUi = nblGames.length > matchedGames.length ? nblGames : matchedGames;
+          setAflGames(gamesForUi);
+          seedSecondaryGameSelection('nbl', {
+            selectedGameIds: [],
+            userModifiedGames: false,
+          });
+          applyRememberedGameSelection(
+            'nbl',
+            gamesForUi.length > 0
+              ? gamesForUi.map((game) => game.gameId)
+              : Array.from(propGameIdsFromRows(nblRows))
+          );
+          secondaryListSportRef.current = 'nbl';
+          secondaryRestoreCanSkipFetch = false;
+          secondarySkipFetchSportRef.current = null;
+          restoredAflCache = true;
+        }
+      }
       // Soccer hard refresh with empty/expired session: hydrate from combined browser cache.
       if (sportParam === 'soccer' && !restoredAflCache) {
         const fromCaches = readSoccerPropsFromCaches();
@@ -6114,7 +6218,7 @@ export default function NBALandingPage() {
           nblHydrate,
           soccerHydrate
         );
-        const combinedComplete = combinedModeFirstPaintReady(
+        const combinedComplete = combinedModeCanPaint(
           paintedNbaProps,
           paintedAflProps,
           paintedTennisProps,
@@ -7018,15 +7122,19 @@ export default function NBALandingPage() {
       const home = normalizeNbaTeam(prop.homeTeamCode || prop.homeTeam || '');
       const away = normalizeNbaTeam(prop.awayTeamCode || prop.awayTeam || '');
       if (!home || !away) continue;
-      const dateKey = getEasternDateKey(prop.gameDate);
+      const tipoffAt =
+        tennisTipoffValue(prop.gameDate) ||
+        tennisTipoffValue((prop as PlayerProp & { commenceTime?: string | null }).commenceTime) ||
+        prop.gameDate;
+      const dateKey = getEasternDateKey(tipoffAt);
       const key = `${away}@${home}:${dateKey}`;
       if (byKey.has(key)) continue;
       const numericId = Number(prop.gameId);
       byKey.set(key, {
         id: Number.isSafeInteger(numericId) && numericId > 0 ? numericId : byKey.size + 1,
         date: dateKey,
-        status: prop.gameDate || dateKey,
-        datetime: prop.gameDate || undefined,
+        status: tipoffAt || dateKey,
+        datetime: tipoffAt || undefined,
         home_team: { id: 0, abbreviation: home },
         visitor_team: { id: 0, abbreviation: away },
       });
@@ -7122,6 +7230,7 @@ export default function NBALandingPage() {
       const parsedGameDate = new Date(tipoffAt);
       if (!Number.isNaN(parsedGameDate.getTime())) {
         if (
+          rowSport === 'nba' ||
           rowSport === 'afl' ||
           rowSport === 'nbl' ||
           rowSport === 'soccer' ||
@@ -8485,14 +8594,6 @@ export default function NBALandingPage() {
       if (forcePropsBoardRefreshRef.current) forcePropsBoardRefreshRef.current = false;
       const debugStats = urlParams.get('debugStats') === '1';
 
-      if (skipPropsRefetchOnceRef.current && !forceRefresh && !debugStats) {
-        skipPropsRefetchOnceRef.current = false;
-        setCombinedPropsLoading(false);
-        setPropsLoading(false);
-        setAflPropsLoading(false);
-        return;
-      }
-
       const firstPaintReady = combinedModeFirstPaintReady(
         playerPropsRef.current,
         aflPropsRef.current,
@@ -8501,6 +8602,18 @@ export default function NBALandingPage() {
         combinedOddsFlagsRef.current,
         soccerCombinedPropsRef.current
       );
+
+      if (skipPropsRefetchOnceRef.current && !forceRefresh && !debugStats) {
+        skipPropsRefetchOnceRef.current = false;
+        if (firstPaintReady) {
+          setCombinedPaintUnlocked(true);
+          setCombinedFetchComplete(true);
+          setCombinedPropsLoading(false);
+          setPropsLoading(false);
+          setAflPropsLoading(false);
+          return;
+        }
+      }
 
       if (
         !forceRefresh &&
@@ -8544,11 +8657,19 @@ export default function NBALandingPage() {
       }
       combinedWarmToggleRef.current = false;
 
+      const hasVisibleCombinedRows = combinedModeHasVisibleRows(
+        playerPropsRef.current,
+        aflPropsRef.current,
+        tennisCombinedPropsRef.current,
+        nblCombinedPropsRef.current,
+        soccerCombinedPropsRef.current
+      );
       if (!firstPaintReady) {
-        setCombinedPaintUnlocked(false);
-        setCombinedPropsLoading(true);
-        setPropsLoading(true);
-        if (propsSportRef.current === 'combined' || propsSportRef.current === 'afl') {
+        if (!hasVisibleCombinedRows) setCombinedRequestState('pending');
+        if (!hasVisibleCombinedRows) setCombinedPaintUnlocked(false);
+        setCombinedPropsLoading(!hasVisibleCombinedRows);
+        setPropsLoading(!hasVisibleCombinedRows);
+        if ((propsSportRef.current === 'combined' || propsSportRef.current === 'afl') && !hasVisibleCombinedRows) {
           setAflPropsLoading(true);
         }
       }
@@ -8662,53 +8783,126 @@ export default function NBALandingPage() {
       // Soccer: fetched in parallel with combined and merged before first apply.
       }
 
+      const paintSportList = async (
+        sport: 'nbl' | 'atp' | 'wta',
+        url: string
+      ) => {
+        try {
+          const listRes = await fetchSecondaryPropsList(url);
+          const listData = await listRes.json();
+          if (!listRes.ok || propsSportRef.current !== 'combined') return;
+          const { aggregated, games } = aggregateSecondaryListPayload(listData, sport);
+          if (sport === 'nbl') {
+            const nblRows = aggregated.filter(isNblListProp);
+            if (nblRows.length === 0) return;
+            applyCombinedSnapshot(
+              buildProgressiveSnapshot({
+                nbl: {
+                  ok: true,
+                  status: listRes.status,
+                  lastUpdated: null,
+                  nextUpdate: null,
+                  ingestMessage: null,
+                  noNblOdds: false,
+                  games,
+                  props: nblRows,
+                },
+              }),
+              { persistCaches: false }
+            );
+            return;
+          }
+          const tennisRows = aggregated.filter(isTennisListProp);
+          if (tennisRows.length === 0) return;
+          const otherTour = sport === 'wta' ? 'atp' : 'wta';
+          const kept = tennisCombinedPropsRef.current.filter(
+            (row) => isTennisListProp(row) && propsSportFromTennisTour(row.team || row.homeTeamCode) === otherTour
+          );
+          applyCombinedSnapshot(
+            buildProgressiveSnapshot({
+              tennis: {
+                ok: true,
+                status: listRes.status,
+                lastUpdated: null,
+                nextUpdate: null,
+                ingestMessage: null,
+                noTennisOdds: false,
+                games,
+                props: [...kept, ...tennisRows],
+              },
+            }),
+            { persistCaches: false }
+          );
+        } catch {
+          // Each sport paints from its own list even if combined is still downloading.
+        }
+      };
+
+      if (NBL_PUBLIC_ENABLED) void paintSportList('nbl', '/api/nbl/player-props/list');
+      if (TENNIS_PUBLIC_ENABLED) {
+        void paintSportList('atp', '/api/tennis/player-props/list?tour=ATP');
+        void paintSportList('wta', '/api/tennis/player-props/list?tour=WTA');
+      }
+
       const params = new URLSearchParams();
       if (forceRefresh) params.set('refresh', '1');
       if (debugStats) params.set('debugStats', '1');
       const combinedUrl = `/api/props/combined${params.toString() ? `?${params.toString()}` : ''}`;
+      const usePrefetch = !forceRefresh && !debugStats;
+      const soccerListPromise = SOCCER_PUBLIC_ENABLED
+        ? ((usePrefetch ? takeCombinedPropsEarlySoccerList() : null) ?? fetchPropsList('/api/soccer/player-props/list'))
+        : Promise.resolve(null);
+
+      const mergeSoccerList = async (payload: CombinedPropsSnapshotResponse) => {
+        if (!SOCCER_PUBLIC_ENABLED || payload.soccer?.noSoccerOdds === true) return;
+        try {
+          const soccerListData = await soccerListPromise;
+          if (!soccerListData || propsSportRef.current !== 'combined') return;
+          const { aggregated, games } = aggregateSecondaryListPayload(soccerListData, 'soccer');
+          const soccerRows = aggregated.filter(isSoccerListProp);
+          if (soccerRows.length === 0) return;
+          const paintSoccerLen = Array.isArray(payload.soccer?.props) ? payload.soccer.props.length : 0;
+          if (soccerRows.length < paintSoccerLen && games.length === 0) return;
+          applyCombinedSnapshot(
+            buildProgressiveSnapshot({
+              soccer: {
+                ok: true,
+                status: 200,
+                lastUpdated:
+                  typeof soccerListData.lastUpdated === 'string'
+                    ? soccerListData.lastUpdated
+                    : payload.soccer?.lastUpdated ?? null,
+                nextUpdate:
+                  typeof soccerListData.nextUpdate === 'string'
+                    ? soccerListData.nextUpdate
+                    : payload.soccer?.nextUpdate ?? null,
+                ingestMessage:
+                  typeof soccerListData.ingestMessage === 'string'
+                    ? soccerListData.ingestMessage
+                    : payload.soccer?.ingestMessage ?? null,
+                noSoccerOdds: false,
+                games: games.length > 0 ? games : payload.soccer?.games || [],
+                props:
+                  soccerRows.length >= paintSoccerLen
+                    ? soccerRows
+                    : enrichSoccerPropsCompetitionFromGames(
+                        Array.isArray(payload.soccer?.props) ? payload.soccer.props : soccerRows,
+                        games
+                      ),
+              },
+            }),
+            { persistCaches: false }
+          );
+          combinedPartialSoccerRefetchAttemptedRef.current = true;
+        } catch {
+          // All already painted from the sports that answered.
+        }
+      };
 
       try {
-        const soccerListPromise =
-          SOCCER_PUBLIC_ENABLED && !forceRefresh && !debugStats
-            ? takeCombinedPropsEarlySoccerList().then(async (early) => {
-                if (early && Array.isArray(early.data) && early.data.length > 0) return early;
-                const listRes = await fetchSecondaryPropsList('/api/soccer/player-props/list');
-                const listData = await listRes.json().catch(() => null);
-                if (!listRes.ok || !listData) return null;
-                return listData;
-              })
-            : SOCCER_PUBLIC_ENABLED
-              ? fetchSecondaryPropsList('/api/soccer/player-props/list')
-                  .then(async (listRes) => {
-                    const listData = await listRes.json().catch(() => null);
-                    if (!listRes.ok || !listData) return null;
-                    return listData;
-                  })
-                  .catch(() => null)
-              : Promise.resolve(null);
-
-        let payload =
-          !forceRefresh && !debugStats
-            ? ((await takeCombinedPropsEarlyPayload()) as CombinedPropsSnapshotResponse | null)
-            : null;
-
-        if (!payload) {
-          const response = await fetch(combinedUrl, {
-            cache: 'no-store',
-          });
-          payload = (await response.json().catch(() => null)) as CombinedPropsSnapshotResponse | null;
-          if (
-            !response.ok ||
-            !payload?.success ||
-            (!payload?.nba?.ok &&
-              !payload?.afl?.ok &&
-              !payload?.tennis?.ok &&
-              !payload?.nbl?.ok &&
-              !payload?.soccer?.ok)
-          ) {
-            throw new Error(payload?.error || 'Failed to load combined props');
-          }
-        } else if (
+        const early = usePrefetch ? takeCombinedPropsEarlyPayload() : null;
+        const payload = (await (early ?? fetchPropsJson<CombinedPropsSnapshotResponse>(combinedUrl))) as CombinedPropsSnapshotResponse | null;
+        if (
           !payload?.success ||
           (!payload?.nba?.ok &&
             !payload?.afl?.ok &&
@@ -8719,89 +8913,27 @@ export default function NBALandingPage() {
           throw new Error(payload?.error || 'Failed to load combined props');
         }
 
-        // Merge canonical soccer before first paint — one All list, no late reshuffle.
-        if (SOCCER_PUBLIC_ENABLED && payload.soccer?.noSoccerOdds !== true) {
-          try {
-            const soccerListData = await soccerListPromise;
-            if (soccerListData) {
-              const { aggregated, games } = aggregateSecondaryListPayload(soccerListData, 'soccer');
-              const soccerRows = aggregated.filter(isSoccerListProp);
-              if (soccerRows.length > 0) {
-                const paintSoccerLen = Array.isArray(payload.soccer?.props)
-                  ? payload.soccer.props.length
-                  : 0;
-                if (soccerRows.length >= paintSoccerLen) {
-                  payload = {
-                    ...payload,
-                    soccer: {
-                      ok: true,
-                      status: 200,
-                      lastUpdated:
-                        typeof soccerListData.lastUpdated === 'string'
-                          ? soccerListData.lastUpdated
-                          : payload.soccer?.lastUpdated ?? null,
-                      nextUpdate:
-                        typeof soccerListData.nextUpdate === 'string'
-                          ? soccerListData.nextUpdate
-                          : payload.soccer?.nextUpdate ?? null,
-                      ingestMessage:
-                        typeof soccerListData.ingestMessage === 'string'
-                          ? soccerListData.ingestMessage
-                          : payload.soccer?.ingestMessage ?? null,
-                      noSoccerOdds: false,
-                      games: games.length > 0 ? games : payload.soccer?.games || [],
-                      props: soccerRows,
-                    },
-                  };
-                } else if (games.length > 0 && payload.soccer) {
-                  payload = {
-                    ...payload,
-                    soccer: {
-                      ...payload.soccer,
-                      games,
-                      props: enrichSoccerPropsCompetitionFromGames(
-                        Array.isArray(payload.soccer.props) ? payload.soccer.props : [],
-                        games
-                      ),
-                    },
-                  };
-                }
-                combinedPartialSoccerRefetchAttemptedRef.current = true;
-              }
-            }
-          } catch {
-            // Keep combined paint soccer if the list request fails.
-          }
-        }
-
         applyCombinedSnapshot(payload, {
           persistCaches: true,
         });
-        void refillMissingSecondarySlices(payload, debugStats);
-        const completeAfterSnapshot = combinedModeFirstPaintReady(
-          playerPropsRef.current,
-          aflPropsRef.current,
-          tennisCombinedPropsRef.current,
-          nblCombinedPropsRef.current,
-          combinedOddsFlagsRef.current,
-          soccerCombinedPropsRef.current
-        );
-        setCombinedFetchComplete(completeAfterSnapshot);
-        setCombinedPropsLoading(!completeAfterSnapshot);
-        setCombinedPaintUnlocked(completeAfterSnapshot);
-        setPropsLoading(!completeAfterSnapshot && playerPropsRef.current.length === 0);
-        if (propsSportRef.current === 'combined' || propsSportRef.current === 'afl') {
-          setAflPropsLoading(
-            !completeAfterSnapshot &&
-              !combinedModeHasVisibleRows(
-                [],
-                aflPropsRef.current,
-                tennisCombinedPropsRef.current,
-                nblCombinedPropsRef.current,
-                soccerCombinedPropsRef.current
-              )
-          );
+        setCombinedRequestState('settled');
+        if (
+          !combinedModeHasVisibleRows(
+            playerPropsRef.current,
+            aflPropsRef.current,
+            tennisCombinedPropsRef.current,
+            nblCombinedPropsRef.current,
+            soccerCombinedPropsRef.current
+          )
+        ) {
+          setCombinedPaintUnlocked(true);
+          setCombinedFetchComplete(true);
+          setCombinedPropsLoading(false);
+          setPropsLoading(false);
+          setAflPropsLoading(false);
         }
+        void mergeSoccerList(payload);
+        void refillMissingSecondarySlices(payload, debugStats);
       } catch (error) {
         console.warn('[Props] Combined payload fetch failed, falling back to direct parallel requests:', error);
         try {
@@ -8924,18 +9056,17 @@ export default function NBALandingPage() {
             },
           });
           combinedPartialAflRefetchAttemptedRef.current = true;
+          setCombinedRequestState('settled');
+          setCombinedPaintUnlocked(true);
           setCombinedFetchComplete(true);
+          setCombinedPropsLoading(false);
+          setPropsLoading(false);
+          setAflPropsLoading(false);
         } catch (fallbackError) {
           console.error('[Props] Failed to load combined props:', fallbackError);
-          setCombinedFetchComplete(
-            combinedModeHasVisibleRows(
-              playerPropsRef.current,
-              aflPropsRef.current,
-              tennisCombinedPropsRef.current,
-              nblCombinedPropsRef.current,
-              soccerCombinedPropsRef.current
-            )
-          );
+          setCombinedRequestState('failed');
+          setCombinedPaintUnlocked(true);
+          setCombinedFetchComplete(true);
           setCombinedPropsLoading(false);
           setPropsLoading(false);
           setAflPropsLoading(false);
@@ -9560,6 +9691,8 @@ export default function NBALandingPage() {
     const seen = new Map<string, PlayerProp>();
     
     sortedPlayerProps.forEach(prop => {
+      const tag = propSportTag(prop);
+      if ((tag && tag !== 'nba') || isNblListProp(prop) || isSoccerListProp(prop) || isTennisListProp(prop)) return;
       // Create unique key: playerName + statType + line + opponent
       const key = `${prop.playerName}|${prop.statType}|${prop.line}|${prop.opponent}`;
       
@@ -9887,9 +10020,12 @@ export default function NBALandingPage() {
   const secondaryPropsPaintRows = isSecondaryListMode && secondaryPaintableProps.length > 0;
   const propsTablePaginatedProps = activePaginatedProps;
   /** Only filtered rows count — empty search/filters must show the empty state, not a blank table. */
+  const combinedBoardVisible =
+    propsSport === 'combined' &&
+    (combinedPaintUnlocked || combinedRequestState !== 'pending' || activeFilteredCount > 0);
   const propsTableHasRows =
     propsSport === 'combined'
-      ? combinedPaintUnlocked && activeFilteredCount > 0
+      ? combinedBoardVisible && activeFilteredCount > 0
       : activeFilteredCount > 0;
 
   useEffect(() => {
@@ -9903,9 +10039,8 @@ export default function NBALandingPage() {
 
   const isPropsLoadingSkeleton = useMemo(() => {
     if (propsSport === 'combined') {
-      if (debouncedSearchQuery.trim() && activeFilteredCount !== 0 && combinedPaintUnlocked) return false;
-      if (!combinedPaintUnlocked) return true;
-      if (combinedPropsLoading || !combinedPropsFetchComplete) return true;
+      if (activeFilteredCount !== 0 && (combinedPaintUnlocked || combinedRequestState !== 'pending')) return false;
+      if (combinedRequestState === 'pending' && !combinedPaintUnlocked) return true;
       return false;
     }
     if (activeFilteredCount !== 0) return false;
@@ -9935,6 +10070,7 @@ export default function NBALandingPage() {
     propsLoading,
     combinedPropsFetchComplete,
     combinedPaintUnlocked,
+    combinedRequestState,
     debouncedSearchQuery,
     isSecondaryListMode,
   ]);
@@ -10318,7 +10454,7 @@ export default function NBALandingPage() {
           nblCombinedProps,
           soccerCombinedProps
         );
-        const paintReady = combinedModeFirstPaintReady(
+        const paintReady = combinedModeCanPaint(
           playerProps,
           aflProps,
           tennisCombinedProps,
@@ -10420,7 +10556,7 @@ export default function NBALandingPage() {
           setAflProps(restoredAflProps);
           setAflGames(matchedAflGames.length > 0 ? matchedAflGames : restoredAflGames);
         }
-        const nblLeavingPaintReady = combinedModeFirstPaintReady(
+        const nblLeavingPaintReady = combinedModeCanPaint(
           playerProps,
           restoredAflProps,
           tennisCombinedProps,
@@ -10518,7 +10654,7 @@ export default function NBALandingPage() {
           nblCombinedProps,
           soccerCombinedProps
         );
-        const canPaint = combinedModeFirstPaintReady(
+        const canPaint = combinedModeCanPaint(
           playerProps,
           restoredAflProps,
           tennisMerged,
@@ -10640,9 +10776,9 @@ export default function NBALandingPage() {
                     propsSportFromTennisTour(p.team || p.homeTeamCode) === nextMode
                 )
               : nextMode === 'nbl'
-                ? cachedPropsRaw.filter(isNblListProp)
+                ? livePaintableSecondaryRows(cachedPropsRaw.filter(isNblListProp))
               : nextMode === 'soccer'
-                ? cachedPropsRaw.filter(isSoccerListProp)
+                ? livePaintableSecondaryRows(cachedPropsRaw.filter(isSoccerListProp))
               : cachedPropsRaw.filter(
                   (p) =>
                     !isTennisPropStatType(p.statType) &&
@@ -10650,7 +10786,7 @@ export default function NBALandingPage() {
                     !isSoccerListProp(p)
                 );
             const cachedGames = Array.isArray(parsed?.games) ? parsed.games : [];
-            const hasPaintableSecondaryRows = isTennisPropsSport(nextMode)
+            const hasPaintableSecondaryRows = isTennisPropsSport(nextMode) || nextMode === 'nbl' || nextMode === 'soccer'
               ? cachedProps.length > 0
               : cachedProps.length > 0 || cachedGames.length > 0;
             if (age < AFL_PROPS_CACHE_TTL_MS && hasPaintableSecondaryRows) {
@@ -10696,14 +10832,25 @@ export default function NBALandingPage() {
       }
 
       if (!secondaryRestoredFromCache && nextMode === 'nbl') {
-        const nblRows = nblCombinedProps.filter(isNblListProp);
         const cachedNbl = readSecondaryPropsSessionCache('nbl');
+        const combinedNbl = readCombinedSnapshotBrowserCache();
+        const nblRows = livePaintableSecondaryRows(
+          nblCombinedProps.filter(isNblListProp).length > 0
+            ? nblCombinedProps.filter(isNblListProp)
+            : (Array.isArray(combinedNbl?.nbl?.props) ? combinedNbl.nbl.props : []).filter(isNblListProp)
+        );
+        const nblGames =
+          cachedNbl.games.length > 0
+            ? cachedNbl.games
+            : Array.isArray(combinedNbl?.nbl?.games)
+              ? combinedNbl.nbl.games
+              : [];
         seedSecondaryGameSelection('nbl', {
           selectedGameIds: cachedNbl.selectedGameIds,
           userModifiedGames: cachedNbl.userModifiedGames,
         });
         if (nblRows.length > 0) {
-          applySecondaryHydrate(nblRows, cachedNbl.games);
+          applySecondaryHydrate(nblRows, nblGames);
         } else {
           setAflProps([]);
           setAflGames([]);
@@ -10771,7 +10918,7 @@ export default function NBALandingPage() {
         setCombinedPaintUnlocked(true);
         setAflPropsLoading(false);
       } else {
-        const ready = combinedModeFirstPaintReady(
+        const ready = combinedModeCanPaint(
           playerPropsRef.current,
           aflPropsRef.current,
           tennisCombinedPropsRef.current,
@@ -12214,14 +12361,30 @@ export default function NBALandingPage() {
                         </div>
                       )
                     ) : propsSport === 'combined' ? (
-                      combinedPaintUnlocked &&
-                      combinedPropsFetchComplete &&
-                      !combinedPropsLoading &&
+                      (combinedPaintUnlocked || combinedRequestState !== 'pending') &&
                       liveEligibleAflPropsCount === 0 &&
                       !debouncedSearchQuery.trim() ? (
                         <div className={`flex flex-col items-center justify-center py-16 px-4 text-center ${mounted && isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                          <p className="text-lg font-medium mb-2">No props found</p>
-                          <p className="text-sm">Come back later</p>
+                          <p className="text-lg font-medium mb-2">
+                            {combinedRequestState === 'failed' ? 'Props could not be loaded' : 'No props found'}
+                          </p>
+                          <p className="text-sm">
+                            {combinedRequestState === 'failed' ? 'Try again in a moment.' : 'Come back later'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCombinedRequestState('pending');
+                              setCombinedPaintUnlocked(false);
+                              setCombinedFetchComplete(false);
+                              setCombinedPropsLoading(true);
+                              combinedLoadPromiseRef.current = null;
+                              setPropsBoardRefreshKey((key) => key + 1);
+                            }}
+                            className={`mt-4 px-4 py-2 rounded-lg font-medium ${mounted && isDark ? 'bg-gray-700 hover:bg-gray-600 text-white' : 'bg-gray-200 hover:bg-gray-300 text-gray-800'}`}
+                          >
+                            Try again
+                          </button>
                         </div>
                       ) : (
                         <div className={`flex flex-col items-center justify-center py-16 px-4 text-center ${mounted && isDark ? 'text-gray-400' : 'text-gray-500'}`}>

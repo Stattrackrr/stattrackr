@@ -148,6 +148,7 @@ export type TennisListPropRow = {
   awayTeamCode?: string | null;
   homeTeamLogo?: string | null;
   awayTeamLogo?: string | null;
+  sportSource?: 'atp' | 'wta';
   statType: string;
   line: number;
   overOdds: string;
@@ -1617,20 +1618,62 @@ export async function applyTennisListLiveOverlay(
 
 let listBuildInflight: Promise<TennisPlayerPropsListPayload> | null = null;
 
+function tennisPayloadStillOnBoard(payload: TennisPlayerPropsListPayload): TennisPlayerPropsListPayload {
+  const data = (payload.data || []).filter((row) =>
+    tennisCommenceTimeStillOnBoard(row.commenceTime || (row as TennisListPropRow & { gameDate?: string }).gameDate)
+  );
+  const gameIds = new Set(data.map((row) => row.gameId));
+  const games = (payload.games || []).filter(
+    (game) => gameIds.has(game.gameId) || tennisCommenceTimeStillOnBoard(game.commenceTime)
+  );
+  const empty = data.length === 0;
+  return {
+    ...payload,
+    data,
+    games,
+    propsCount: data.length,
+    gamesCount: games.length,
+    noTennisOdds: empty,
+    noAflOdds: empty,
+    ingestMessage: empty ? TENNIS_USER_NO_ODDS : payload.ingestMessage,
+  };
+}
+
+function emptyTennisListPayload(): TennisPlayerPropsListPayload {
+  return {
+    success: true,
+    data: [],
+    games: [],
+    propsCount: 0,
+    gamesCount: 0,
+    lastUpdated: null,
+    nextUpdate: null,
+    noTennisOdds: true,
+    noAflOdds: true,
+    ingestMessage: TENNIS_USER_NO_ODDS,
+  };
+}
+
 async function loadTennisPlayerPropsList(refresh?: boolean): Promise<TennisPlayerPropsListPayload> {
   if (!refresh) {
     const cached = await readUsableTennisListCache();
-    if (cached) {
+    if (cached?.data?.length) {
+      let next: TennisPlayerPropsListPayload = cached;
       try {
         const filtered = await applyTennisListLiveOverlay(cached);
-        if (filtered.data.length) {
-          const data = attachTennisHeadshots(filtered.data);
-          return data === filtered.data ? filtered : { ...filtered, data };
-        }
+        // A cold upcoming feed must not wipe a cached board and then rebuild on the request.
+        if (filtered.data.length) next = filtered;
       } catch {
-        if (cached.data.length) return cached;
+        next = cached;
+      }
+      const live = tennisPayloadStillOnBoard(next.data.length ? next : cached);
+      if (live.data.length) {
+        const data = attachTennisHeadshots(live.data);
+        return data === live.data ? live : { ...live, data };
       }
     }
+    // Props page and combined read the cron-built cache only. Rebuilding here stalls ATP/WTA.
+    return emptyTennisListPayload();
   }
   if (listBuildInflight) return listBuildInflight;
   listBuildInflight = (async () => {
@@ -1765,6 +1808,19 @@ function fillRosterFlags(rows: TennisListPropRow[]): TennisListPropRow[] {
   });
 }
 
+function tagTennisRows(rows: TennisListPropRow[]): TennisListPropRow[] {
+  return rows
+    .filter((row) => {
+      const tag = (row as TennisListPropRow & { sportSource?: string }).sportSource;
+      return !tag || tag === 'atp' || tag === 'wta';
+    })
+    .map((row) => {
+      const tour = String(row.playerTeam || row.homeTeamCode || '').toUpperCase() === 'WTA' ? 'wta' : 'atp';
+      const current = (row as TennisListPropRow & { sportSource?: string }).sportSource;
+      return current === tour ? row : { ...row, sportSource: tour };
+    });
+}
+
 export async function getTennisPlayerPropsList(opts?: {
   refresh?: boolean;
   tour?: TennisTour | null;
@@ -1788,10 +1844,11 @@ export async function getTennisPlayerPropsList(opts?: {
         dvpFieldSize: null,
       })),
     };
-    return applyListWorldRanks(
+    const ranked = applyListWorldRanks(
       { ...cleared, data: fillMissingTennisOpponentIoc(fillRosterFlags(cleared.data)) },
       roster
     );
+    return { ...ranked, data: tagTennisRows(ranked.data) };
   } catch {
     const cleared = {
       ...payload,
@@ -1802,9 +1859,10 @@ export async function getTennisPlayerPropsList(opts?: {
         dvpFieldSize: null,
       })),
     };
-    return applyListWorldRanks(
+    const ranked = applyListWorldRanks(
       { ...cleared, data: fillMissingTennisOpponentIoc(fillRosterFlags(cleared.data)) },
       roster
     );
+    return { ...ranked, data: tagTennisRows(ranked.data) };
   }
 }

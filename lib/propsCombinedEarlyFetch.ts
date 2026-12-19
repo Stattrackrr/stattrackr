@@ -3,9 +3,11 @@ import type { CombinedPropsSnapshot } from '@/lib/combinedPropsSnapshotTypes';
 let earlyPayload: CombinedPropsSnapshot | null = null;
 let earlyPromise: Promise<CombinedPropsSnapshot | null> | null = null;
 
-type EarlySoccerListPayload = {
+type PropsListPayload = {
   success?: boolean;
-  data?: unknown[];
+  data: unknown[];
+  cached?: boolean;
+  gameDate?: string | null;
   games?: unknown[];
   ingestMessage?: string | null;
   noSoccerOdds?: boolean;
@@ -13,39 +15,47 @@ type EarlySoccerListPayload = {
   nextUpdate?: string | null;
 };
 
-let earlySoccerPayload: EarlySoccerListPayload | null = null;
-let earlySoccerPromise: Promise<EarlySoccerListPayload | null> | null = null;
+let earlySoccerPayload: PropsListPayload | null = null;
+let earlySoccerPromise: Promise<PropsListPayload | null> | null = null;
+
+/** Bound both the connection and the JSON body. One stalled feed must not block All. */
+export async function fetchPropsJson<T>(url: string, cache: RequestCache = 'no-store'): Promise<T | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const response = await fetch(url, { cache, signal: controller.signal });
+    return response.ok ? await response.json() as T : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** Distinguish an unavailable list from a successful empty list. */
+export async function fetchPropsList(url: string, cache?: RequestCache): Promise<PropsListPayload | null> {
+  const payload = await fetchPropsJson<PropsListPayload>(url, cache);
+  return payload?.success !== false && Array.isArray(payload?.data) ? payload : null;
+}
 
 /** Start `/api/props/combined` as early as possible (layout or page module load). */
 export function kickCombinedPropsEarlyFetch(): void {
   if (typeof window === 'undefined') return;
   if (!earlyPromise) {
-    earlyPromise = fetch('/api/props/combined', { cache: 'default' })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        const payload = (await response.json().catch(() => null)) as CombinedPropsSnapshot | null;
-        if (payload?.success) {
-          earlyPayload = payload;
-          return payload;
-        }
-        return null;
-      })
-      .catch(() => null);
+    earlyPromise = fetchPropsJson<CombinedPropsSnapshot>('/api/props/combined', 'default')
+      .then((payload) => {
+        earlyPayload = payload?.success ? payload : null;
+        return earlyPayload;
+      });
   }
   // Soccer list in parallel — merged into the first combined apply so All doesn't
   // paint a thin soccer slice then reshuffle when the canonical list arrives.
   if (!earlySoccerPromise) {
-    earlySoccerPromise = fetch('/api/soccer/player-props/list', { cache: 'default' })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        const payload = (await response.json().catch(() => null)) as EarlySoccerListPayload | null;
-        if (payload && Array.isArray(payload.data) && payload.data.length > 0) {
-          earlySoccerPayload = payload;
-          return payload;
-        }
-        return null;
-      })
-      .catch(() => null);
+    earlySoccerPromise = fetchPropsList('/api/soccer/player-props/list', 'default')
+      .then((payload) => {
+        earlySoccerPayload = payload;
+        return payload;
+      });
   }
 }
 
@@ -53,7 +63,7 @@ export function peekCombinedPropsEarlyPayload(): CombinedPropsSnapshot | null {
   return earlyPayload;
 }
 
-export function peekCombinedPropsEarlySoccerList(): EarlySoccerListPayload | null {
+export function peekCombinedPropsEarlySoccerList(): PropsListPayload | null {
   return earlySoccerPayload;
 }
 
@@ -91,37 +101,21 @@ export async function awaitCombinedPropsEarlyPayload(
 }
 
 /** Consume the early fetch result (or await the in-flight request once). */
-export async function takeCombinedPropsEarlyPayload(): Promise<CombinedPropsSnapshot | null> {
-  if (earlyPayload) {
-    const payload = earlyPayload;
+export function takeCombinedPropsEarlyPayload(): Promise<CombinedPropsSnapshot | null> | null {
+  if (!earlyPromise) return null;
+  return earlyPromise.then((payload) => {
     earlyPayload = null;
     earlyPromise = null;
     return payload;
-  }
-  if (earlyPromise) {
-    await earlyPromise;
-    const payload = earlyPayload;
-    earlyPayload = null;
-    earlyPromise = null;
-    return payload;
-  }
-  return null;
+  });
 }
 
 /** Consume the early soccer list (or await the in-flight request once). */
-export async function takeCombinedPropsEarlySoccerList(): Promise<EarlySoccerListPayload | null> {
-  if (earlySoccerPayload) {
-    const payload = earlySoccerPayload;
+export function takeCombinedPropsEarlySoccerList(): Promise<PropsListPayload | null> | null {
+  if (!earlySoccerPromise) return null;
+  return earlySoccerPromise.then((payload) => {
     earlySoccerPayload = null;
     earlySoccerPromise = null;
     return payload;
-  }
-  if (earlySoccerPromise) {
-    await earlySoccerPromise;
-    const payload = earlySoccerPayload;
-    earlySoccerPayload = null;
-    earlySoccerPromise = null;
-    return payload;
-  }
-  return null;
+  });
 }

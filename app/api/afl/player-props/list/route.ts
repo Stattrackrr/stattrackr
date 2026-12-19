@@ -232,6 +232,22 @@ function buildUserEnrichedListPayload(
   nowMs = Date.now()
 ): Record<string, unknown> {
   const originalRows = enrichedPayloadRowCount(payload);
+  const taggedPayload = Array.isArray(payload.data)
+    ? {
+        ...payload,
+        data: payload.data
+          .filter((row) => {
+            const tag = row && typeof row === 'object' ? (row as { sportSource?: string }).sportSource : undefined;
+            return !tag || tag === 'afl';
+          })
+          .map((row) =>
+            row && typeof row === 'object'
+              ? { ...(row as Record<string, unknown>), sportSource: 'afl' }
+              : row
+          ),
+      }
+    : payload;
+  payload = taggedPayload;
   if (!applyLiveCutoff || originalRows === 0) return payload;
 
   const filtered = filterAflEnrichedListPayload(payload, nowMs);
