@@ -4,7 +4,7 @@
   "homeTeam": "Cairns Taipans",
   "awayTeam": "Perth Wildcats",
   "commenceTime": "2026-12-20T06:00:00.000Z",
-  "capturedAt": "2026-12-19T20:26:15.061Z",
+  "capturedAt": "2026-12-19T23:17:03.363Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -30,7 +30,7 @@
     "Betano_cz",
     "Betano_de"
   ],
-  "lineCount": 3493,
+  "lineCount": 3496,
   "lines": [
     {
       "player": "Anthony Dell Orso",
@@ -45439,6 +45439,45 @@
       "over": "+480",
       "under": "N/A",
       "overDecimal": 5.8,
+      "underDecimal": null
+    },
+    {
+      "player": "Brandon Knight",
+      "playerKey": "brandon knight",
+      "book": "PlayUp",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 7.5,
+      "label": "8+",
+      "over": "+1600",
+      "under": "N/A",
+      "overDecimal": 17,
+      "underDecimal": null
+    },
+    {
+      "player": "Cameron Huefner",
+      "playerKey": "cameron huefner",
+      "book": "Dabble",
+      "stat": "assists",
+      "kind": "milestone",
+      "line": 3.5,
+      "label": "4+",
+      "over": "+1100",
+      "under": "N/A",
+      "overDecimal": 12,
+      "underDecimal": null
+    },
+    {
+      "player": "Jack Mcveigh",
+      "playerKey": "jack mcveigh",
+      "book": "PlayUp",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 7.5,
+      "label": "8+",
+      "over": "+800",
+      "under": "N/A",
+      "overDecimal": 9,
       "underDecimal": null
     }
   ]
