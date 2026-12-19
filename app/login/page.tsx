@@ -116,19 +116,23 @@ export default function LoginPage() {
     if (sessionRedirectStarted.current) return;
     sessionRedirectStarted.current = true;
     const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        sessionRedirectStarted.current = false;
-        return;
-      }
       try {
-        if (await redirectForEntryIntent(session.access_token)) return;
-      } catch (checkoutError) {
-        console.error("Entry checkout error:", checkoutError);
-        router.replace('/home');
-        return;
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          sessionRedirectStarted.current = false;
+          return;
+        }
+        try {
+          if (await redirectForEntryIntent(session.access_token)) return;
+        } catch (checkoutError) {
+          console.error("Entry checkout error:", checkoutError);
+          router.replace('/home');
+          return;
+        }
+        router.replace(pathAfterLogin());
+      } catch {
+        sessionRedirectStarted.current = false;
       }
-      router.replace(pathAfterLogin());
     };
     checkUser();
   }, [router]);
