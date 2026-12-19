@@ -9,6 +9,7 @@ import { nbaDashCached, nbaDashDataAt } from './responseCache';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getNbaClubByCode, getNbaClubById, NBA_CURRENT_SEASON_YEAR } from './teams';
 import type { NbaGameLogRow, NbaLeaguePlayerStatRow } from './types';
+import { nbaUsageFromBox } from './usage';
 
 type Row = Record<string, any>;
 
@@ -631,6 +632,11 @@ async function buildDataset(season: number): Promise<NbaSeasonDataset> {
   }
   for (const list of logsByPlayer.values()) {
     list.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    for (const row of list) {
+      if (row.usgPct != null) continue;
+      const team = row.teamCode ? teamGames.get(`${row.matchId}|${row.teamCode}`) : undefined;
+      row.usgPct = nbaUsageFromBox(row, team);
+    }
   }
 
   return {

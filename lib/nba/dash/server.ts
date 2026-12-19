@@ -12,8 +12,10 @@ import {
   nbaHeadshotUrl,
   resultLabel,
   selectAllParallel,
+  selectByGameIds,
   toNbaGameLogRow,
 } from './season';
+import { nbaUsageFromBox, type NbaUsageTeamTotals } from './usage';
 
 export { nbaHeadshotUrl } from './season';
 
@@ -134,7 +136,41 @@ export async function loadNbaPlayerGameLogs(
       return Number.isFinite(v) ? v : 0;
     })
   );
+  await fillMissingUsage(rows, full);
   return rows.sort((x, y) => String(x.date || '').localeCompare(String(y.date || '')));
+}
+
+/** Official usage stays when the advanced row has it. Otherwise use the team box score. */
+async function fillMissingUsage(rows: NbaGameLogRow[], boxRows: Row[]) {
+  const missing = rows.filter((row) => row.usgPct == null);
+  if (!missing.length) return;
+  const gameIds = [...new Set(missing.map((row) => Number(row.matchId)).filter(Number.isFinite))];
+  const teamRows = await selectByGameIds(
+    (ids) =>
+      supabaseAdmin
+        .from('nba_player_game_stats')
+        .select('game_id, team_id, minutes, fga, fta, turnover')
+        .in('game_id', ids)
+        .eq('period', 0)
+        .order('game_id')
+        .order('player_id'),
+    gameIds
+  );
+  const totals = new Map<string, NbaUsageTeamTotals>();
+  for (const row of teamRows) {
+    const key = `${row.game_id}|${row.team_id}`;
+    const team = totals.get(key) ?? { minutes: 0, fga: 0, fta: 0, tov: 0 };
+    team.minutes += Number(row.minutes) || 0;
+    team.fga += Number(row.fga) || 0;
+    team.fta += Number(row.fta) || 0;
+    team.tov += Number(row.turnover) || 0;
+    totals.set(key, team);
+  }
+  const teamIdByMatch = new Map(boxRows.map((row) => [String(row.game_id), Number(row.team_id)]));
+  for (const row of missing) {
+    const teamId = teamIdByMatch.get(String(row.matchId));
+    row.usgPct = nbaUsageFromBox(row, teamId == null ? undefined : totals.get(`${row.matchId}|${teamId}`));
+  }
 }
 
 export async function loadNbaPlayerMeta(playerId: string | number) {
