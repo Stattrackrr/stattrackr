@@ -4,10 +4,11 @@ import sharedCache, { type SharedCacheCasEntry } from '@/lib/sharedCache';
 import {
   soccerAfTeamFixtureStatsKey as statsKey,
   soccerAfTeamResultsKey as resultsKey,
+  soccerAfTeamsKey as teamsKey,
   soccerAfWarmedFixturesKey as warmedKey,
 } from '@/lib/soccer/clubCache';
 import type { SoccerAfTeamResultsCache } from '@/lib/soccer/clubTypes';
-import { reconcileSoccerTeamResultsFromWarmed as reconcile } from '@/lib/soccer/clubWarm';
+import { backfillSoccerTeamStatsForSte, reconcileSoccerTeamResultsFromWarmed as reconcile } from '@/lib/soccer/clubWarm';
 
 function fixture(id: number, home = 1, away = 2, status = 'FT') {
   return {
@@ -78,6 +79,31 @@ test('batches each team once and checks only one stats key for complete fixtures
   assert.deepEqual(batches.slice(1).flat(), fixtures.map((f) => statsKey(f.fixture.id, 1)));
   assert.ok(batches.every((batch) => batch.length > 0 && batch.length <= 40));
   assert.ok(batches.length <= 6);
+  assert.deepEqual(writes, []);
+  assert.deepEqual(requests, ['/fixtures?league=39&season=2025']);
+});
+
+test('STE backfill skips complete sides in bulk and rechecks missing sides before requesting stats', async (t) => {
+  const fixtures = Array.from({ length: 75 }, (_, i) => fixture(i + 1));
+  const { cache, singles, batches, writes, requests } = setup(t, fixtures);
+  const matches = fixtures.map(({ fixture: { id } }) => ({
+    fixtureId: id, season: 2025, leagueId: 39, home: { id: 1 }, homeStats: { shots: 0 }, awayStats: { shots: 2 },
+  }));
+  cache.set(teamsKey(39, 2025), { teams: [{ teamId: 1 }, { teamId: 2 }] });
+  cache.set(resultsKey(1), { matches });
+  cache.set(resultsKey(2), { matches });
+  const getMany = sharedCache.getJSONMany;
+  t.mock.method(sharedCache, 'getJSONMany', async (keys: string[]) => {
+    const rows = await getMany(keys);
+    // Away stats missing during prefetch, filled by another warm before the recheck.
+    if (batches.length === 2) rows[1] = { matches: [{ ...matches[74], awayStats: {} }, ...matches.slice(0, 74)] };
+    return rows;
+  });
+  const result = await backfillSoccerTeamStatsForSte({ scope: 'epl', seasons: [2025] });
+  assert.equal(result.skippedOk, 75);
+  assert.equal(result.backfilled, 0);
+  assert.deepEqual(singles.filter((key) => key === resultsKey(1) || key === resultsKey(2)), [resultsKey(2)]);
+  assert.equal(batches.length, 2);
   assert.deepEqual(writes, []);
   assert.deepEqual(requests, ['/fixtures?league=39&season=2025']);
 });

@@ -1,6 +1,6 @@
 import {
   readSoccerAfSteStats,
-  readSoccerAfTeamResults,
+  readSoccerAfTeamResultsMany,
   readSoccerAfTeams,
   writeSoccerAfSteStats,
 } from '@/lib/soccer/clubCache';
@@ -124,12 +124,12 @@ async function computeSoccerSteStatsPayload(options: {
   const games: Record<string, number> = {};
   const totalGames: Record<string, number> = {};
 
-  for (const team of teams) {
+  const results = await readSoccerAfTeamResultsMany(teams.map((team) => team.teamId));
+  for (const [i, team] of teams.entries()) {
     const code = soccerSteTeamCode(team.teamId);
     if (!code) continue;
     names[code] = team.name;
-    const results = await readSoccerAfTeamResults(team.teamId);
-    const leagueMatches = (results?.matches ?? [])
+    const leagueMatches = (results[i]?.matches ?? [])
       .filter((m) => m.leagueId === leagueId && m.season === seasonYear && matchHasStats(m))
       .sort((a, b) => (b.kickoffUnix || 0) - (a.kickoffUnix || 0));
 

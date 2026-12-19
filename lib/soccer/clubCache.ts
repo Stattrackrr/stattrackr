@@ -453,6 +453,11 @@ export async function readSoccerAfTeamResults(teamId: number): Promise<SoccerAfT
   return cached && Array.isArray(cached.matches) ? cached : null;
 }
 
+export async function readSoccerAfTeamResultsMany(ids: number[]) {
+  const rows = await sharedCache.getJSONMany<SoccerAfTeamResultsCache>(ids.map(soccerAfTeamResultsKey));
+  return rows.map((row) => row && Array.isArray(row.matches) ? row : null);
+}
+
 export async function writeSoccerAfTeamResults(payload: SoccerAfTeamResultsCache): Promise<void> {
   const matches = [...payload.matches]
     .sort((a, b) => b.kickoffUnix - a.kickoffUnix)

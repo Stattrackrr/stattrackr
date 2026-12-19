@@ -30,10 +30,10 @@ import {
   readSoccerAfFixtureLineups,
   readSoccerAfRoster,
   readSoccerAfTeamResults,
+  readSoccerAfTeamResultsMany,
   readSoccerAfTeams,
   readSoccerAfWarmedFixtures,
   soccerAfTeamFixtureStatsKey,
-  soccerAfTeamResultsKey,
   writeSoccerAfInjuries,
   writeSoccerAfNextGame,
   writeSoccerAfRoster,
@@ -61,7 +61,6 @@ import type {
   SoccerAfPlayerGameLog,
   SoccerAfRosterPlayer,
   SoccerAfTeamResultMatch,
-  SoccerAfTeamResultsCache,
   SoccerAfTeamRow,
 } from '@/lib/soccer/clubTypes';
 import { preferFullSoccerPlayerName } from '@/lib/soccer/playerDisplayName';
@@ -895,17 +894,11 @@ export async function warmSoccerAfCupCache(
   };
 }
 
-function teamResultHasStats(
-  teamId: number,
-  fixtureId: number
-): Promise<boolean> {
-  return readSoccerAfTeamResults(teamId).then((cached) => {
-    const match = cached?.matches?.find((m) => m.fixtureId === fixtureId);
-    if (!match) return false;
-    const isHome = match.home.id === teamId;
-    const stats = isHome ? match.homeStats : match.awayStats;
-    return Object.keys(stats || {}).length > 0;
-  });
+function teamResultHasStats(matches: SoccerAfTeamResultMatch[], teamId: number, fixtureId: number) {
+  const match = matches.find((m) => m.fixtureId === fixtureId);
+  if (!match) return false;
+  const stats = match.home.id === teamId ? match.homeStats : match.awayStats;
+  return Object.keys(stats || {}).length > 0;
 }
 
 export type SoccerTeamStatsBackfillResult = {
@@ -969,21 +962,21 @@ async function loadReconcileStats(stats: ReconcileStats, keys: string[]) {
   missing.forEach((key, i) => stats.set(key, rows[i]?.stats ?? {}));
 }
 
+async function prefetchTeamResults(batch: AfFixture[], results: ReconcileResults) {
+  const teams = new Set(batch.flatMap((f) => [f.teams.home.id, f.teams.away.id]));
+  const ids = [...teams].filter((id) => !results.has(id));
+  if (ids.length) {
+    const rows = await readSoccerAfTeamResultsMany(ids);
+    ids.forEach((id, i) => results.set(id, rows[i]?.matches ?? []));
+  }
+}
+
 async function prefetchReconcileBatch(
   batch: AfFixture[],
   results: ReconcileResults,
   stats: ReconcileStats
 ) {
-  const teams = new Set(batch.flatMap((f) => [f.teams.home.id, f.teams.away.id]));
-  const ids = [...teams].filter((id) => !results.has(id));
-  if (ids.length) {
-    const rows = await sharedCache.getJSONMany<SoccerAfTeamResultsCache>(ids.map(soccerAfTeamResultsKey));
-    ids.forEach((id, i) => {
-      const matches = rows[i]?.matches;
-      results.set(id, Array.isArray(matches) ? matches : []);
-    });
-  }
-
+  await prefetchTeamResults(batch, results);
   // Missing fixture stats take precedence over alreadyOk, even for complete results.
   // One nonempty side proves presence; only repairs need the full pair.
   const homeKeys = batch.map((f) => soccerAfTeamFixtureStatsKey(f.fixture.id, f.teams.home.id));
@@ -1176,8 +1169,8 @@ export async function backfillSoccerTeamStatsForSte(options: {
       const warmedCount = warmed?.fixtureIds?.length ?? 0;
       const teamsCache = await readSoccerAfTeams(league.leagueId, season);
       let teamsWithSteGames = 0;
-      for (const team of teamsCache?.teams ?? []) {
-        const results = await readSoccerAfTeamResults(team.teamId);
+      const histories = await readSoccerAfTeamResultsMany((teamsCache?.teams ?? []).map((team) => team.teamId));
+      for (const results of histories) {
         const has = (results?.matches ?? []).some(
           (m) =>
             m.leagueId === league.leagueId &&
@@ -1227,7 +1220,8 @@ export async function backfillSoccerTeamStatsForSte(options: {
         ...finished.filter((f) => !warmedSet.has(f.fixture.id)),
       ];
 
-      for (const fixture of ordered) {
+      const results: ReconcileResults = new Map();
+      for (const [i, fixture] of ordered.entries()) {
         if (backfilled >= maxFixtures || (maxRequests > 0 && getApiFootballRequestCount() >= maxRequests)) {
           byLeague.push(row);
           break outer;
@@ -1236,10 +1230,16 @@ export async function backfillSoccerTeamStatsForSte(options: {
         row.checked += 1;
         const homeId = fixture.teams.home.id;
         const awayId = fixture.teams.away.id;
-        const [homeOk, awayOk] = await Promise.all([
-          teamResultHasStats(homeId, fixture.fixture.id),
-          teamResultHasStats(awayId, fixture.fixture.id),
-        ]);
+        if (i % RECONCILE_BATCH_SIZE === 0) {
+          await prefetchTeamResults(ordered.slice(i, i + RECONCILE_BATCH_SIZE), results);
+        }
+        const [homeOk, awayOk] = await Promise.all([homeId, awayId].map(async (id) => {
+          if (teamResultHasStats(results.get(id) ?? [], id, fixture.fixture.id)) return true;
+          // A parallel warm may have filled this gap. Recheck before spending API quota.
+          const latest = await readSoccerAfTeamResults(id);
+          if (latest) results.set(id, latest.matches);
+          return teamResultHasStats(latest?.matches ?? [], id, fixture.fixture.id);
+        }));
         if (homeOk && awayOk) {
           skippedOk += 1;
           continue;
@@ -1288,8 +1288,8 @@ export async function backfillSoccerTeamStatsForSte(options: {
             homeStats,
             awayStats,
           };
-          await mergeSoccerAfTeamResult(homeId, teamResult);
-          await mergeSoccerAfTeamResult(awayId, teamResult);
+          results.set(homeId, (await mergeSoccerAfTeamResult(homeId, teamResult)).matches);
+          results.set(awayId, (await mergeSoccerAfTeamResult(awayId, teamResult)).matches);
 
           // Keep warmed set in sync when we only backfilled stats.
           if (!warmedSet.has(fixture.fixture.id)) {
