@@ -30,6 +30,10 @@ export function proxy(request: NextRequest) {
   // Create response
   const response = NextResponse.next();
 
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  const isHttps =
+    request.nextUrl.protocol === 'https:' || forwardedProto === 'https';
+
   // Security headers
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('X-Content-Type-Options', 'nosniff');
@@ -53,13 +57,16 @@ export function proxy(request: NextRequest) {
     "base-uri 'self'",
     "form-action 'self' https://www.facebook.com https://*.facebook.com",
     "frame-ancestors 'none'",
-    'upgrade-insecure-requests',
+    // upgrade-insecure-requests on HTTP localhost makes the browser reload
+    // assets over HTTPS, which the local Next server does not speak.
+    ...(isHttps ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
 
   response.headers.set('Content-Security-Policy', csp);
 
-  // HSTS - only in production with HTTPS
-  if (process.env.NODE_ENV === 'production') {
+  // HSTS only on real HTTPS. Localhost is HTTP, and a cached HSTS policy
+  // upgrades later visits to HTTPS so the dev server closes the connection.
+  if (isHttps && process.env.NODE_ENV === 'production') {
     response.headers.set(
       'Strict-Transport-Security',
       'max-age=31536000; includeSubDomains; preload'

@@ -559,6 +559,15 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
+        ],
+      },
+      // HSTS is HTTPS-only. Local `next dev` / `next start` is plain HTTP, and
+      // sending this on localhost makes browsers upgrade later visits to HTTPS.
+      // The HTTP server then closes the connection with an empty response.
+      {
+        source: '/:path*',
+        has: [{ type: 'header', key: 'x-forwarded-proto', value: 'https' }],
+        headers: [
           {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains; preload',
