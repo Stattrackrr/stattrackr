@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAfPlayerId } from '@/lib/soccer/clubIds';
-import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCache';
+import { readSoccerAfPlayerLogsMany, readSoccerAfRosters } from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
   soccerAllWarmDomestics,
@@ -114,8 +114,8 @@ export async function GET(request: NextRequest) {
   const rosterById = new Map<string, { playerId: string; name: string }>();
   // Product + UEFA feeder domestics — feeder clubs (Sturm Graz, PSV, …) must appear here
   // or Advanced averages collapses to a solo 100% pie with an empty Teammate list.
-  for (const league of soccerAllWarmDomestics()) {
-    const roster = await readSoccerAfRoster(league.leagueId, seasonYear);
+  const leagueIds = soccerAllWarmDomestics().map((league) => league.leagueId);
+  for (const roster of await readSoccerAfRosters(leagueIds, seasonYear)) {
     for (const p of roster?.players ?? []) {
       if (p.teamId !== teamId) continue;
       if (!isAfPlayerId(p.playerId)) continue;
@@ -133,13 +133,8 @@ export async function GET(request: NextRequest) {
   }
 
   const ids = [...rosterById.keys()];
-  const logsEntries = await Promise.all(
-    ids.map(async (id) => {
-      const logs = await readSoccerAfPlayerLogs(id);
-      return [id, logs] as const;
-    })
-  );
-  const logsById = new Map(logsEntries);
+  const rows = await readSoccerAfPlayerLogsMany(ids);
+  const logsById = new Map(ids.map((id, i) => [id, rows[i]] as const));
 
   for (const [id, logs] of logsById) {
     if (!logs?.playerName) continue;

@@ -31,7 +31,7 @@ import {
   getSoccerDomesticTeamIndex,
   resolveDomesticLeagueIdForTeam,
 } from '@/lib/soccer/clubDomesticResolve';
-import { readSoccerAfPlayerLogs, readSoccerAfRoster, readSoccerAfTeams } from '@/lib/soccer/clubCache';
+import { readSoccerAfPlayerLogsMany, readSoccerAfRosters, readSoccerAfTeamsMany } from '@/lib/soccer/clubCache';
 import { preferFullSoccerPlayerName } from '@/lib/soccer/playerDisplayName';
 import type { SoccerAfPlayerGameLog, SoccerAfRosterPlayer } from '@/lib/soccer/clubTypes';
 import {
@@ -509,29 +509,33 @@ function gamePlayers(game: SoccerOddsNetGame): string[] {
 async function loadDomesticRosters(season: number): Promise<{
   players: RosterPlayer[];
   logoByTeam: Map<string, string>;
+  teamsByLeague: Map<number, Array<{ teamId: number; name: string }>>;
 }> {
   const out: RosterPlayer[] = [];
   const seen = new Set<string>();
   const logoByTeam = new Map<string, string>();
-  await Promise.all(
-    soccerAllWarmDomestics().map(async (league) => {
-      const [roster, teams] = await Promise.all([
-        readSoccerAfRoster(league.leagueId, season),
-        readSoccerAfTeams(league.leagueId, season),
-      ]);
-      for (const team of teams?.teams ?? []) {
-        rememberTeamLogo(logoByTeam, team.name, team.logo, team.teamId);
-      }
-      for (const p of roster?.players ?? []) {
-        rememberTeamLogo(logoByTeam, p.teamName, p.teamLogo, p.teamId);
-        const id = String(p.playerId || '').trim();
-        if (!id || seen.has(id)) continue;
-        seen.add(id);
-        out.push({ ...p, leagueId: league.leagueId, leagueKey: league.key });
-      }
-    })
-  );
-  return { players: out, logoByTeam };
+  const teamsByLeague = new Map<number, Array<{ teamId: number; name: string }>>();
+  const leagues = soccerAllWarmDomestics();
+  const ids = leagues.map((league) => league.leagueId);
+  const [rosters, clubs] = await Promise.all([
+    readSoccerAfRosters(ids, season),
+    readSoccerAfTeamsMany(ids, season),
+  ]);
+  for (const [i, league] of leagues.entries()) {
+    const teams = clubs[i]?.teams ?? [];
+    teamsByLeague.set(league.leagueId, teams);
+    for (const team of teams) {
+      rememberTeamLogo(logoByTeam, team.name, team.logo, team.teamId);
+    }
+    for (const p of rosters[i]?.players ?? []) {
+      rememberTeamLogo(logoByTeam, p.teamName, p.teamLogo, p.teamId);
+      const id = String(p.playerId || '').trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push({ ...p, leagueId: league.leagueId, leagueKey: league.key });
+    }
+  }
+  return { players: out, logoByTeam, teamsByLeague };
 }
 
 /** Form charts stay at chart-history depth; H2H uses a longer career window. */
@@ -548,7 +552,7 @@ async function loadLogsByPlayer(playerIds: string[]): Promise<Map<string, Player
   const batchSize = 40;
   for (let i = 0; i < ids.length; i += batchSize) {
     const batch = ids.slice(i, i + batchSize);
-    const caches = await Promise.all(batch.map((id) => readSoccerAfPlayerLogs(id)));
+    const caches = await readSoccerAfPlayerLogsMany(batch);
     for (let j = 0; j < batch.length; j += 1) {
       const id = batch[j];
       const cache = caches[j];
@@ -855,22 +859,10 @@ async function buildSoccerPlayerPropsList(): Promise<SoccerPlayerPropsListPayloa
   const leagueIds = [
     ...new Set(candidates.flatMap((c) => [c.leagueId, c.opponentLeagueId])),
   ];
-  const [logsByPlayer, dvpIndex, teamsByLeague] = await Promise.all([
+  const { teamsByLeague } = rosterPack;
+  const [logsByPlayer, dvpIndex] = await Promise.all([
     loadLogsByPlayer(candidates.map((c) => String(c.player.playerId))),
     buildSoccerPropDvpIndex(leagueIds, { allowRebuild: true }),
-    (async () => {
-      const map = new Map<number, Array<{ teamId: number; name: string }>>();
-      await Promise.all(
-        leagueIds.map(async (leagueId) => {
-          const cached = await readSoccerAfTeams(leagueId, season);
-          map.set(
-            leagueId,
-            (cached?.teams ?? []).map((t) => ({ teamId: t.teamId, name: t.name }))
-          );
-        })
-      );
-      return map;
-    })(),
   ]);
   const noLogs: PlayerLogs = { playerName: null, form: [], season: [], career: [] };
 

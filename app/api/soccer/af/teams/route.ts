@@ -9,7 +9,7 @@ import {
   soccerProductDomestics,
   SOCCER_CLUB_LEAGUES,
 } from '@/lib/soccer/clubLeagues';
-import { readSoccerAfTeams } from '@/lib/soccer/clubCache';
+import { readSoccerAfTeamsMany } from '@/lib/soccer/clubCache';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -54,10 +54,11 @@ export async function GET(request: NextRequest) {
     competitions: Array<{ country: string; competition: string }>;
   }> = [];
 
-  for (const leagueId of leagueIds) {
+  const caches = await readSoccerAfTeamsMany(leagueIds, season);
+  for (const [i, leagueId] of leagueIds.entries()) {
     const league = soccerClubLeagueById(leagueId);
     if (!league) continue;
-    const cached = await readSoccerAfTeams(leagueId, season);
+    const cached = caches[i];
     for (const t of cached?.teams ?? []) {
       teams.push({
         teamId: t.teamId,

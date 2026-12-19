@@ -11,7 +11,7 @@ import {
 import {
   readSoccerAfFixtureLineups,
   readSoccerAfNextGame,
-  readSoccerAfPlayerLogs,
+  readSoccerAfPlayerLogsMany,
   readSoccerAfTeamResults,
   writeSoccerAfFixtureLineups,
 } from '@/lib/soccer/clubCache';
@@ -210,7 +210,7 @@ async function minutesByPlayerForFixture(
   const BATCH = 40;
   for (let i = 0; i < unique.length; i += BATCH) {
     const batch = unique.slice(i, i + BATCH);
-    const logs = await Promise.all(batch.map((id) => readSoccerAfPlayerLogs(id)));
+    const logs = await readSoccerAfPlayerLogsMany(batch);
     for (let j = 0; j < batch.length; j++) {
       const id = batch[j]!;
       const game = (logs[j]?.games ?? []).find((g) => Number(g.fixtureId) === fixtureId);

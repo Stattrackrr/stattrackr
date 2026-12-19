@@ -6,7 +6,7 @@ import {
   soccerClubLeagueById,
   soccerClubLeagueByKey,
 } from '@/lib/soccer/clubLeagues';
-import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCache';
+import { readSoccerAfPlayerLogsMany, readSoccerAfRosters } from '@/lib/soccer/clubCache';
 import {
   preferFullSoccerPlayerName,
   soccerPlayerNameLooksAbbreviated,
@@ -63,10 +63,11 @@ export async function GET(request: NextRequest) {
     leagueName: string;
   }> = [];
 
-  for (const leagueId of leagueIds) {
+  const rosters = await readSoccerAfRosters(leagueIds, season);
+  for (const [i, leagueId] of leagueIds.entries()) {
     const league = soccerClubLeagueById(leagueId);
     if (!league) continue;
-    const roster = await readSoccerAfRoster(leagueId, season);
+    const roster = rosters[i];
     for (const p of roster?.players ?? []) {
       if (teamId != null && p.teamId !== teamId) continue;
       if (p.matchCount < minMatches) continue;
@@ -93,7 +94,7 @@ export async function GET(request: NextRequest) {
   const batchSize = 40;
   for (let i = 0; i < abbreviated.length; i += batchSize) {
     const batch = abbreviated.slice(i, i + batchSize);
-    const logs = await Promise.all(batch.map((p) => readSoccerAfPlayerLogs(p.playerKey)));
+    const logs = await readSoccerAfPlayerLogsMany(batch.map((p) => p.playerKey));
     for (let j = 0; j < batch.length; j += 1) {
       const full = preferFullSoccerPlayerName(logs[j]?.playerName, batch[j].displayName);
       if (full) batch[j].displayName = full;

@@ -3,7 +3,7 @@
  * Timeframes: last game / last 5 / season (NBA parity).
  */
 import { isAfPlayerId } from '@/lib/soccer/clubIds';
-import { readSoccerAfPlayerLogs, readSoccerAfRoster } from '@/lib/soccer/clubCache';
+import { readSoccerAfPlayerLogs, readSoccerAfPlayerLogsMany, readSoccerAfRosters } from '@/lib/soccer/clubCache';
 import {
   currentSoccerClubSeasonYear,
   soccerAllWarmDomestics,
@@ -302,8 +302,8 @@ export async function loadSoccerPlayerProfile(opts: {
         : SOCCER_CLUB_LEAGUES.filter((l) => l.big5);
 
   const rosterById = new Map<string, { name: string; position: string | null; teamId: number; matchCount: number }>();
-  for (const league of leagueScope) {
-    const roster = await readSoccerAfRoster(league.leagueId, season);
+  const rosters = await readSoccerAfRosters(leagueScope.map((league) => league.leagueId), season);
+  for (const roster of rosters) {
     for (const p of roster?.players ?? []) {
       if (!isAfPlayerId(p.playerId)) continue;
       if (compare === 'team' && teamId != null && p.teamId !== teamId) continue;
@@ -335,18 +335,13 @@ export async function loadSoccerPlayerProfile(opts: {
     .sort((a, b) => b[1].matchCount - a[1].matchCount)
     .slice(0, compare === 'position' ? 40 : 30)
     .map(([id]) => id);
-  const peerLogs = await Promise.all(
-    peerIds.map(async (id) => {
-      const logs = await readSoccerAfPlayerLogs(id);
-      return [id, logs] as const;
-    })
-  );
+  const peerLogs = await readSoccerAfPlayerLogsMany(peerIds);
 
   const teammateProfiles: SoccerProfileStats[] = [];
   const positionProfiles: SoccerProfileStats[] = [];
 
-  for (const [id, logs] of peerLogs) {
-    const meta = rosterById.get(id);
+  for (const [i, logs] of peerLogs.entries()) {
+    const meta = rosterById.get(peerIds[i]);
     if (!meta || !logs?.games?.length) continue;
 
     const sameClubGames =
