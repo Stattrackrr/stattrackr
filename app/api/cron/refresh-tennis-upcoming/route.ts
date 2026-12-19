@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { warmTennisUpcomingFixtures } from '@/lib/tennis/nextGame';
 import { syncTennisCommenceTimesFromUpcoming } from '@/lib/tennis/odds';
 
@@ -11,7 +12,7 @@ export const maxDuration = 60;
  * Re-pull API-Tennis fixture start times. Tennis order-of-play ("not before")
  * moves all day; odds snapshots should not freeze the Start column.
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
   try {
@@ -27,3 +28,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export const GET = withRedisReadMetrics('refresh-tennis-upcoming', handle);

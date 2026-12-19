@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import sharedCache from './sharedCache';
+import sharedCache, { withRedisReadMetrics } from './sharedCache';
 
 function mockUpstash(t: TestContext, respond: (command: string[]) => unknown) {
   const original = process.env;
@@ -56,4 +56,25 @@ test('transport failures retain per-key memory fallback without a GET storm', as
   await sharedCache.setJSON('backup', { revision: 2 }, 60);
   assert.deepEqual(await sharedCache.getJSONMany(['missing', 'backup']), [null, { revision: 2 }]);
   assert.deepEqual(calls.map(([op]) => op), ['SET', 'MGET']);
+});
+
+test('job summaries isolate concurrent reads and log neither keys nor values', async (t) => {
+  const calls = mockUpstash(t, ([op]) => ({ result: op === 'MGET' ? ['"é"', null] : '"abc"' }));
+  const logs: unknown[] = [];
+  t.mock.method(console, 'info', (_prefix: string, record: unknown) => { logs.push(record); });
+  const one = withRedisReadMetrics('one', async () => {
+    await sharedCache.getJSONMany(['private', 'missing', 'private']);
+    return sharedCache.getJSON('private');
+  });
+  const two = withRedisReadMetrics('two', async () => {
+    await sharedCache.getRawManyStrict(['secret']);
+    throw new Error('job failed');
+  });
+  const [value] = await Promise.all([one(), assert.rejects(two(), /job failed/), sharedCache.getJSON('outside')]);
+  assert.equal(value, 'abc');
+  assert.equal(calls.length, 4);
+  assert.deepEqual(new Set(logs), new Set([
+    { job: 'one', get: 1, mget: 1, keys: 3, valueBytes: 9 },
+    { job: 'two', get: 1, mget: 0, keys: 1, valueBytes: 5 },
+  ]));
 });

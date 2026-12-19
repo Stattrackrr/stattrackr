@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { refreshNblOddsAndPropsIngest } from '@/lib/nbl/refreshNblPropsIngest';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export const maxDuration = 300;
  * Pull odds-api.net player lines and game lines, then bake the
  * props-page list and combined NBL slice. Page/Ask reads stay cache-only.
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
   try {
@@ -21,3 +22,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export const GET = withRedisReadMetrics('refresh-nbl-odds', handle);

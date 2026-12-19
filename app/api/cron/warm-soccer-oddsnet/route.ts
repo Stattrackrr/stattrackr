@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { upsertCombinedSnapshotSoccerFromList } from '@/lib/combinedPropsSnapshotPaint';
 import type { CombinedAflGame, CombinedPlayerProp } from '@/lib/combinedPropsSnapshotTypes';
 import { warmSoccerBoardH2hHistory } from '@/lib/soccer/clubWarm';
@@ -21,7 +22,7 @@ export const maxDuration = 300;
  *        warmH2h=0 to skip historical board H2H fixture ingest
  *        h2hMaxFixtures=80  h2hMaxRequests=400
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     const auth = authorizeCronRequest(request);
     if (!auth.authorized) return auth.response;
@@ -103,3 +104,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export const GET = withRedisReadMetrics('warm-soccer-oddsnet', handle);

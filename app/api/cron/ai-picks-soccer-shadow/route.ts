@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { runSoccerShadowArm } from '@/lib/aiPicks/soccer/run';
 import { warmSoccerUpcomingLineups } from '@/lib/soccer/upcomingLineups';
 
@@ -9,7 +10,7 @@ export const runtime = 'nodejs';
 /**
  * Soccer shots/SOT shadow: poll upcoming XI, then post Batch-1 shadow picks (admin track only).
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
 
@@ -31,3 +32,5 @@ export async function GET(request: NextRequest) {
     summary,
   });
 }
+
+export const GET = withRedisReadMetrics('ai-picks-soccer-shadow', handle);

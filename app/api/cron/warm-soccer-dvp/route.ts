@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { warmSoccerDvpStats } from '@/lib/soccer/dvpWarm';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ export const maxDuration = 300;
  *   yearsBack=2 | seasons=2026,2025
  *   force=1
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     const auth = authorizeCronRequest(request);
     if (!auth.authorized) return auth.response;
@@ -61,3 +62,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export const GET = withRedisReadMetrics('warm-soccer-dvp', handle);

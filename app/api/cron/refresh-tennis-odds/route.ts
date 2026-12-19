@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { refreshTennisOddsSnapshots } from '@/lib/tennis/odds';
 import { rebuildTennisDvpAndBakeProps } from '@/lib/tennis/refreshDvpAndProps';
 
@@ -12,7 +13,7 @@ export const maxDuration = 300;
  * props list + combined tennis slice. Empty / thin refreshes keep the prior board.
  * Page/Ask reads never hit live APIs.
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
   try {
@@ -42,3 +43,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export const GET = withRedisReadMetrics('refresh-tennis-odds', handle);

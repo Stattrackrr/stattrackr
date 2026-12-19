@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { SOCCER_SHADOW_BATCH1 } from '@/lib/aiPicks/soccer/leagues';
 import { fetchSoccerOddsNetSnapshot } from '@/lib/soccer/oddsApiNet';
 import {
@@ -20,7 +21,7 @@ const MAX_NEAR_FORCE = 8;
  * Forces a fresh oddsnet pull only for games tipping within 90m (capped), then appends
  * unchanged-price-deduped quotes. Baseline board stays on warm-soccer-oddsnet (20m).
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
 
@@ -75,3 +76,5 @@ export async function GET(request: NextRequest) {
     snap,
   });
 }
+
+export const GET = withRedisReadMetrics('soccer-shadow-snaps', handle);

@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { bakeCachedTennisDvp } from '@/lib/tennis/playerPropsList';
 import { rebuildTennisDvpStore, tennisDvpStoreSummary } from '@/lib/tennis/refreshDvpAndProps';
 
@@ -21,7 +22,7 @@ async function runTennisDvpRebuild() {
  * Rebuild tennis DVP from Redis player logs + cached upcoming/props IDs.
  * Does not hit Odds/API-Tennis. GitHub cron returns immediately; work finishes via after().
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
   const sync = request.nextUrl.searchParams.get('sync') === '1';
@@ -43,3 +44,5 @@ export async function GET(request: NextRequest) {
   });
   return NextResponse.json({ success: true, accepted: true });
 }
+
+export const GET = withRedisReadMetrics('refresh-tennis-dvp', handle);

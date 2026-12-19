@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { getOddsNetUsageSnapshot } from '@/lib/oddsNetUsage';
 import { warmBonusLiveBoard } from '@/lib/tools/bonusWarm';
 
@@ -14,7 +15,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 120;
 const ODDS_NET_USAGE_STOP_PCT = 90;
 
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
 
@@ -87,3 +88,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'warm-tools-bonus failed' }, { status: 500 });
   }
 }
+
+export const GET = withRedisReadMetrics('warm-tools-bonus', handle);

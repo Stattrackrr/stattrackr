@@ -13,6 +13,7 @@
  */
 
 import { createHash } from 'crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { gunzipSync, gzipSync } from 'zlib';
 
 function upstashRestUrl(): string {
@@ -123,9 +124,49 @@ if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development' &&
 // Simple per-process fallback
 const memory = new Map<string, { v: any; exp: number }>();
 
+// A single aggregate per instrumented background job, never Redis keys or values.
+// Counts submitted reads (including retries), not provider billing or HTTP overhead.
+const readMetrics = new AsyncLocalStorage<{ get: number; mget: number; keys: number; valueBytes: number }>();
+
+export function withRedisReadMetrics<Args extends unknown[], T>(job: string, handler: (...args: Args) => Promise<T>) {
+  return async (...args: Args): Promise<T> => {
+    const counters = { get: 0, mget: 0, keys: 0, valueBytes: 0 };
+    try {
+      return await readMetrics.run(counters, handler, ...args);
+    } finally {
+      if (counters.keys) console.info('[redis-reads]', { job, ...counters });
+    }
+  };
+}
+
+function countReads(commands: unknown[][]) {
+  const counters = readMetrics.getStore();
+  if (!counters) return;
+  for (const cmd of commands) {
+    if (cmd[0] === 'GET') counters.get++;
+    else if (cmd[0] === 'MGET') counters.mget++;
+    else continue;
+    counters.keys += cmd.length - 1;
+  }
+}
+
+function countReadBytes(commands: unknown[][], rows: unknown[]) {
+  const counters = readMetrics.getStore();
+  if (!counters) return;
+  rows.forEach((row, i) => {
+    const op = commands[i]?.[0];
+    if (op !== 'GET' && op !== 'MGET') return;
+    const result = row && typeof row === 'object' && 'result' in row ? row.result : row;
+    for (const value of Array.isArray(result) ? result : [result]) {
+      if (typeof value === 'string') counters.valueBytes += Buffer.byteLength(value);
+    }
+  });
+}
+
 async function upstashPipeline(commands: unknown[][]): Promise<unknown[]> {
-  const run = () =>
-    fetch(`${upstashRestUrl()}/pipeline`, {
+  const run = () => {
+    countReads(commands);
+    return fetch(`${upstashRestUrl()}/pipeline`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${upstashRestToken()}`,
@@ -134,6 +175,7 @@ async function upstashPipeline(commands: unknown[][]): Promise<unknown[]> {
       body: JSON.stringify(commands),
       signal: AbortSignal.timeout(UPSTASH_TIMEOUT_MS),
     });
+  };
   let res: Response;
   try {
     res = await run();
@@ -143,7 +185,9 @@ async function upstashPipeline(commands: unknown[][]): Promise<unknown[]> {
   }
   if (!res.ok) throw new Error(`Upstash error ${res.status}`);
   const json = (await res.json()) as unknown[];
-  return Array.isArray(json) ? json : [];
+  if (!Array.isArray(json)) return [];
+  countReadBytes(commands, json);
+  return json;
 }
 
 async function upstash(command: unknown[]): Promise<unknown> {
@@ -185,6 +229,7 @@ async function upstashPipelineStrict(commands: unknown[][]): Promise<unknown[]> 
   for (let attempt = 0; attempt < STRICT_ATTEMPTS; attempt += 1) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
     try {
+      countReads(commands);
       const res = await fetch(`${upstashRestUrl()}/pipeline`, {
         method: 'POST',
         headers: {
@@ -199,6 +244,7 @@ async function upstashPipelineStrict(commands: unknown[][]): Promise<unknown[]> 
       if (!Array.isArray(json) || json.length !== commands.length) {
         throw new Error('Upstash pipeline returned a malformed response');
       }
+      countReadBytes(commands, json);
       return json.map((item) => {
         if (item && typeof item === 'object' && 'error' in item && (item as { error?: unknown }).error) {
           throw new Error(`Upstash command error: ${String((item as { error: unknown }).error)}`);

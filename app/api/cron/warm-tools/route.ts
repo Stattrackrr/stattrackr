@@ -4,6 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { sendToolsArbPush } from '@/lib/push/send';
 import { resolveSports, runOpportunitiesScan } from '@/lib/tools/runScan';
 
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 120;
 
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
 
@@ -34,3 +35,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'warm-tools failed' }, { status: 500 });
   }
 }
+
+export const GET = withRedisReadMetrics('warm-tools', handle);

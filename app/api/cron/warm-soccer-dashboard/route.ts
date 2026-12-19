@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { readSoccerPlayerPropsListCache } from '@/lib/soccer/playerPropsListCache';
 import {
   currentSoccerClubSeasonYear,
@@ -58,7 +59,7 @@ async function runAll(tasks: Task[], concurrency: number) {
  * directly doesn't populate the CDN. Roster, teams, logs, involvement and
  * profile just read Redis and return JSON that this job would discard.
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     const auth = authorizeCronRequest(request);
     if (!auth.authorized) return auth.response;
@@ -250,3 +251,5 @@ export async function GET(request: NextRequest) {
     ms: Date.now() - started,
   });
 }
+
+export const GET = withRedisReadMetrics('warm-soccer-dashboard', handle);

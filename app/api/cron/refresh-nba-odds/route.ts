@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeCronRequest } from '@/lib/cronAuth';
+import { withRedisReadMetrics } from '@/lib/sharedCache';
 import { upsertCombinedSnapshotNbaFromList } from '@/lib/combinedPropsSnapshotPaint';
 import { refreshNbaDashOdds } from '@/lib/nba/dash/oddsIngest';
 import { getNbaPlayerPropsList } from '@/lib/nba/dash/playerPropsList';
@@ -15,7 +16,7 @@ export const maxDuration = 300;
  * movement, then bake the props-page list and combined NBA slice, and keep the Redis season
  * snapshots (league-wide dashboard cards) fresh. User reads stay cache-only.
  */
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   const auth = authorizeCronRequest(request);
   if (!auth.authorized) return auth.response;
   try {
@@ -53,3 +54,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+
+export const GET = withRedisReadMetrics('refresh-nba-odds', handle);
