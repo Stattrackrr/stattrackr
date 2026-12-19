@@ -151,6 +151,34 @@ async function upstash(command: unknown[]): Promise<unknown> {
   return json[0];
 }
 
+// Upstash bills a pipeline of N GETs as N commands, but a single MGET as one.
+// Only use this for ordinary JSON string caches: MGET treats a wrong-type key
+// as absent, which is unsafe for strict reads guarding compare-and-set writes.
+async function readJsonChunk(keys: string[]): Promise<Array<string | null>> {
+  const unique = [...new Set(keys)];
+  const response = await upstash(['MGET', ...unique]);
+  const values = response && typeof response === 'object' && 'result' in response
+    ? response.result
+    : response;
+  if (
+    !Array.isArray(values) ||
+    values.length !== unique.length ||
+    !values.every((v) => v === null || typeof v === 'string')
+  ) {
+    // Keep a denied/unsupported MGET or an invalid response from turning a
+    // whole batch into misses. Don't fan out on a transport failure/outage.
+    const rows = await upstashPipeline(keys.map((key) => ['GET', key]));
+    if (rows.length !== keys.length) throw new Error('Invalid Redis GET pipeline response');
+    return rows.map((row) => {
+      const value = row && typeof row === 'object' && 'result' in row ? row.result : row;
+      return typeof value === 'string' ? value : null;
+    });
+  }
+  if (unique.length === keys.length) return values;
+  const byKey = new Map(unique.map((key, i) => [key, values[i]]));
+  return keys.map((key) => byKey.get(key) ?? null);
+}
+
 /** Every command must succeed; any transport, HTTP, or per-command error throws. */
 async function upstashPipelineStrict(commands: unknown[][]): Promise<unknown[]> {
   let lastError: unknown = null;
@@ -242,38 +270,28 @@ export const sharedCache = {
     if (hit.exp && Date.now() > hit.exp) { memory.delete(key); return null; }
     return hit.v as T;
   },
-  /** Batch GET via chunked Upstash pipeline round-trips (null per missing key). */
+  /** Bounded MGETs, preserving input order and nulls for missing keys. */
   async getJSONMany<T = any>(keys: string[]): Promise<Array<T | null>> {
     if (!keys.length) return [];
     if (hasUpstash() && keys.length > GET_MANY_CHUNK) {
       const out: Array<T | null> = [];
-      for (let i = 0; i < keys.length; i += GET_MANY_CHUNK) {
-        out.push(...(await sharedCache.getJSONMany<T>(keys.slice(i, i + GET_MANY_CHUNK))));
+      // Keep two requests in flight for the common 40-player batches.
+      for (let i = 0; i < keys.length; i += 2 * GET_MANY_CHUNK) {
+        const mid = i + GET_MANY_CHUNK;
+        const [first, second] = await Promise.all([
+          sharedCache.getJSONMany<T>(keys.slice(i, mid)),
+          sharedCache.getJSONMany<T>(keys.slice(mid, mid + GET_MANY_CHUNK)),
+        ]);
+        out.push(...first, ...second);
       }
       return out;
     }
     if (hasUpstash()) {
       try {
-        const json = await upstashPipeline(keys.map((key) => ['GET', key]));
-        return keys.map((_, i) => {
-          const r = json?.[i];
-          const val =
-            r != null && typeof r === 'object' && 'result' in r
-              ? (r as { result: string | null }).result
-              : Array.isArray(r)
-                ? r[1]
-                : typeof r === 'string'
-                  ? r
-                  : null;
-          if (val == null || val === '') return null;
-          try {
-            return unpackGzipJson<T>(JSON.parse(val as string));
-          } catch {
-            return null;
-          }
-        });
+        const values = await readJsonChunk(keys);
+        return values.map((raw) => decodeSharedCacheRaw<T>(raw) ?? null);
       } catch (error) {
-        warnSharedCacheFallback('redis MGET pipeline', error);
+        warnSharedCacheFallback('redis MGET', error);
       }
     }
     return keys.map((key) => {
