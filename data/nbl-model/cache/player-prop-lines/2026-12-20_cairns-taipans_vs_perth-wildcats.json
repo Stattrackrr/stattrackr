@@ -4,7 +4,7 @@
   "homeTeam": "Cairns Taipans",
   "awayTeam": "Perth Wildcats",
   "commenceTime": "2026-12-20T06:00:00.000Z",
-  "capturedAt": "2026-12-19T14:59:32.025Z",
+  "capturedAt": "2026-12-19T17:24:04.834Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -27,7 +27,7 @@
     "BetMGM",
     "Bet365_de"
   ],
-  "lineCount": 3103,
+  "lineCount": 3106,
   "lines": [
     {
       "player": "Anthony Dell Orso",
@@ -40366,6 +40366,45 @@
       "over": "-1111",
       "under": "N/A",
       "overDecimal": 1.09,
+      "underDecimal": null
+    },
+    {
+      "player": "Jesse Wagstaff",
+      "playerKey": "jesse wagstaff",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-833",
+      "under": "N/A",
+      "overDecimal": 1.12,
+      "underDecimal": null
+    },
+    {
+      "player": "Jesse Wagstaff",
+      "playerKey": "jesse wagstaff",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 14.5,
+      "label": "15+",
+      "over": "+450",
+      "under": "N/A",
+      "overDecimal": 5.5,
+      "underDecimal": null
+    },
+    {
+      "player": "Reyne Smith",
+      "playerKey": "reyne smith",
+      "book": "PlayUp",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 14.5,
+      "label": "15+",
+      "over": "+425",
+      "under": "N/A",
+      "overDecimal": 5.25,
       "underDecimal": null
     }
   ]
