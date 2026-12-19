@@ -295,7 +295,6 @@ export async function patchSoccerAfPlayerGamePositions(
   for (let i = 0; i < players.length; i += batchSize) {
     const batch = players.slice(i, i + batchSize);
     const logs = await readSoccerAfPlayerLogsMany(batch.map(([id]) => id));
-    let wroteInBatch = false;
     for (const [j, [playerId, roles]] of batch.entries()) {
       let cached = logs[j];
       if (!cached?.games.length) continue;
@@ -309,11 +308,10 @@ export async function patchSoccerAfPlayerGamePositions(
         onUnchangedLogs?.(playerId, cached.games);
         continue;
       }
-      // Don't overwrite stats added while awaiting an earlier player's write.
-      if (wroteInBatch) {
-        cached = await readSoccerAfPlayerLogs(playerId);
-        if (!cached?.games.length) continue;
-      }
+      // Use the batch only to skip unchanged players. Refresh any write candidate
+      // in case ingestion updated their stats since the prefetch.
+      cached = await readSoccerAfPlayerLogs(playerId);
+      if (!cached?.games.length) continue;
       let changed = 0;
       const games = cached.games.map((g) => {
         const position = replacement(g);
@@ -329,7 +327,6 @@ export async function patchSoccerAfPlayerGamePositions(
         fetchedAt: new Date().toISOString(),
         games,
       });
-      wroteInBatch = true;
     }
   }
   return { playersTouched, gamesPatched };
