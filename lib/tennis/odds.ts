@@ -610,13 +610,35 @@ async function writeSnapshot(
   return snapshot;
 }
 
+type StoredSnapshot = TennisOddsSnapshot & { bet365Au?: TennisBookRow | null };
+
 /** Older snapshots kept the AU bet365 row apart and the international one whole; both get merged on the way out. */
-async function getSnapshot(matchId: string): Promise<TennisOddsSnapshot | null> {
-  const snapshot = await sharedCache.getJSON<TennisOddsSnapshot & { bet365Au?: TennisBookRow | null }>(snapshotKey(matchId));
-  if (!snapshot) return null;
+function decodeSnapshot(snapshot: StoredSnapshot | null): TennisOddsSnapshot | null {
+  if (!snapshot || (snapshot.bookmakers != null && !Array.isArray(snapshot.bookmakers))) return null;
   const { bet365Au, ...rest } = snapshot;
   const books = [...(rest.bookmakers ?? []), ...(bet365Au ? [bet365Au] : [])];
   return { ...rest, bookmakers: tennisAustralianBet365(books) };
+}
+
+async function getSnapshot(matchId: string): Promise<TennisOddsSnapshot | null> {
+  return decodeSnapshot(await sharedCache.getJSON<StoredSnapshot>(snapshotKey(matchId)));
+}
+
+export async function readTennisOddsSnapshots(ids: string[]): Promise<Array<TennisOddsSnapshot | null>> {
+  const keys = ids.map((id) => String(id || '').trim());
+  const stored = await sharedCache.getJSONMany<StoredSnapshot>(keys.filter(Boolean).map(snapshotKey));
+  let index = 0;
+  return keys.map((id) => {
+    if (!id) return null;
+    const raw = stored[index++];
+    try {
+      const snapshot = decodeSnapshot(raw);
+      return snapshot?.bookmakers?.length ? snapshot : null;
+    } catch {
+      // A malformed legacy book must not hide the other matches on the board.
+      return null;
+    }
+  });
 }
 
 export async function readTennisOddsSnapshot(matchId: string): Promise<TennisOddsSnapshot | null> {

@@ -13,7 +13,7 @@ import {
 } from '@/lib/nbl/pulseScore';
 import { getNblOddsCache } from '@/lib/nbl/refreshNblOdds';
 import type { NblBookRow, NblGameOdds } from '@/lib/nbl/oddsTypes';
-import { listTennisOddsIndex, readTennisOddsSnapshot } from '@/lib/tennis/odds';
+import { listTennisOddsIndex, readTennisOddsSnapshots } from '@/lib/tennis/odds';
 import { filterTennisOuLines, type TennisBookRow } from '@/lib/tennis/oddsTypes';
 import { expandTennisDisplayName } from '@/lib/tennis/playerNames';
 import { decimalFromBook } from '@/lib/tennisAi/availability';
@@ -501,43 +501,36 @@ export async function loadToolsSnapshotsFromBoards(
     });
     // Cap parallel reads — index can be large.
     const slice = upcoming.slice(0, 100);
-    const snaps = await Promise.all(
-      slice.map(async (row) => {
-        const stored = await readTennisOddsSnapshot(row.matchId).catch(() => null);
-        if (!stored?.bookmakers?.length) return null;
-        const startMs =
-          Date.parse(String(stored.commenceTime || row.commenceTime || '')) ||
-          Date.parse(String(row.commenceTime || ''));
-        if (!Number.isFinite(startMs) || !inWindow(startMs, now)) return null;
-        const items = tennisBooksToItems(stored.bookmakers);
-        if (!items.length) return null;
-        const fetchedAtMs = Date.parse(stored.fetchedAt) || now;
-        const asOf: Record<string, number> = {};
-        for (const it of items) {
-          const b = canonBook(it.bookmaker);
-          if (b) asOf[b] = fetchedAtMs;
-        }
-        const snap: ToolsSnapshot = {
-          event: {
-            sport: 'tennis',
-            apiSport: 'tennis',
-            league: String(row.tournamentName || row.tour || 'tennis'),
-            eventId: String(row.matchId),
-            home: expandTennisDisplayName(stored.homeName || row.homeName),
-            away: expandTennisDisplayName(stored.awayName || row.awayName),
-            startMs,
-          },
-          items,
-          asOf,
-        };
-        return snap;
-      })
-    );
-    for (const snap of snaps) {
-      if (snap) {
-        snapshots.push(snap);
-        hit = true;
+    const storedRows = await readTennisOddsSnapshots(slice.map((row) => row.matchId));
+    for (const [i, row] of slice.entries()) {
+      const stored = storedRows[i];
+      if (!stored?.bookmakers?.length) continue;
+      const startMs =
+        Date.parse(String(stored.commenceTime || row.commenceTime || '')) ||
+        Date.parse(String(row.commenceTime || ''));
+      if (!Number.isFinite(startMs) || !inWindow(startMs, now)) continue;
+      const items = tennisBooksToItems(stored.bookmakers);
+      if (!items.length) continue;
+      const fetchedAtMs = Date.parse(stored.fetchedAt) || now;
+      const asOf: Record<string, number> = {};
+      for (const it of items) {
+        const b = canonBook(it.bookmaker);
+        if (b) asOf[b] = fetchedAtMs;
       }
+      snapshots.push({
+        event: {
+          sport: 'tennis',
+          apiSport: 'tennis',
+          league: String(row.tournamentName || row.tour || 'tennis'),
+          eventId: String(row.matchId),
+          home: expandTennisDisplayName(stored.homeName || row.homeName),
+          away: expandTennisDisplayName(stored.awayName || row.awayName),
+          startMs,
+        },
+        items,
+        asOf,
+      });
+      hit = true;
     }
     if (hit) sportsHit.push('tennis');
   }

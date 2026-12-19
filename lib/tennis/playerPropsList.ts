@@ -31,7 +31,7 @@ import { attachTennisHeadshots, resolveTennisHeadshotUrl } from '@/lib/tennis/he
 import { clientTennisHeadshotUrl } from '@/lib/tennis/headshotDisplay';
 import {
   listTennisOddsIndex,
-  readTennisOddsSnapshot,
+  readTennisOddsSnapshots,
   type TennisOddsIndexMatch,
   type TennisOddsSnapshot,
 } from '@/lib/tennis/odds';
@@ -691,7 +691,7 @@ async function buildTennisPlayerPropsList(): Promise<TennisPlayerPropsListPayloa
   const ids = [...matchIds];
   for (let i = 0; i < ids.length; i += 10) {
     const batch = ids.slice(i, i + 10);
-    const found = await Promise.all(batch.map((id) => readTennisOddsSnapshot(id)));
+    const found = await readTennisOddsSnapshots(batch);
     for (const snapshot of found) {
       if (!snapshot?.bookmakers?.length) continue;
       if (
