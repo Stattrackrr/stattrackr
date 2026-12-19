@@ -158,6 +158,8 @@ export async function runNbaBdlSync(opts: NbaSyncOptions = {}): Promise<NbaSyncS
 
   const written: Record<string, number> = {};
   let fingerprint = BigInt(0);
+  /** Set by the advanced job when recent games are missing advanced rows. */
+  let advancedCatchUpFrom: string | null = null;
 
   async function upsert(table: string, rows: Obj[], onConflict: string, upsertOpts: { ignoreDuplicates?: boolean } = {}) {
     if (!rows.length) return;
@@ -195,10 +197,72 @@ export async function runNbaBdlSync(opts: NbaSyncOptions = {}): Promise<NbaSyncS
     return { start: opts.since ?? isoDate(start), end: opts.until ?? isoDate(end) };
   }
 
-  function windowScope(season: number): string {
+  function windowScope(season: number, startOverride?: string | null): string {
     if (full) return `seasons[]=${season}`;
     const { start, end } = dateWindow();
-    return `seasons[]=${season}&start_date=${start}&end_date=${end}`;
+    const from = startOverride && startOverride < start ? startOverride : start;
+    return `seasons[]=${season}&start_date=${from}&end_date=${end}`;
+  }
+
+  /**
+   * The incremental window is only a few days, so a failed advanced write leaves a
+   * hole the next runs never revisit. When a recent final game has box scores and
+   * no advanced rows, pull advanced stats from the slate before that hole.
+   */
+  async function advancedCatchUpStart(season: number): Promise<string | null> {
+    if (!db || full || opts.since) return null;
+    const lookbackDays = 45;
+    const lookback = isoDate(new Date(Date.now() - lookbackDays * 86_400_000));
+    const games: Array<{ id: number; game_date: string }> = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db
+        .from('nba_games')
+        .select('id, game_date')
+        .eq('season', season)
+        .eq('status_state', 'final')
+        .gte('game_date', lookback)
+        .order('game_date', { ascending: true })
+        .range(from, from + 999);
+      if (error) throw new Error(`nba_games advanced catch-up: ${error.message}`);
+      games.push(...((data ?? []) as Array<{ id: number; game_date: string }>));
+      if (!data || data.length < 1000) break;
+    }
+    if (!games.length) return null;
+
+    const ids = games.map((g) => g.id);
+    const boxGames = new Set<number>();
+    const advGames = new Set<number>();
+    for (let i = 0; i < ids.length; i += 40) {
+      const chunk = ids.slice(i, i + 40);
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db
+          .from('nba_player_game_stats')
+          .select('game_id')
+          .in('game_id', chunk)
+          .eq('period', 0)
+          .range(from, from + 999);
+        if (error) throw new Error(`nba_player_game_stats advanced catch-up: ${error.message}`);
+        for (const row of data ?? []) boxGames.add(Number(row.game_id));
+        if (!data || data.length < 1000) break;
+      }
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db
+          .from('nba_player_game_advanced')
+          .select('game_id')
+          .in('game_id', chunk)
+          .range(from, from + 999);
+        if (error) throw new Error(`nba_player_game_advanced advanced catch-up: ${error.message}`);
+        for (const row of data ?? []) advGames.add(Number(row.game_id));
+        if (!data || data.length < 1000) break;
+      }
+    }
+
+    let previousDate: string | null = null;
+    for (const game of games) {
+      if (boxGames.has(game.id) && !advGames.has(game.id)) return previousDate ?? game.game_date;
+      previousDate = game.game_date;
+    }
+    return null;
   }
 
   async function syncTeams() {
@@ -260,7 +324,9 @@ export async function runNbaBdlSync(opts: NbaSyncOptions = {}): Promise<NbaSyncS
   }
 
   async function syncAdvanced(season: number) {
-    await bdl.all<Obj>(`/v2/stats/advanced?${windowScope(season)}&period=0`, async (page) => {
+    advancedCatchUpFrom = await advancedCatchUpStart(season);
+    if (advancedCatchUpFrom) log(`  advanced: catching up from ${advancedCatchUpFrom}`);
+    await bdl.all<Obj>(`/v2/stats/advanced?${windowScope(season, advancedCatchUpFrom)}&period=0`, async (page) => {
       const rows = page.filter((r) => r.game?.id && r.player?.id && r.team?.id && (r.period ?? 0) === 0).map(mapPlayerGameAdvanced);
       await upsert('nba_player_game_advanced', dedupe(rows, (r) => `${r.game_id}:${r.player_id}`), 'game_id,player_id');
     });
@@ -279,7 +345,7 @@ export async function runNbaBdlSync(opts: NbaSyncOptions = {}): Promise<NbaSyncS
       if (probe.error) log(`  tracking: potential_assists column missing — writing raw.potential_assists only`);
     }
 
-    await bdl.all<Obj>(`/v1/stats/tracking?type=passing&${windowScope(season)}`, async (page) => {
+    await bdl.all<Obj>(`/v1/stats/tracking?type=passing&${windowScope(season, advancedCatchUpFrom)}`, async (page) => {
       const potByKey = new Map<string, number>();
       const gameIds = new Set<number>();
       for (const r of page) {

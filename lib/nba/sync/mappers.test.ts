@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isFieldGoalAttempt, mapLineup, mapPlay, mapPlayerGameStat, mapShot, parseBdlMinutes } from './mappers';
+import { isFieldGoalAttempt, mapLineup, mapPlay, mapPlayerGameAdvanced, mapPlayerGameStat, mapShot, parseBdlMinutes } from './mappers';
 
 const game = { id: 1, season: 2025, game_date: '2026-01-10', home_team_id: 6, visitor_team_id: 18 };
 
@@ -9,6 +9,21 @@ test('minutes: plain, mm:ss and DNP', () => {
   assert.equal(parseBdlMinutes('25:30'), 25.5);
   assert.equal(parseBdlMinutes('00'), 0);
   assert.equal(parseBdlMinutes(null), null);
+});
+
+test('advanced: usage is stored and potential assists are left for the tracking sync', () => {
+  const row = mapPlayerGameAdvanced({
+    period: 0,
+    usage_percentage: 0.341,
+    true_shooting_percentage: 0.511,
+    player: { id: 132 },
+    team: { id: 14 },
+    game: { id: 24975411, date: '2026-12-06', season: 2026, home_team_id: 21, visitor_team_id: 14 },
+  });
+  assert.equal(row.usage_pct, 0.341);
+  assert.equal(row.player_id, 132);
+  assert.equal(row.team_id, 14);
+  assert.equal('potential_assists' in row, false);
 });
 
 test('box score: team and opponent come from the game, not player.team_id', () => {

@@ -151,7 +151,9 @@ export function mapPlayerGameAdvanced(row: Obj) {
     passes: int(row.passes),
     secondary_assists: int(row.secondary_assists),
     free_throw_assists: int(row.free_throw_assists),
-    potential_assists: int(row.potential_assists ?? row.potential_ast),
+    // Potential assists come from the tracking sync. Advanced V2 does not send them,
+    // and writing null here would wipe the tracking value — or fail the whole upsert
+    // when the optional column has not been migrated.
     rebound_chances_total: int(row.rebound_chances_total),
     rebound_chances_off: int(row.rebound_chances_off),
     rebound_chances_def: int(row.rebound_chances_def),
