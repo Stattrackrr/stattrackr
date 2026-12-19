@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const requested = Number(request.nextUrl.searchParams.get('year') || request.nextUrl.searchParams.get('season') || '');
   try {
     const year = await resolveNbaDataSeason(Number.isFinite(requested) && requested > 0 ? requested : null);
-    const players = await nbaDashCached('league-player-stats', [year], NBA_DASH_CACHE.league, async () => {
+    const players = await nbaDashCached('league-player-stats-box-v1', [year], NBA_DASH_CACHE.league, async () => {
       const data = await getNbaSeasonDataset(year);
       return data.league;
     });

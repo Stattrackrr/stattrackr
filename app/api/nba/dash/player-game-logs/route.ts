@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   }
   const years = parseYears(request);
   try {
-    const payload = await nbaDashCached('player-game-logs', [playerId, years], NBA_DASH_CACHE.playerLogs, async () => {
+    const payload = await nbaDashCached('player-game-logs-box-v1', [playerId, years], NBA_DASH_CACHE.playerLogs, async () => {
       const [games, meta] = await Promise.all([loadNbaPlayerGameLogs(playerId, years), loadNbaPlayerMeta(playerId)]);
       return {
         playerId,

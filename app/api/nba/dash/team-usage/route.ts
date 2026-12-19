@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
       teammateMode: hasTeammateFilter ? teammateMode : null,
     };
     const { players, sampleGames } = await nbaDashCached(
-      'team-usage',
+      'team-usage-box-v1',
       [{ ...opts, team: team.toLowerCase(), teammateName: opts.teammateName?.toLowerCase() ?? null }],
       NBA_DASH_CACHE.league,
       () => loadNbaTeamUsage(opts)
