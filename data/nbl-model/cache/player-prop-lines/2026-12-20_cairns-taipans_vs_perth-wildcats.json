@@ -4,7 +4,7 @@
   "homeTeam": "Cairns Taipans",
   "awayTeam": "Perth Wildcats",
   "commenceTime": "2026-12-20T06:00:00.000Z",
-  "capturedAt": "2026-12-19T12:50:29.949Z",
+  "capturedAt": "2026-12-19T14:54:59.467Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -27,7 +27,7 @@
     "BetMGM",
     "Bet365_de"
   ],
-  "lineCount": 3098,
+  "lineCount": 3103,
   "lines": [
     {
       "player": "Anthony Dell Orso",
@@ -40301,6 +40301,71 @@
       "over": "+3500",
       "under": "N/A",
       "overDecimal": 36,
+      "underDecimal": null
+    },
+    {
+      "player": "Kristian Doolittle",
+      "playerKey": "kristian doolittle",
+      "book": "Bet Right",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 11.5,
+      "label": "12+",
+      "over": "-1667",
+      "under": "N/A",
+      "overDecimal": 1.06,
+      "underDecimal": null
+    },
+    {
+      "player": "Kristian Doolittle",
+      "playerKey": "kristian doolittle",
+      "book": "Ballybet",
+      "stat": "threeMade",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "+500",
+      "under": "N/A",
+      "overDecimal": 6,
+      "underDecimal": null
+    },
+    {
+      "player": "Kristian Doolittle",
+      "playerKey": "kristian doolittle",
+      "book": "Betcity",
+      "stat": "threeMade",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "+500",
+      "under": "N/A",
+      "overDecimal": 6,
+      "underDecimal": null
+    },
+    {
+      "player": "Kristian Doolittle",
+      "playerKey": "kristian doolittle",
+      "book": "TABtouch",
+      "stat": "threeMade",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "+500",
+      "under": "N/A",
+      "overDecimal": 6,
+      "underDecimal": null
+    },
+    {
+      "player": "Malique Lewis",
+      "playerKey": "malique lewis",
+      "book": "Bet Right",
+      "stat": "pra",
+      "kind": "milestone",
+      "line": 11.5,
+      "label": "12+",
+      "over": "-1111",
+      "under": "N/A",
+      "overDecimal": 1.09,
       "underDecimal": null
     }
   ]
