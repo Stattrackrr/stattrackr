@@ -183,6 +183,9 @@ async function upstashPipeline(commands: unknown[][]): Promise<unknown[]> {
     if (!isUpstashTimeout(error)) throw error;
     res = await run();
   }
+  // PAYG also limits the size of a single command's reply. Fall through to
+  // readJsonChunk's original per-key pipeline if the combined reply is too big.
+  if (res.status === 413 && commands.length === 1 && commands[0][0] === 'MGET') return [];
   if (!res.ok) throw new Error(`Upstash error ${res.status}`);
   const json = (await res.json()) as unknown[];
   if (!Array.isArray(json)) return [];

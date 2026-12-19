@@ -58,6 +58,21 @@ test('transport failures retain per-key memory fallback without a GET storm', as
   assert.deepEqual(calls.map(([op]) => op), ['SET', 'MGET']);
 });
 
+test('an oversized combined reply falls back to the original per-key pipeline', async (t) => {
+  const original = process.env;
+  process.env = { ...original, UPSTASH_REDIS_REST_URL: 'https://redis.invalid', UPSTASH_REDIS_REST_TOKEN: 'test' };
+  t.after(() => { process.env = original; });
+  const requests: string[][][] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    const commands: string[][] = JSON.parse(String(init.body));
+    requests.push(commands);
+    if (commands[0][0] === 'MGET') return new Response(null, { status: 413 });
+    return Response.json(commands.map(([, key]) => ({ result: JSON.stringify(key) })));
+  });
+  assert.deepEqual(await sharedCache.getJSONMany(['a', 'b']), ['a', 'b']);
+  assert.deepEqual(requests, [[['MGET', 'a', 'b']], [['GET', 'a'], ['GET', 'b']]]);
+});
+
 test('job summaries isolate concurrent reads and log neither keys nor values', async (t) => {
   const calls = mockUpstash(t, ([op]) => ({ result: op === 'MGET' ? ['"é"', null] : '"abc"' }));
   const logs: unknown[] = [];
