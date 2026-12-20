@@ -3,7 +3,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Eye, EyeOff } from "lucide-react";
+import { Lock, Eye, EyeOff, User } from "lucide-react";
 import { StatTrackrLogoWithText } from "@/components/StatTrackrLogo";
 
 export default function UpdatePasswordPage() {
@@ -14,6 +14,13 @@ export default function UpdatePasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [checkingSession, setCheckingSession] = useState(true);
+  // New accounts made by guest checkout have no username or name yet: ask for them here.
+  const [needsProfile, setNeedsProfile] = useState(false);
+  const [isSetup, setIsSetup] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [username, setUsername] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
 
   useEffect(() => {
     const establishSessionAndCheck = async () => {
@@ -42,7 +49,7 @@ export default function UpdatePasswordPage() {
           return;
         }
         // Clean URL and reload so session is confirmed
-        window.location.replace("/auth/update-password");
+        window.location.replace(`/auth/update-password${window.location.search}`);
         return;
       }
 
@@ -51,6 +58,14 @@ export default function UpdatePasswordPage() {
         router.replace("/login?redirect=/auth/update-password");
         return;
       }
+      const meta = (session.user.user_metadata ?? {}) as Record<string, unknown>;
+      const setup = new URLSearchParams(window.location.search).get("setup") === "1";
+      setIsSetup(setup);
+      setUserId(session.user.id);
+      setNeedsProfile(!String(meta.username ?? "").trim());
+      setUsername(String(meta.username ?? ""));
+      setFirstName(String(meta.first_name ?? ""));
+      setLastName(String(meta.last_name ?? ""));
       setCheckingSession(false);
     };
     establishSessionAndCheck();
@@ -67,11 +82,40 @@ export default function UpdatePasswordPage() {
       setError("Password must be at least 6 characters.");
       return;
     }
+    if (needsProfile && (!username.trim() || !firstName.trim())) {
+      setError("Please enter a username and your first name.");
+      return;
+    }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const profile = needsProfile
+        ? {
+            username: username.trim(),
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+          }
+        : null;
+      const { error } = await supabase.auth.updateUser(
+        profile ? { password, data: profile } : { password }
+      );
       if (error) throw error;
-      router.replace("/login?reset=success");
+      if (profile && userId) {
+        // Same columns the account page keeps in sync, so names show in the profiles table.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- profiles not in supabase Database type yet
+        const { error: profileError } = await (supabase as any)
+          .from("profiles")
+          .update({
+            username: profile.username,
+            first_name: profile.first_name,
+            last_name: profile.last_name || null,
+            full_name: [profile.first_name, profile.last_name].filter(Boolean).join(" "),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", userId);
+        if (profileError) console.error("Could not save profile names:", profileError.message);
+      }
+      // A new Pro account is already signed in: take them straight to the board.
+      router.replace(isSetup || needsProfile ? "/props?sport=all" : "/login?reset=success");
     } catch (err: any) {
       setError(err?.message || "Failed to update password. Please try again.");
     } finally {
@@ -94,9 +138,13 @@ export default function UpdatePasswordPage() {
           <StatTrackrLogoWithText logoSize="w-12 h-12" textSize="text-xl" isDark={true} />
         </div>
         <div className="bg-[#0a1929] rounded-2xl border border-gray-800 shadow-2xl p-8">
-          <h1 className="text-xl font-bold text-white mb-2 text-center">Set new password</h1>
+          <h1 className="text-xl font-bold text-white mb-2 text-center">
+            {needsProfile ? "Finish setting up your account" : "Set new password"}
+          </h1>
           <p className="text-gray-500 text-sm text-center mb-6">
-            Enter your new password below.
+            {needsProfile
+              ? "Pick a username and password. You'll use the password to log in next time."
+              : "Enter your new password below."}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -106,8 +154,64 @@ export default function UpdatePasswordPage() {
               </div>
             )}
 
+            {needsProfile && (
+              <>
+                <div>
+                  <label htmlFor="setup-username" className="block text-sm font-medium text-gray-400 mb-2">Username</label>
+                  <div className="relative">
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
+                    <input
+                      id="setup-username"
+                      type="text"
+                      autoComplete="nickname"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      className="w-full h-12 pl-12 pr-4 bg-[#050d1a] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/50"
+                      placeholder="Choose a username"
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="setup-first-name" className="block text-sm font-medium text-gray-400 mb-2">First name</label>
+                    <div className="relative">
+                      <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
+                      <input
+                        id="setup-first-name"
+                        type="text"
+                        autoComplete="given-name"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        className="w-full h-12 pl-12 pr-4 bg-[#050d1a] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/50"
+                        placeholder="First name"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="setup-last-name" className="block text-sm font-medium text-gray-400 mb-2">Last name</label>
+                    <div className="relative">
+                      <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
+                      <input
+                        id="setup-last-name"
+                        type="text"
+                        autoComplete="family-name"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        className="w-full h-12 pl-12 pr-4 bg-[#050d1a] border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/50"
+                        placeholder="Last name"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">New password</label>
+              <label className="block text-sm font-medium text-gray-400 mb-2">
+                {needsProfile ? "Password" : "New password"}
+              </label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                 <input
@@ -155,7 +259,7 @@ export default function UpdatePasswordPage() {
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 </div>
               ) : (
-                "Update password"
+                needsProfile ? "Save and open my board" : "Update password"
               )}
             </button>
           </form>

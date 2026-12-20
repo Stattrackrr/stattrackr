@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type Stripe from 'stripe';
 import { cleanEmail } from '@/lib/billing/checkoutSession';
 import { profileUpdatesFromBestSubscription } from '@/lib/stripeCustomer';
+import { buildLoginLinkEmail } from './loginLinkEmail';
 
 /* ------------------------------------------------------------------ */
 /* Webhook event idempotency                                            */
@@ -40,6 +41,8 @@ function escapeLike(value: string): string {
 export type ProfileRow = {
   id: string;
   email: string | null;
+  /** Empty until the person finishes setup (guest checkout accounts start without one). */
+  username?: string | null;
   stripe_subscription_id: string | null;
   subscription_tier: string | null;
   subscription_status: string | null;
@@ -52,7 +55,7 @@ export async function findProfileByEmail(
   // ilike with escaped wildcards = case-insensitive exact match.
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, stripe_subscription_id, subscription_tier, subscription_status')
+    .select('id, email, username, stripe_subscription_id, subscription_tier, subscription_status')
     .ilike('email', escapeLike(email))
     .limit(1)
     .maybeSingle();
@@ -126,19 +129,8 @@ export const sendLoginLinkWithResend: LoginLinkSender = async ({ to, link, newAc
   const from = process.env.RESEND_FROM_EMAIL
     ? `StatTrackr <${process.env.RESEND_FROM_EMAIL}>`
     : 'StatTrackr <onboarding@resend.dev>';
-  const subject = newAccount
-    ? "You're Pro! Set your StatTrackr password"
-    : "You're Pro! Log in to StatTrackr";
-  const action = newAccount ? 'Set your password and log in' : 'Log in to StatTrackr';
-  const { error } = await new Resend(apiKey).emails.send({
-    from,
-    to,
-    subject,
-    html: `<h1>Welcome to StatTrackr Pro</h1>
-<p>Your payment went through and Pro is active on this email address.</p>
-<p><a href="${link}">${action}</a></p>
-<p>This link works once and expires soon. If it has expired, use "Forgot password" on the sign-in page.</p>`,
-  });
+  const { subject, html, text } = buildLoginLinkEmail({ to, link, newAccount });
+  const { error } = await new Resend(apiKey).emails.send({ from, to, subject, html, text });
   if (error) throw new Error(`Resend failed: ${error.message}`);
 };
 
@@ -146,7 +138,7 @@ export async function sendLoginLink(
   supabase: SupabaseClient,
   opts: { email: string; newAccount: boolean; appUrl: string; send: LoginLinkSender }
 ) {
-  const next = opts.newAccount ? '/auth/update-password' : '/props?sport=all';
+  const next = opts.newAccount ? '/auth/update-password?setup=1' : '/props?sport=all';
   const redirectTo = `${opts.appUrl}/auth/callback?next=${encodeURIComponent(next)}`;
   const { data, error } = await supabase.auth.admin.generateLink({
     type: 'magiclink',

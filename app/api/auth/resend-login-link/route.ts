@@ -52,11 +52,13 @@ export async function POST(request: NextRequest) {
         process.env.PROD_URL ||
         request.nextUrl.origin
       ).replace(/\/+$/, '');
-      // Not "new account": it may already have a password; the link signs them straight in.
+      // No username yet means they never finished setup after paying: send them to the
+      // set-up step (username, name, password). Otherwise the link signs them straight in.
+      const newAccount = !String(profile.username ?? '').trim();
       const task = () =>
         sendLoginLink(supabase, {
           email,
-          newAccount: false,
+          newAccount,
           appUrl,
           send: sendLoginLinkWithResend,
         }).catch((err: any) => console.error('[resend-login-link] send failed:', err?.message || err));
