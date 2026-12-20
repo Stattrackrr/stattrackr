@@ -61,6 +61,7 @@ import {
   rankPropsBookmakerLines,
 } from '@/lib/bookmakers';
 import { calculateImpliedProbabilities } from '@/lib/impliedProbability';
+import { compareDefaultPropRank, getConsensusImpliedProbabilities, hitRatePercent } from '@/lib/props/defaultRank';
 import { parseBallDontLieTipoff } from '@/app/nba/research/dashboard/utils';
 import { americanToDecimal, DEFAULT_ODDS_FORMAT, formatOdds, readOddsFormatPreference } from '@/lib/currencyUtils';
 import { cachedFetch } from '@/lib/requestCache';
@@ -822,59 +823,6 @@ function normalizeAflStatForDashboard(stat: string): string {
   return 'disposals';
 }
 
-function medianValue(values: number[]): number | null {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[mid - 1] + sorted[mid]) / 2
-    : sorted[mid];
-}
-
-function getConsensusImpliedProbabilities(
-  prop: PlayerProp,
-  linesOverride?: Array<{ bookmaker: string; line: number; overOdds: string; underOdds: string }>
-): { overProb: number | null; underProb: number | null } {
-  const sourceLines = Array.isArray(linesOverride) && linesOverride.length > 0
-    ? linesOverride
-    : (Array.isArray(prop.bookmakerLines) ? prop.bookmakerLines : []);
-
-  const overValues: number[] = [];
-  const underValues: number[] = [];
-  for (const line of sourceLines) {
-    const implied = calculateImpliedProbabilities(line.overOdds, line.underOdds);
-    if (implied) {
-      overValues.push(implied.overImpliedProb);
-      underValues.push(implied.underImpliedProb);
-      continue;
-    }
-    const overAmerican = parseAmericanOdds(line.overOdds);
-    const underAmerican = parseAmericanOdds(line.underOdds);
-    if (overAmerican !== null && underAmerican !== null) {
-      overValues.push(americanToImpliedProb(overAmerican));
-      underValues.push(americanToImpliedProb(underAmerican));
-    }
-  }
-
-  const medianOver = medianValue(overValues);
-  const medianUnder = medianValue(underValues);
-  if (medianOver !== null && medianUnder !== null) {
-    return { overProb: medianOver, underProb: medianUnder };
-  }
-
-  // Fallback to row-level odds fields when no bookmaker lines are usable.
-  const implied = calculateImpliedProbabilities(prop.overOdds, prop.underOdds);
-  const overAmerican = parseAmericanOdds(prop.overOdds);
-  const underAmerican = parseAmericanOdds(prop.underOdds);
-  let overProb: number | null = implied ? implied.overImpliedProb : (overAmerican !== null ? americanToImpliedProb(overAmerican) : null);
-  let underProb: number | null = implied ? implied.underImpliedProb : (underAmerican !== null ? americanToImpliedProb(underAmerican) : null);
-  if (overProb === null && underProb === null) {
-    overProb = prop.impliedOverProb ?? null;
-    underProb = prop.impliedUnderProb ?? null;
-  }
-  return { overProb, underProb };
-}
-
 type ColumnSortDir = 'none' | 'asc' | 'desc';
 type ColumnSortMap = Record<string, ColumnSortDir>;
 
@@ -889,9 +837,6 @@ const EMPTY_COLUMN_SORT: ColumnSortMap = {
   ip: 'none',
 };
 
-function hitRatePercent(hitRate?: { hits: number; total: number } | null): number | null {
-  return hitRate && hitRate.total > 0 ? (hitRate.hits / hitRate.total) * 100 : null;
-}
 
 /** Compare two props for one sort column. asc = "best first" for that metric. */
 function comparePropsBySortColumn(
@@ -9412,29 +9357,7 @@ export default function NBALandingPage() {
       return sortPropsByActiveColumns(out, columnSort, columnSortPriority);
     }
 
-    out.sort((a, b) => {
-      const aL10Total = a.last10HitRate?.total ?? 0;
-      const bL10Total = b.last10HitRate?.total ?? 0;
-      const aHasFullL10 = aL10Total >= 10;
-      const bHasFullL10 = bL10Total >= 10;
-      if (aHasFullL10 !== bHasFullL10) return aHasFullL10 ? -1 : 1;
-      const l10Diff = (hitRatePercent(b.last10HitRate) ?? -1) - (hitRatePercent(a.last10HitRate) ?? -1);
-      if (l10Diff !== 0) return l10Diff;
-      const l5Diff = (hitRatePercent(b.last5HitRate) ?? -1) - (hitRatePercent(a.last5HitRate) ?? -1);
-      if (l5Diff !== 0) return l5Diff;
-      const aDvp = a.dvpRating != null && a.dvpRating > 0 ? a.dvpRating : null;
-      const bDvp = b.dvpRating != null && b.dvpRating > 0 ? b.dvpRating : null;
-      if (aDvp !== null || bDvp !== null) {
-        const aR = aDvp ?? 999;
-        const bR = bDvp ?? 999;
-        if (aR !== bR) return aR - bR;
-      }
-      const aConsensus = getConsensusImpliedProbabilities(a);
-      const bConsensus = getConsensusImpliedProbabilities(b);
-      const aP = Math.max(aConsensus.overProb ?? 0, aConsensus.underProb ?? 0);
-      const bP = Math.max(bConsensus.overProb ?? 0, bConsensus.underProb ?? 0);
-      return bP - aP;
-    });
+    out.sort(compareDefaultPropRank);
     return out;
   }, [filteredCombinedProps, propLineSort, columnSort, columnSortPriority]);
 
@@ -9464,32 +9387,7 @@ export default function NBALandingPage() {
       return sortPropsByActiveColumns(out, columnSort, columnSortPriority);
     }
     // Default (AFL): best from L10 first, then L5, then DvP, then implied prob.
-    out.sort((a, b) => {
-      const aL10Total = a.last10HitRate?.total ?? 0;
-      const bL10Total = b.last10HitRate?.total ?? 0;
-      const aHasFullL10 = aL10Total >= 10;
-      const bHasFullL10 = bL10Total >= 10;
-      if (aHasFullL10 !== bHasFullL10) return aHasFullL10 ? -1 : 1;
-
-      const l10Diff = (hitRatePercent(b.last10HitRate) ?? -1) - (hitRatePercent(a.last10HitRate) ?? -1);
-      if (l10Diff !== 0) return l10Diff;
-
-      const l5Diff = (hitRatePercent(b.last5HitRate) ?? -1) - (hitRatePercent(a.last5HitRate) ?? -1);
-      if (l5Diff !== 0) return l5Diff;
-
-      const aDvp = a.dvpRating != null && a.dvpRating > 0 ? a.dvpRating : null;
-      const bDvp = b.dvpRating != null && b.dvpRating > 0 ? b.dvpRating : null;
-      if (aDvp !== null || bDvp !== null) {
-        const aR = aDvp ?? 999;
-        const bR = bDvp ?? 999;
-        if (aR !== bR) return aR - bR;
-      }
-      const aConsensus = getConsensusImpliedProbabilities(a);
-      const bConsensus = getConsensusImpliedProbabilities(b);
-      const aP = Math.max(aConsensus.overProb ?? 0, aConsensus.underProb ?? 0);
-      const bP = Math.max(bConsensus.overProb ?? 0, bConsensus.underProb ?? 0);
-      return bP - aP;
-    });
+    out.sort(compareDefaultPropRank);
     return out;
   }, [filteredAflProps, propLineSort, columnSort, columnSortPriority]);
 
@@ -9744,32 +9642,7 @@ export default function NBALandingPage() {
     }
 
     // Default: best from true L10 sample first, then L5, then DvP, then implied probability.
-    return [...propsToSort].sort((a, b) => {
-      const aL10Total = a.last10HitRate?.total ?? 0;
-      const bL10Total = b.last10HitRate?.total ?? 0;
-      const aHasFullL10 = aL10Total >= 10;
-      const bHasFullL10 = bL10Total >= 10;
-      if (aHasFullL10 !== bHasFullL10) return aHasFullL10 ? -1 : 1;
-
-      const l10Diff = (hitRatePercent(b.last10HitRate) ?? -1) - (hitRatePercent(a.last10HitRate) ?? -1);
-      if (l10Diff !== 0) return l10Diff;
-
-      const l5Diff = (hitRatePercent(b.last5HitRate) ?? -1) - (hitRatePercent(a.last5HitRate) ?? -1);
-      if (l5Diff !== 0) return l5Diff;
-
-      const aDvp = a.dvpRating != null && a.dvpRating > 0 ? a.dvpRating : null;
-      const bDvp = b.dvpRating != null && b.dvpRating > 0 ? b.dvpRating : null;
-      if (aDvp !== null || bDvp !== null) {
-        const aRank = aDvp ?? 999;
-        const bRank = bDvp ?? 999;
-        if (aRank !== bRank) return aRank - bRank;
-      }
-      const aConsensus = getConsensusImpliedProbabilities(a);
-      const bConsensus = getConsensusImpliedProbabilities(b);
-      const aProb = Math.max(aConsensus.overProb ?? 0, aConsensus.underProb ?? 0);
-      const bProb = Math.max(bConsensus.overProb ?? 0, bConsensus.underProb ?? 0);
-      return bProb - aProb;
-    });
+    return [...propsToSort].sort(compareDefaultPropRank);
   }, [uniquePlayerProps, propLineSort, columnSort, columnSortPriority]);
 
   const rankedNbaProps = useMemo(() => {
