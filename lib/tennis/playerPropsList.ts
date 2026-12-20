@@ -1866,3 +1866,23 @@ export async function getTennisPlayerPropsList(opts?: {
     return { ...ranked, data: tagTennisRows(ranked.data) };
   }
 }
+
+/** Last 10 matches for one player's prop stat (oldest first), as counted by the list's L10. */
+export async function tennisRecentStatGames(
+  playerId: string,
+  statType: string
+): Promise<Array<{ date: string | null; opponent: string; value: number }>> {
+  const stat = asTennisPropStat(statType);
+  if (!stat || !playerId) return [];
+  let rows = (await readTennisPlayerLogsCacheMany([playerId])).get(playerId) ?? [];
+  if (tennisLogsNeedHistory(rows)) {
+    const filled = await loadPlayerMatchesCached({ playerId });
+    if (filled?.length) rows = filled;
+  }
+  return matchesInFormWindow(tennisMatchesPlayed(rows))
+    .slice(-10)
+    .flatMap((row) => {
+      const value = statValue(row, stat);
+      return value == null || !Number.isFinite(value) ? [] : [{ date: row.date, opponent: row.opponent, value }];
+    });
+}

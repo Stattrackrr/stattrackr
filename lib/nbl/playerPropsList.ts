@@ -896,3 +896,19 @@ export async function getNblPlayerPropsList(opts?: {
   });
   return listBuildInflight;
 }
+
+/** Last 10 games for one player's prop stat (oldest first), as counted by the list's L10. */
+export function nblRecentStatGames(
+  playerId: string,
+  stat: string
+): Array<{ date: string | null; opponent: string; value: number }> {
+  if (!/^[0-9a-f-]{8,64}$/i.test(playerId)) return [];
+  const { form } = loadPlayerFormAndSeason(playerId);
+  return [...form]
+    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+    .slice(-10)
+    .flatMap((game) => {
+      const value = statValue(game, stat);
+      return value == null ? [] : [{ date: game.date, opponent: game.opponentCode || game.opponent, value }];
+    });
+}

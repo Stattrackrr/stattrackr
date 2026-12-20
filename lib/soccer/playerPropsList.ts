@@ -1022,3 +1022,17 @@ export async function getSoccerPlayerPropsList(opts?: {
   });
   return listBuildInflight;
 }
+
+/** Last 10 games for one player's prop stat (oldest first), as counted by the list's L10. */
+export async function soccerRecentStatGames(
+  playerId: string,
+  statType: string
+): Promise<Array<{ date: string | null; opponent: string; value: number }>> {
+  const stat = STAT_FROM_PROPS_TYPE[statType] ?? statType;
+  const logs = (await loadLogsByPlayer([playerId])).get(String(playerId).trim());
+  if (!logs) return [];
+  return logs.form.slice(-10).flatMap((game) => {
+    const value = statValue(game, stat);
+    return value == null ? [] : [{ date: game.date, opponent: game.opponentName, value }];
+  });
+}

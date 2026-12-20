@@ -554,3 +554,21 @@ export async function getNbaPlayerPropsList(opts?: {
   });
   return listBuildInflight;
 }
+
+const STAT_FROM_PROPS_TYPE: Record<string, string> = Object.fromEntries(
+  Object.entries(PROPS_STAT_TYPE).map(([stat, label]) => [label, stat])
+);
+
+/** Last 10 games for one player's prop stat (oldest first), as counted by the list's L10. */
+export async function nbaRecentStatGames(
+  playerId: string,
+  statType: string
+): Promise<Array<{ date: string | null; opponent: string; value: number }>> {
+  const stat = STAT_FROM_PROPS_TYPE[statType] ?? statType;
+  const logs = (await loadLogsByPlayer([playerId])).get(String(Number(playerId)));
+  if (!logs) return [];
+  return logs.form.slice(-10).flatMap((game) => {
+    const value = statValue(game, stat);
+    return value == null ? [] : [{ date: game.date, opponent: game.opponentCode || game.opponent, value }];
+  });
+}

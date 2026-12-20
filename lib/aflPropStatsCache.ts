@@ -406,3 +406,28 @@ export function buildAflPropStatKey(playerName: string, team: string, opponent: 
 export async function clearAflPropStatsCache(): Promise<number> {
   return sharedCache.clearKeysByPrefix(CACHE_PREFIX);
 }
+
+/**
+ * Last 10 current-season games for one player's prop stat (oldest first), as counted by
+ * the props list's L10. Reads the game-log API without the cron secret (cached logs only).
+ */
+export async function aflRecentStatGames(
+  baseUrl: string,
+  playerName: string,
+  team: string,
+  statType: string
+): Promise<Array<{ date: string | null; opponent: string; value: number }>> {
+  const season = new Date().getFullYear();
+  const games = await fetchGameLogsForSeason(baseUrl, playerName, team, season);
+  const out: Array<{ date: string | null; opponent: string; value: number }> = [];
+  // API order is most recent first.
+  for (const game of games) {
+    if (resolveAflGameSeason(game) !== season) continue;
+    const value = getStatValue(game, statType);
+    if (value == null) continue;
+    const date = game.date ?? game.game_date ?? null;
+    out.push({ date: date == null ? null : String(date), opponent: gameOpponentName(game), value });
+    if (out.length === 10) break;
+  }
+  return out.reverse();
+}
