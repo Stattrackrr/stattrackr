@@ -91,8 +91,9 @@ describe('board preview', () => {
 
   it('shows a column per picked stat, or all four when none/all picked', async () => {
     const { boardColumns } = await import('@/components/BoardPreview');
-    expect(boardColumns(['ai', 'form']).map((c) => c.id)).toEqual(['form', 'ai']);
-    expect(boardColumns([]).map((c) => c.id)).toEqual(['form', 'opponent', 'advanced', 'ai']);
+    expect(boardColumns(['ai', 'form']).map((c) => c.id)).toEqual(['form', 'advanced']);
+    expect(boardColumns(['ai', 'advanced']).map((c) => c.id)).toEqual(['advanced']);
+    expect(boardColumns([]).map((c) => c.id)).toEqual(['form', 'opponent', 'advanced']);
   });
 
   it('renders 2 readable rows, blurred locked rows and "Unlock with Pro"', async () => {
@@ -101,7 +102,8 @@ describe('board preview', () => {
     expect(html).toContain('Unlock with Pro');
     expect(html).toContain('Jalen Brunson');
     expect(html).toContain('L10');
-    expect(html).not.toContain('Model'); // AI not picked
+    expect(html).not.toContain('Model');
+    expect(html).not.toContain('Usage'); // AI / advanced not picked
     expect((html.match(/blur-\[5px\]/g) ?? []).length).toBe(3);
     expect((html.match(/aria-hidden="true"/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });

@@ -30,7 +30,9 @@ vi.mock('@/app/api/props/combined/route', () => ({
 
 const games = (values: number[], opponent = 'OPP') => values.map((value, i) => ({ date: `2026-12-0${i}`, opponent, value }));
 const loaders = {
-  nba: vi.fn(async () => games([30, 22, 28, 31, 19, 27, 33, 29, 24, 35])),
+  nba: vi.fn(async () =>
+    games([30, 22, 28, 31, 19, 27, 33, 29, 24, 35]).map((g, i) => ({ ...g, usage: i < 8 ? 30 : i === 8 ? 26 : null }))
+  ),
   nbl: vi.fn(() => games([10, 12])),
   soccer: vi.fn(async () => games([1, 0, 2])),
   tennis: vi.fn(async () => games([12, 14])),
@@ -188,6 +190,13 @@ describe('top prop per sport', () => {
     expect(top!.last10Avg).toBe(27.8);
     expect(top!.market).toBe('Points');
     expect(top!.overPrice).toBe(1.91);
+    expect(top!.usage).toBe(29.6); // average of the 9 games that have usage
+  });
+
+  it('has no usage where the sport has none', async () => {
+    const { buildTopProp } = await import('@/lib/boardPreview/server');
+    const top = await buildTopProp('soccer', [prop({ statType: 'SHOTS', line: 0.5 })], 'http://x', NOW);
+    expect(top!.usage).toBeNull();
   });
 
   it('still shows the prop when game logs are unavailable', async () => {
@@ -232,7 +241,7 @@ describe('GET /api/home-survey/board-preview', () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.resetModules();
     await get('sports=nba');
-    expect(cacheWrites).toEqual(['board_preview_top_v1:nba']);
+    expect(cacheWrites).toEqual(['board_preview_top_v2:nba']);
 
     boardLoads.mockClear();
     const { body } = await get('sports=nba');
@@ -270,6 +279,7 @@ const LIVE: BoardTopProp[] = [
     last10Avg: 4,
     opponentRank: 12,
     opponentFieldSize: 30,
+    usage: 23.4,
     upcoming: true,
     games: [1, 4, 3, 3, 8, 3, 6, 7, 4, 1].map((value) => ({ date: null, opponent: 'Los Angeles Lakers', value })),
   },
@@ -290,6 +300,7 @@ const LIVE: BoardTopProp[] = [
     last10Avg: 1.8,
     opponentRank: null,
     opponentFieldSize: null,
+    usage: null,
     upcoming: true,
     games: [],
   },
@@ -309,6 +320,15 @@ describe('board with live props', () => {
     expect(html).toContain('Unlock with Pro');
     expect(html).toContain('Today&#x27;s top prop for each sport you picked');
     expect(html).not.toContain('Example rows');
+  });
+
+  it('shows real usage instead of a Model column when they picked AI models', async () => {
+    const { default: BoardPreview } = await import('@/components/BoardPreview');
+    const html = renderToString(<BoardPreview sports={['nba', 'soccer']} stats={['ai']} onUnlock={() => undefined} live={LIVE} />);
+    expect(html).toContain('Usage');
+    expect(html).not.toContain('Model');
+    expect(html).toContain('23.4%');
+    expect(html).toContain('—'); // soccer has no usage
   });
 
   it('falls back to example rows when no live props are available', async () => {

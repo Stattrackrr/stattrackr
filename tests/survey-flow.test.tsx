@@ -29,6 +29,7 @@ const TOP_PROP = {
   last10Avg: 25,
   opponentRank: 28,
   opponentFieldSize: 30,
+  usage: 27.4,
   upcoming: true,
   games: [25, 21, 30, 19, 26, 24, 28, 22, 27, 31].map((value) => ({ date: null, opponent: 'LAL', value })),
 };
@@ -221,7 +222,10 @@ describe('reopening the plan page', () => {
       root.render(<HomeQuizLanding onSignIn={() => undefined} onStartPro={onStartPro} onContinueFree={onContinueFree} />);
     });
     expect(container.textContent).toContain('Your AFL board');
-    expect(container.textContent).toContain('Model');
+    // The AI pick shows a usage-style column in the board header, not "Model".
+    const header = [...container.querySelectorAll('span')].find((el) => el.textContent === 'Player · prop')!.parentElement!;
+    expect(header.textContent).toMatch(/CBA %|Usage/);
+    expect(header.textContent).not.toContain('Model');
     expect(sessionStorage.getItem('stattrackr_survey_visitor')).toBe('11111111-2222-4333-8444-555555555555');
     expect(window.location.search).toBe('');
   });
