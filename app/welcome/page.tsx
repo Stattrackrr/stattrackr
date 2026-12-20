@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { MailCheck } from 'lucide-react';
 import { clearEntryIntent, clearQuizResume } from '@/lib/entryIntent';
@@ -9,10 +9,80 @@ import { trackMetaEvent } from '@/lib/metaPixel';
 /**
  * Stripe's success_url for people who paid before having an account.
  *
- * This page only shows a message. It does not read the session, call the API, or
- * grant anything: Pro is set by the checkout.session.completed webhook alone, and the
- * login link arrives by email, so a copied /welcome URL is worth nothing.
+ * This page only shows a message and can ask for the login email again. It does not
+ * read the session or grant anything: Pro is set by the checkout.session.completed
+ * webhook alone, and the login link only ever goes to the paid email address.
  */
+function ResendLoginEmail() {
+  const [email, setEmail] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (state === 'sending') return;
+    setState('sending');
+    try {
+      const res = await fetch('/api/auth/resend-login-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 429) {
+        setState('error');
+        setMessage('Too many requests. Please wait a while and try again.');
+        return;
+      }
+      if (!res.ok) {
+        setState('error');
+        setMessage(data.error || 'Something went wrong. Please try again.');
+        return;
+      }
+      setState('done');
+      setMessage(data.message);
+    } catch {
+      setState('error');
+      setMessage('Something went wrong. Please try again.');
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-10 border-t border-white/10 pt-6 text-left">
+      <label htmlFor="resend-email" className="block text-sm font-medium text-gray-300">
+        Didn&apos;t get the email?
+      </label>
+      <div className="mt-2 flex gap-2">
+        <input
+          id="resend-email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="The email you paid with"
+          className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 text-sm text-white placeholder:text-gray-500 focus:border-purple-400 focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={state === 'sending'}
+          className="h-11 shrink-0 rounded-full border border-white/20 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-60"
+        >
+          {state === 'sending' ? 'Sending…' : 'Resend my login email'}
+        </button>
+      </div>
+      {message ? (
+        <p
+          role="status"
+          className={`mt-2 text-sm ${state === 'error' ? 'text-rose-300' : 'text-gray-400'}`}
+        >
+          {message}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 export default function WelcomePage() {
   useEffect(() => {
     clearEntryIntent();
@@ -55,6 +125,7 @@ export default function WelcomePage() {
             Back to StatTrackr
           </Link>
         </div>
+        <ResendLoginEmail />
       </div>
     </main>
   );
