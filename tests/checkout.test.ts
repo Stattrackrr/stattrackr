@@ -11,12 +11,17 @@ vi.mock('@supabase/supabase-js', async () => {
   const { fakeSupabase } = await import('./helpers/fakes');
   return { createClient: () => fakeSupabase };
 });
+vi.mock('@/lib/rateLimit', async () => {
+  const { fakeCheckRateLimitAsync } = await import('./helpers/fakes');
+  return { checkRateLimitAsync: fakeCheckRateLimitAsync };
+});
 vi.mock('@/lib/supabase/server', async () => {
   const { fakeSupabase } = await import('./helpers/fakes');
   return { createClient: async () => fakeSupabase };
 });
 
 const { POST } = await import('@/app/api/checkout/route');
+const { GUEST_LOGIN_REQUIRED_MESSAGE } = await import('@/lib/billing/messages');
 
 function checkoutRequest(body: unknown, token?: string) {
   return new NextRequest('http://localhost:3000/api/checkout', {
@@ -127,5 +132,74 @@ describe('Subscribe while logged in', () => {
     const res = await POST(checkoutRequest({ billingCycle: 'monthly' }, 'not-a-real-token'));
     expect(res.status).toBe(401);
     expect(fakeStripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('guest checkout for an email that already has Pro', () => {
+  it('does not create a session and asks them to log in, without naming the email', async () => {
+    db.addUser('Already@Example.com', { subscription_tier: 'pro', subscription_status: 'active' });
+    const res = await POST(checkoutRequest({ billingCycle: 'monthly', email: 'already@example.com' }));
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body).toEqual({ error: GUEST_LOGIN_REQUIRED_MESSAGE, loginRequired: true });
+    expect(GUEST_LOGIN_REQUIRED_MESSAGE).toMatch(/If you already have StatTrackr Pro, log in/);
+    expect(JSON.stringify(body)).not.toContain('already@example.com');
+    expect(fakeStripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('still lets a free (non-Pro) account pay as a guest', async () => {
+    db.addUser('free@example.com');
+    const res = await POST(checkoutRequest({ billingCycle: 'monthly', email: 'free@example.com' }));
+    expect(res.status).toBe(200);
+    expect(fakeStripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a lapsed Pro account (canceled) pay again', async () => {
+    db.addUser('lapsed@example.com', { subscription_tier: 'free', subscription_status: 'canceled' });
+    const res = await POST(checkoutRequest({ billingCycle: 'annual', email: 'lapsed@example.com' }));
+    expect(res.status).toBe(200);
+  });
+
+  it('rate-limits repeated guest checkouts for one email', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      const res = await POST(checkoutRequest({ billingCycle: 'monthly', email: 'spam@example.com' }));
+      statuses.push(res.status);
+    }
+    expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
+    expect(statuses.slice(10)).toEqual([429, 429]);
+  });
+});
+
+describe('missing price configuration', () => {
+  it('fails with a clear server error, logs the missing variable, and never uses another price', async () => {
+    const saved = process.env.STRIPE_PRICE_PRO_SEMIANNUAL;
+    delete process.env.STRIPE_PRICE_PRO_SEMIANNUAL;
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const res = await POST(checkoutRequest({ billingCycle: 'semiannual', email: 'fan@example.com' }));
+      expect(res.status).toBe(500);
+      expect((await res.json()).error).toMatch(/not available/i);
+      expect(fakeStripe.checkout.sessions.create).not.toHaveBeenCalled();
+      expect(logged.mock.calls.flat().join(' ')).toContain('STRIPE_PRICE_PRO_SEMIANNUAL');
+    } finally {
+      process.env.STRIPE_PRICE_PRO_SEMIANNUAL = saved;
+    }
+  });
+
+  it('has no hard-coded live price IDs left in the code', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const file of ['lib/stripe.ts', 'lib/entryIntent.ts', 'app/api/checkout/route.ts']) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/price_1[A-Za-z0-9]{10,}/);
+    }
+  });
+});
+
+describe('Christmas pricing', () => {
+  it('guest monthly checkout uses the monthly price with no coupon or discount added', async () => {
+    await POST(checkoutRequest({ billingCycle: 'monthly', email: 'fan@example.com' }));
+    const params = fakeStripe.checkout.sessions.create.mock.calls[0][0];
+    expect(params.line_items).toEqual([{ price: 'price_test_monthly', quantity: 1 }]);
+    expect(params.discounts).toBeUndefined();
   });
 });

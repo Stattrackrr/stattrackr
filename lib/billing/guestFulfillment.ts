@@ -37,21 +37,22 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
-type ProfileRow = {
+export type ProfileRow = {
   id: string;
   email: string | null;
   stripe_subscription_id: string | null;
   subscription_tier: string | null;
+  subscription_status: string | null;
 };
 
-async function findProfileByEmail(
+export async function findProfileByEmail(
   supabase: SupabaseClient,
   email: string
 ): Promise<ProfileRow | null> {
   // ilike with escaped wildcards = case-insensitive exact match.
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, stripe_subscription_id, subscription_tier')
+    .select('id, email, stripe_subscription_id, subscription_tier, subscription_status')
     .ilike('email', escapeLike(email))
     .limit(1)
     .maybeSingle();

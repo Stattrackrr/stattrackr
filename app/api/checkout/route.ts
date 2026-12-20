@@ -7,10 +7,14 @@ import {
   cycleForPriceId,
   getStripe,
   isBillingCycle,
+  PriceConfigError,
   priceIdForCycle,
   type BillingCycle,
 } from '@/lib/stripe';
 import { buildGuestCheckoutParams, cleanEmail } from '@/lib/billing/checkoutSession';
+import { findProfileByEmail } from '@/lib/billing/guestFulfillment';
+import { checkRateLimitAsync } from '@/lib/rateLimit';
+import { GUEST_LOGIN_REQUIRED_MESSAGE } from '@/lib/billing/messages';
 import {
   ensureStripeCustomerForCheckout,
   findEntitlingSubscriptionForCustomer,
@@ -48,10 +52,38 @@ function resolveCycle(body: any): BillingCycle | null {
  * creates the account for the paid email and grants Pro.
  */
 async function createGuestCheckout(request: NextRequest, body: any, cycle: BillingCycle) {
+  // Throttle guest checkouts: they are unauthenticated and the Pro check below is a lookup.
+  const ipLimit = await checkRateLimitAsync(request, {
+    keyPrefix: 'guest-checkout-ip',
+    maxRequests: 20,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!ipLimit.allowed) return ipLimit.response!;
+
+  const email = cleanEmail(body?.email);
+  if (email) {
+    const emailLimit = await checkRateLimitAsync(request, {
+      keyPrefix: 'guest-checkout-email',
+      identifier: email,
+      maxRequests: 10,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!emailLimit.allowed) return emailLimit.response!;
+
+    // Don't take a second payment from someone who is already Pro.
+    const existing = await findProfileByEmail(getServiceSupabase(), email);
+    if (existing && existing.subscription_tier === 'pro' && isEntitlingStatus(existing.subscription_status)) {
+      return NextResponse.json(
+        { error: GUEST_LOGIN_REQUIRED_MESSAGE, loginRequired: true },
+        { status: 409 }
+      );
+    }
+  }
+
   const stripe = getStripe();
   const params = buildGuestCheckoutParams({
     cycle,
-    email: cleanEmail(body?.email),
+    email,
     appUrl: appUrlFor(request),
   });
   const session = await stripe.checkout.sessions.create(params);
@@ -251,6 +283,13 @@ export async function POST(request: NextRequest) {
       referralApplied: Boolean(referrerUserId),
     });
   } catch (error: any) {
+    if (error instanceof PriceConfigError) {
+      // Already logged with the missing variable name; don't expose config details.
+      return NextResponse.json(
+        { error: 'Checkout is not available right now. Please try again later.' },
+        { status: 500 }
+      );
+    }
     console.error('Checkout error:', error);
     return NextResponse.json(
       { error: error.message || 'Internal server error' },

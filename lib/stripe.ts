@@ -30,13 +30,12 @@ export const stripe = new Proxy({} as Stripe, {
   }
 });
 
-// Price IDs for the Pro plans. Set STRIPE_PRICE_PRO_* per environment so test mode uses
-// test-mode prices. The fallbacks are the live prices that were hard-coded here before,
-// kept only so an existing deployment without the new env vars keeps working.
-const LIVE_FALLBACK_PRICE_IDS = {
-  monthly: 'price_1TlWpPF0aO6V0EHjEZcvzlEE', // $20.00 AUD/month
-  semiannual: 'price_1TlWpoF0aO6V0EHjO81pOBgV', // $100.00 AUD (6 months)
-  annual: 'price_1TlWq3F0aO6V0EHji75auKmP', // $180.00 AUD/year
+// Price IDs for the Pro plans come only from env (STRIPE_PRICE_PRO_*), so test mode uses
+// test prices and live mode uses live prices. There is deliberately no hard-coded fallback.
+export const PRICE_ENV_VARS = {
+  monthly: 'STRIPE_PRICE_PRO_MONTHLY',
+  semiannual: 'STRIPE_PRICE_PRO_SEMIANNUAL',
+  annual: 'STRIPE_PRICE_PRO_ANNUAL',
 } as const;
 
 export const BILLING_CYCLES = ['monthly', 'semiannual', 'annual'] as const;
@@ -47,28 +46,30 @@ export function isBillingCycle(value: unknown): value is BillingCycle {
   return typeof value === 'string' && (BILLING_CYCLES as readonly string[]).includes(value);
 }
 
-/** Server-side: the Stripe price for a billing cycle, read from env at call time. */
-export function priceIdForCycle(cycle: BillingCycle): string {
-  const fromEnv = {
-    monthly: process.env.STRIPE_PRICE_PRO_MONTHLY,
-    semiannual: process.env.STRIPE_PRICE_PRO_SEMIANNUAL,
-    annual: process.env.STRIPE_PRICE_PRO_ANNUAL,
-  }[cycle];
-  return fromEnv?.trim() || LIVE_FALLBACK_PRICE_IDS[cycle];
+export class PriceConfigError extends Error {
+  constructor(public readonly envVar: string) {
+    super(`Stripe price is not configured: set ${envVar}`);
+    this.name = 'PriceConfigError';
+  }
 }
 
-/** Reverse lookup used when Stripe tells us which price a subscription is on. */
+function readPriceEnv(cycle: BillingCycle): string | null {
+  return process.env[PRICE_ENV_VARS[cycle]]?.trim() || null;
+}
+
+/** Server-side: the Stripe price for a billing cycle. Throws (and logs) when its env var is missing. */
+export function priceIdForCycle(cycle: BillingCycle): string {
+  const priceId = readPriceEnv(cycle);
+  if (!priceId) {
+    const error = new PriceConfigError(PRICE_ENV_VARS[cycle]);
+    console.error(`[stripe] ${error.message}`);
+    throw error;
+  }
+  return priceId;
+}
+
+/** Reverse lookup used when Stripe tells us which price a subscription is on. Never throws. */
 export function cycleForPriceId(priceId: string | null | undefined): BillingCycle | null {
   if (!priceId) return null;
-  return BILLING_CYCLES.find((cycle) => priceIdForCycle(cycle) === priceId) ?? null;
+  return BILLING_CYCLES.find((cycle) => readPriceEnv(cycle) === priceId) ?? null;
 }
-
-export const PRICE_IDS = {
-  get pro(): Record<BillingCycle, string> {
-    return {
-      monthly: priceIdForCycle('monthly'),
-      semiannual: priceIdForCycle('semiannual'),
-      annual: priceIdForCycle('annual'),
-    };
-  },
-};

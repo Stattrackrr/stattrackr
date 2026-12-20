@@ -234,14 +234,44 @@ type FakeSub = {
   priceId: string;
   interval?: 'month' | 'year';
   intervalCount?: number;
+  created?: number;
+  latestInvoice?: string;
+};
+
+type FakeInvoice = {
+  id: string;
+  status: string;
+  amount_paid: number;
+  customer_email: string | null;
+  paidAt: number | null;
+  paymentIntent: string;
 };
 
 export const stripeState = {
   customers: new Map<string, { id: string; email: string | null; metadata: Record<string, string> }>(),
   subscriptions: new Map<string, FakeSub>(),
+  invoices: new Map<string, FakeInvoice>(),
+  refunds: [] as { id: string; payment_intent: string; amount: number; currency: string; idempotencyKey?: string }[],
   reset() {
     this.customers = new Map();
     this.subscriptions = new Map();
+    this.invoices = new Map();
+    this.refunds = [];
+  },
+  /** A paid invoice `daysAgo` days old, linked as the subscription's latest invoice. */
+  addPaidInvoice(subId: string, opts: { amount?: number; email?: string | null; daysAgo?: number } = {}) {
+    const id = `in_${subId}`;
+    this.invoices.set(id, {
+      id,
+      status: 'paid',
+      amount_paid: opts.amount ?? 2000,
+      customer_email: opts.email ?? null,
+      paidAt: Math.floor(Date.now() / 1000) - Math.round((opts.daysAgo ?? 1) * 86400),
+      paymentIntent: `pi_${subId}`,
+    });
+    const sub = this.subscriptions.get(subId);
+    if (sub) sub.latestInvoice = id;
+    return id;
   },
   addCustomer(id: string, email: string | null, metadata: Record<string, string> = {}) {
     this.customers.set(id, { id, email, metadata });
@@ -257,7 +287,8 @@ export function toStripeSubscription(sub: FakeSub): any {
     object: 'subscription',
     customer: sub.customer,
     status: sub.status,
-    created: 1_700_000_000,
+    created: sub.created ?? 1_700_000_000,
+    latest_invoice: sub.latestInvoice ?? null,
     cancel_at_period_end: false,
     cancel_at: null,
     trial_start: null,
@@ -279,6 +310,44 @@ export function toStripeSubscription(sub: FakeSub): any {
 
 export const fakeStripe = {
   webhooks: signingStripe.webhooks,
+  invoices: {
+    retrieve: vi.fn(async (id: string) => {
+      const inv = stripeState.invoices.get(id);
+      if (!inv) throw Object.assign(new Error('No such invoice'), { code: 'resource_missing' });
+      return {
+        id: inv.id,
+        object: 'invoice',
+        status: inv.status,
+        amount_paid: inv.amount_paid,
+        customer_email: inv.customer_email,
+        status_transitions: { paid_at: inv.paidAt },
+        payments: {
+          data: [{ status: 'paid', payment: { type: 'payment_intent', payment_intent: inv.paymentIntent } }],
+        },
+      };
+    }),
+  },
+  refunds: {
+    list: vi.fn(async ({ payment_intent }: { payment_intent?: string }) => ({
+      data: stripeState.refunds.filter((r) => r.payment_intent === payment_intent),
+    })),
+    create: vi.fn(async (params: any, options?: { idempotencyKey?: string }) => {
+      const prior = stripeState.refunds.find(
+        (r) => options?.idempotencyKey && r.idempotencyKey === options.idempotencyKey
+      );
+      if (prior) return { ...prior, lastResponse: { headers: { 'idempotent-replayed': 'true' } } };
+      const inv = [...stripeState.invoices.values()].find((i) => i.paymentIntent === params.payment_intent);
+      const refund = {
+        id: `re_${stripeState.refunds.length + 1}`,
+        payment_intent: params.payment_intent,
+        amount: inv?.amount_paid ?? 0,
+        currency: 'aud',
+        idempotencyKey: options?.idempotencyKey,
+      };
+      stripeState.refunds.push(refund);
+      return { ...refund, lastResponse: { headers: {} } };
+    }),
+  },
   checkout: {
     sessions: {
       create: vi.fn(async (params: any) => ({
@@ -350,6 +419,28 @@ export class FakeResend {
   };
 }
 
+/* ----------------------------- Rate limit ----------------------------- */
+
+/** Counts per keyPrefix + identifier (or IP header), honouring maxRequests like the real one. */
+export const rateLimitCounts = new Map<string, number>();
+
+export async function fakeCheckRateLimitAsync(
+  request: Request,
+  options?: { keyPrefix?: string; identifier?: string; maxRequests?: number }
+) {
+  const who = options?.identifier ?? request.headers.get('x-forwarded-for') ?? 'local';
+  const key = `${options?.keyPrefix ?? 'api'}:${who}`;
+  const count = (rateLimitCounts.get(key) ?? 0) + 1;
+  rateLimitCounts.set(key, count);
+  if (count > (options?.maxRequests ?? 100)) {
+    return {
+      allowed: false,
+      response: new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429 }),
+    };
+  }
+  return { allowed: true };
+}
+
 /* ------------------------------- Helpers ------------------------------- */
 
 export function resetAll() {
@@ -358,7 +449,14 @@ export function resetAll() {
   sentEmails.length = 0;
   createUserSpy.mockClear();
   generateLinkSpy.mockClear();
-  for (const group of [fakeStripe.customers, fakeStripe.subscriptions, fakeStripe.checkout.sessions]) {
+  rateLimitCounts.clear();
+  for (const group of [
+    fakeStripe.customers,
+    fakeStripe.subscriptions,
+    fakeStripe.checkout.sessions,
+    fakeStripe.invoices,
+    fakeStripe.refunds,
+  ]) {
     for (const fn of Object.values(group)) (fn as any).mockClear?.();
   }
 }

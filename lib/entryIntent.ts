@@ -116,7 +116,8 @@ export function setEntryIntent(intent: EntryIntent, billingCycle?: EntryBillingC
 
 export type ProCheckoutResult =
   | { alreadySubscribed: true }
-  | { alreadySubscribed?: false; url: string };
+  | { loginRequired: true; message: string }
+  | { alreadySubscribed?: false; loginRequired?: false; url: string };
 
 /**
  * Create a Stripe Checkout session without redirecting. Safe to prefetch.
@@ -149,6 +150,10 @@ export async function createProCheckoutSession(
     return { alreadySubscribed: true };
   }
 
+  if (response.status === 409 && data.loginRequired) {
+    return { loginRequired: true, message: String(data.error || 'Please log in to continue.') };
+  }
+
   if (!response.ok || typeof data.url !== 'string' || !data.url) {
     throw new Error(data.error || 'Failed to start checkout. Please try again.');
   }
@@ -164,9 +169,16 @@ export async function startProCheckout(
 ) {
   const result = await createProCheckoutSession(accessToken, billingCycle, referralCode, guestEmail);
 
-  if (result.alreadySubscribed) {
+  if ('alreadySubscribed' in result && result.alreadySubscribed) {
     clearEntryIntent();
     window.location.replace(PROPS_HREF);
+    return;
+  }
+
+  if ('loginRequired' in result && result.loginRequired) {
+    clearEntryIntent();
+    window.alert(result.message);
+    window.location.href = '/login';
     return;
   }
 

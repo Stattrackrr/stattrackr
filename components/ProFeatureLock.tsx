@@ -225,11 +225,11 @@ function UpgradePrompt({ onClose }: { onClose: () => void }) {
 
         const result = await createProCheckoutSession(session.access_token, cycle);
         if (cancelled) return;
-        if (result.alreadySubscribed) {
+        if ('alreadySubscribed' in result && result.alreadySubscribed) {
           router.replace('/props?sport=all');
           return;
         }
-        setPrefetchedUrl(result.url);
+        if ('url' in result) setPrefetchedUrl(result.url);
       } catch {
         // Prefetch is best-effort; click path still creates a session.
       }
