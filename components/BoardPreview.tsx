@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 import { BOARD_SPORT_IDS, BOARD_STAT_IDS } from '@/lib/boardLink';
-import type { BoardPreviewPayload, BoardTopProp } from '@/lib/boardPreview/types';
+import { KEY_STAT_LABEL, type BoardPreviewPayload, type BoardTopProp } from '@/lib/boardPreview/types';
 import { formatPrice, ordinal } from '@/components/PlayerDashboardPreview';
 
 /**
@@ -55,7 +55,7 @@ const ADVANCED_LABEL: Record<string, string> = {
   nba: 'Usage',
   nbl: 'Usage',
   afl: 'CBA %',
-  soccer: 'xG/90',
+  soccer: 'Rating',
   atp: 'Hold %',
   wta: 'Hold %',
 };
@@ -82,10 +82,10 @@ const SAMPLE_ROWS: Record<string, SampleRow[]> = {
     { sport: 'AFL', player: 'Errol Gulden', team: 'SYD', market: 'Disposals O 26.5', odds: '1.87', form: '7/10', opponent: '14th', advanced: '45%' },
   ],
   soccer: [
-    { sport: 'Soccer', player: 'Erling Haaland', team: 'MCI', market: 'Shots O 3.5', odds: '1.83', form: '8/10', opponent: '18th', advanced: '0.92' },
-    { sport: 'Soccer', player: 'Mohamed Salah', team: 'LIV', market: 'Shots on target O 1.5', odds: '1.95', form: '7/10', opponent: '17th', advanced: '0.61' },
-    { sport: 'Soccer', player: 'Bukayo Saka', team: 'ARS', market: 'Shots O 2.5', odds: '1.90', form: '7/10', opponent: '19th', advanced: '0.48' },
-    { sport: 'Soccer', player: 'Cole Palmer', team: 'CHE', market: 'Shots O 2.5', odds: '1.87', form: '6/10', opponent: '16th', advanced: '0.51' },
+    { sport: 'Soccer', player: 'Erling Haaland', team: 'MCI', market: 'Shots O 3.5', odds: '1.83', form: '8/10', opponent: '18th', advanced: '7.8' },
+    { sport: 'Soccer', player: 'Mohamed Salah', team: 'LIV', market: 'Shots on target O 1.5', odds: '1.95', form: '7/10', opponent: '17th', advanced: '7.4' },
+    { sport: 'Soccer', player: 'Bukayo Saka', team: 'ARS', market: 'Shots O 2.5', odds: '1.90', form: '7/10', opponent: '19th', advanced: '7.2' },
+    { sport: 'Soccer', player: 'Cole Palmer', team: 'CHE', market: 'Shots O 2.5', odds: '1.87', form: '6/10', opponent: '16th', advanced: '7.3' },
   ],
   atp: [
     { sport: 'ATP', player: 'Jannik Sinner', market: 'Aces O 7.5', odds: '1.87', form: '8/10', opponent: '64th', advanced: '89%' },
@@ -108,11 +108,11 @@ type StatColumn = {
   label: (sport: string) => string;
 };
 
-/** No "Model" column: AI and advanced picks both show the usage-style column. */
+/** No "Model" column: AI and advanced picks both show the sport's key stat (usage, CBA %, rating, hold %). */
 const STAT_COLUMNS: StatColumn[] = [
   { id: 'form', picks: ['form'], label: () => 'L10' },
   { id: 'opponent', picks: ['opponent'], label: () => 'Opp rank' },
-  { id: 'advanced', picks: ['advanced', 'ai'], label: (sport) => ADVANCED_LABEL[sport] ?? 'Usage' },
+  { id: 'advanced', picks: ['advanced', 'ai'], label: (sport) => ADVANCED_LABEL[sport] ?? 'Key stat' },
 ];
 
 /** Rows for the picked sports, taking turns so a multi-sport board shows each sport early. */
@@ -163,7 +163,27 @@ function sampleBoardRow(row: SampleRow): BoardRow {
 
 const SPORT_NAME: Record<string, string> = { nba: 'NBA', nbl: 'NBL', afl: 'AFL', soccer: 'Soccer', atp: 'ATP', wta: 'WTA' };
 
-export function liveBoardRow(prop: BoardTopProp): BoardRow {
+/** The key-stat column's header: the sport's stat, or "Key stat" when the board mixes them. */
+export function keyStatHeader(props: BoardTopProp[]): string {
+  const labels = new Set(props.map((prop) => KEY_STAT_LABEL[prop.sport]?.label ?? 'Key stat'));
+  return labels.size === 1 ? [...labels][0] : 'Key stat';
+}
+
+function keyStatCell(prop: BoardTopProp, showLabel: boolean): ReactNode {
+  const stat = prop.keyStat;
+  const text = stat ? `${stat.value.toFixed(1)}${stat.suffix}` : '—';
+  if (!showLabel) return text;
+  return (
+    <span className="flex flex-col items-end leading-tight">
+      <span>{text}</span>
+      <span className="text-[9px] font-medium uppercase tracking-wide text-gray-500">
+        {KEY_STAT_LABEL[prop.sport]?.label ?? ''}
+      </span>
+    </span>
+  );
+}
+
+export function liveBoardRow(prop: BoardTopProp, showKeyStatLabel = false): BoardRow {
   return {
     key: `live-${prop.sport}`,
     sport: SPORT_NAME[prop.sport] ?? prop.sport,
@@ -175,7 +195,7 @@ export function liveBoardRow(prop: BoardTopProp): BoardRow {
     cells: {
       form: prop.last10 ? `${prop.last10.hits}/${prop.last10.total}` : '—',
       opponent: prop.opponentRank ? ordinal(prop.opponentRank) : '—',
-      advanced: prop.usage != null ? `${prop.usage.toFixed(1)}%` : '—',
+      advanced: keyStatCell(prop, showKeyStatLabel),
     },
   };
 }
@@ -194,7 +214,9 @@ export default function BoardPreview({
   live?: BoardTopProp[];
   loading?: boolean;
 }) {
-  const liveRows = (live ?? []).slice(0, LIVE_ROWS).map(liveBoardRow);
+  const liveProps = (live ?? []).slice(0, LIVE_ROWS);
+  const liveKeyStatHeader = keyStatHeader(liveProps);
+  const liveRows = liveProps.map((prop) => liveBoardRow(prop, liveKeyStatHeader === 'Key stat'));
   const isLive = liveRows.length > 0;
   const samples = boardRows(sports, VISIBLE_ROWS + LOCKED_ROWS).map(sampleBoardRow);
   const visibleRows = isLive ? liveRows : samples.slice(0, VISIBLE_ROWS);
@@ -258,7 +280,7 @@ export default function BoardPreview({
         <span className="text-right">Best</span>
         {columns.map((col, index) => (
           <span key={col.id} className={`text-right ${hideOnPhone(index)}`}>
-            {isLive && col.id === 'advanced' ? 'Usage' : col.label(advancedSport)}
+            {isLive && col.id === 'advanced' ? liveKeyStatHeader : col.label(advancedSport)}
           </span>
         ))}
       </div>
