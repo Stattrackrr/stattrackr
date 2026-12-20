@@ -1027,12 +1027,15 @@ export async function getSoccerPlayerPropsList(opts?: {
 export async function soccerRecentStatGames(
   playerId: string,
   statType: string
-): Promise<Array<{ date: string | null; opponent: string; value: number }>> {
+): Promise<Array<{ date: string | null; opponent: string; value: number; advanced: number | null }>> {
   const stat = STAT_FROM_PROPS_TYPE[statType] ?? statType;
   const logs = (await loadLogsByPlayer([playerId])).get(String(playerId).trim());
   if (!logs) return [];
   return logs.form.slice(-10).flatMap((game) => {
     const value = statValue(game, stat);
-    return value == null ? [] : [{ date: game.date, opponent: game.opponentName, value }];
+    // API-Football match rating (0-10), the soccer dashboard's per-game rating.
+    const rating = Number(game.rating ?? game.stats?.rating);
+    const advanced = Number.isFinite(rating) && rating > 0 ? rating : null;
+    return value == null ? [] : [{ date: game.date, opponent: game.opponentName, value, advanced }];
   });
 }

@@ -4,7 +4,28 @@ export const BOARD_PREVIEW_SPORTS = ['nba', 'nbl', 'afl', 'soccer', 'atp', 'wta'
 export type BoardPreviewSport = (typeof BOARD_PREVIEW_SPORTS)[number];
 
 /** One game in a player's recent form, oldest first. */
-export type RecentGame = { date: string | null; opponent: string; value: number; /** Usage % (0-100) that game, basketball only. */ usage?: number | null };
+export type RecentGame = {
+  date: string | null;
+  opponent: string;
+  value: number;
+  /** The sport's key stat that game (usage %, CBA %, match rating, hold %). */
+  advanced?: number | null;
+  /** Weight for averaging `advanced` (tennis: service games played). Default 1. */
+  advancedWeight?: number | null;
+};
+
+/** The sport's own key stat, averaged over the charted games. */
+export type BoardKeyStat = { label: string; value: number; suffix: '%' | '' };
+
+/** Which key stat each sport shows. */
+export const KEY_STAT_LABEL: Record<BoardPreviewSport, { label: string; suffix: '%' | '' }> = {
+  nba: { label: 'Usage', suffix: '%' },
+  nbl: { label: 'Usage', suffix: '%' },
+  afl: { label: 'CBA %', suffix: '%' },
+  soccer: { label: 'Rating', suffix: '' },
+  atp: { label: 'Hold %', suffix: '%' },
+  wta: { label: 'Hold %', suffix: '%' },
+};
 
 export type BoardTopProp = {
   sport: BoardPreviewSport;
@@ -26,8 +47,8 @@ export type BoardTopProp = {
   /** Opponent rank vs this stat (1 = toughest … fieldSize = softest), when known. */
   opponentRank: number | null;
   opponentFieldSize: number | null;
-  /** Average usage % over the charted games (NBA / NBL); null where the sport has none. */
-  usage: number | null;
+  /** The sport's key stat over the charted games; null when the logs don't have it. */
+  keyStat: BoardKeyStat | null;
   /** True when the prop is for an upcoming game; false = the most recent slate (no games today). */
   upcoming: boolean;
   /** Last up-to-10 games for the stat, oldest first. Empty when logs are unavailable. */

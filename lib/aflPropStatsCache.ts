@@ -416,17 +416,19 @@ export async function aflRecentStatGames(
   playerName: string,
   team: string,
   statType: string
-): Promise<Array<{ date: string | null; opponent: string; value: number }>> {
+): Promise<Array<{ date: string | null; opponent: string; value: number; advanced: number | null }>> {
   const season = new Date().getFullYear();
   const games = await fetchGameLogsForSeason(baseUrl, playerName, team, season);
-  const out: Array<{ date: string | null; opponent: string; value: number }> = [];
+  const out: Array<{ date: string | null; opponent: string; value: number; advanced: number | null }> = [];
   // API order is most recent first.
   for (const game of games) {
     if (resolveAflGameSeason(game) !== season) continue;
     const value = getStatValue(game, statType);
     if (value == null) continue;
     const date = game.date ?? game.game_date ?? null;
-    out.push({ date: date == null ? null : String(date), opponent: gameOpponentName(game), value });
+    // Centre bounce attendance % from FootyInfo (`cba_pct`, e.g. 73 or "73%").
+    const cba = toStatNumber(typeof game.cba_pct === 'string' ? game.cba_pct.replace('%', '') : game.cba_pct);
+    out.push({ date: date == null ? null : String(date), opponent: gameOpponentName(game), value, advanced: cba });
     if (out.length === 10) break;
   }
   return out.reverse();

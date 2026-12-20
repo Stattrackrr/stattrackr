@@ -1871,7 +1871,7 @@ export async function getTennisPlayerPropsList(opts?: {
 export async function tennisRecentStatGames(
   playerId: string,
   statType: string
-): Promise<Array<{ date: string | null; opponent: string; value: number }>> {
+): Promise<Array<{ date: string | null; opponent: string; value: number; advanced: number | null; advancedWeight: number | null }>> {
   const stat = asTennisPropStat(statType);
   if (!stat || !playerId) return [];
   let rows = (await readTennisPlayerLogsCacheMany([playerId])).get(playerId) ?? [];
@@ -1883,6 +1883,19 @@ export async function tennisRecentStatGames(
     .slice(-10)
     .flatMap((row) => {
       const value = statValue(row, stat);
-      return value == null || !Number.isFinite(value) ? [] : [{ date: row.date, opponent: row.opponent, value }];
+      if (value == null || !Number.isFinite(value)) return [];
+      // Hold %: service games won / service games played, weighted by games served.
+      const served = Number(row.serveGames);
+      const held = Number(row.serviceGamesWon);
+      const hasHold = Number.isFinite(served) && served > 0 && Number.isFinite(held) && held >= 0 && held <= served;
+      return [
+        {
+          date: row.date,
+          opponent: row.opponent,
+          value,
+          advanced: hasHold ? (held / served) * 100 : null,
+          advancedWeight: hasHold ? served : null,
+        },
+      ];
     });
 }

@@ -902,7 +902,7 @@ export async function getNblPlayerPropsList(opts?: {
 export function nblRecentStatGames(
   playerId: string,
   stat: string
-): Array<{ date: string | null; opponent: string; value: number; usage: number | null }> {
+): Array<{ date: string | null; opponent: string; value: number; advanced: number | null }> {
   if (!/^[0-9a-f-]{8,64}$/i.test(playerId)) return [];
   const { form } = loadPlayerFormAndSeason(playerId);
   const recent = [...form].sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).slice(-10);
@@ -920,7 +920,7 @@ export function nblRecentStatGames(
     .map((game) => enriched.get(String(game.matchId || game.date)) ?? game)
     .flatMap((game) => {
       const value = statValue(game, stat);
-      const usage = finiteStat(game.usgPct);
-      return value == null ? [] : [{ date: game.date, opponent: game.opponentCode || game.opponent, value, usage }];
+      const advanced = finiteStat(game.usgPct);
+      return value == null ? [] : [{ date: game.date, opponent: game.opponentCode || game.opponent, value, advanced }];
     });
 }

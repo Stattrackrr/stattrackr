@@ -563,7 +563,7 @@ const STAT_FROM_PROPS_TYPE: Record<string, string> = Object.fromEntries(
 export async function nbaRecentStatGames(
   playerId: string,
   statType: string
-): Promise<Array<{ date: string | null; opponent: string; value: number; usage: number | null }>> {
+): Promise<Array<{ date: string | null; opponent: string; value: number; advanced: number | null }>> {
   const stat = STAT_FROM_PROPS_TYPE[statType] ?? statType;
   const logs = (await loadLogsByPlayer([playerId])).get(String(Number(playerId)));
   if (!logs) return [];
@@ -586,6 +586,6 @@ export async function nbaRecentStatGames(
     const value = statValue(game, stat);
     return value == null
       ? []
-      : [{ date: game.date, opponent: game.opponentCode || game.opponent, value, usage: usageByGame.get(game.matchId) ?? null }];
+      : [{ date: game.date, opponent: game.opponentCode || game.opponent, value, advanced: usageByGame.get(game.matchId) ?? null }];
   });
 }

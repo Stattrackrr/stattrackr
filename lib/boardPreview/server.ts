@@ -3,14 +3,14 @@ import sharedCache from '@/lib/sharedCache';
 import type { CombinedPlayerProp, CombinedPropsSnapshot } from '@/lib/combinedPropsSnapshotTypes';
 import { propsSportFromTennisTour } from '@/lib/nbaConstants';
 import { compareDefaultPropRank } from '@/lib/props/defaultRank';
-import type { BoardPreviewSport, BoardTopProp, RecentGame } from '@/lib/boardPreview/types';
+import { KEY_STAT_LABEL, type BoardKeyStat, type BoardPreviewSport, type BoardTopProp, type RecentGame } from '@/lib/boardPreview/types';
 
 /**
  * Today's top prop per sport for the plan page, picked exactly like the props board's
  * default order (the same row a free account sees), plus the player's last 10 games.
  */
 
-const CACHE_PREFIX = 'board_preview_top_v2';
+const CACHE_PREFIX = 'board_preview_top_v3';
 const CACHE_TTL_SECONDS = 10 * 60;
 /** A game that started within this window still counts as today's board. */
 const STARTED_GRACE_MS = 3 * 60 * 60 * 1000;
@@ -113,22 +113,33 @@ export function pickTopProp(
   return { prop, upcoming: upcoming.length > 0 };
 }
 
-/** Average usage % across the games that have it (basketball), one decimal. */
-export function averageUsage(games: RecentGame[]): number | null {
-  const values = games.map((g) => g.usage).filter((u): u is number => typeof u === 'number' && Number.isFinite(u));
-  if (!values.length) return null;
-  return Math.round((values.reduce((sum, u) => sum + u, 0) / values.length) * 10) / 10;
+/**
+ * The sport's key stat (usage, CBA %, rating, hold %) averaged over the games that have it,
+ * weighted where a game says so (tennis: by service games, so it's held ÷ served overall).
+ */
+export function averageKeyStat(sport: BoardPreviewSport, games: RecentGame[]): BoardKeyStat | null {
+  let sum = 0;
+  let weight = 0;
+  for (const game of games) {
+    if (typeof game.advanced !== 'number' || !Number.isFinite(game.advanced)) continue;
+    const w = typeof game.advancedWeight === 'number' && game.advancedWeight > 0 ? game.advancedWeight : 1;
+    sum += game.advanced * w;
+    weight += w;
+  }
+  if (!weight) return null;
+  const { label, suffix } = KEY_STAT_LABEL[sport];
+  return { label, suffix, value: Math.round((sum / weight) * 10) / 10 };
 }
 
 /** L10 / L5 hit rates and L10 average from a player's games (oldest first). Over = value above the line. */
-export function formFromGames(games: RecentGame[], line: number) {
+export function formFromGames(games: RecentGame[], line: number, sport: BoardPreviewSport = 'nba') {
   const hitRate = (list: RecentGame[]) => ({ hits: list.filter((g) => g.value > line).length, total: list.length });
   const last10 = games.slice(-10);
   return {
     last10: hitRate(last10),
     last5: hitRate(games.slice(-5)),
     last10Avg: Math.round((last10.reduce((sum, g) => sum + g.value, 0) / last10.length) * 10) / 10,
-    usage: averageUsage(last10),
+    keyStat: averageKeyStat(sport, last10),
   };
 }
 
@@ -180,7 +191,7 @@ export async function buildTopProp(
   const { prop, upcoming } = picked;
   const games = (await withTimeout(recentGamesFor(sport, prop, appUrl), [] as RecentGame[])).slice(-10);
   // Hit rates come from the same games the chart draws, so the numbers always match the bars.
-  const form = games.length ? formFromGames(games, prop.line) : null;
+  const form = games.length ? formFromGames(games, prop.line, sport) : null;
   return {
     sport,
     playerName: prop.playerName,
@@ -198,7 +209,7 @@ export async function buildTopProp(
     last10Avg: form ? form.last10Avg : (prop.last10Avg ?? null),
     opponentRank: prop.dvpRating != null && prop.dvpRating > 0 ? prop.dvpRating : null,
     opponentFieldSize: prop.dvpFieldSize ?? null,
-    usage: form?.usage ?? null,
+    keyStat: form?.keyStat ?? null,
     upcoming,
     games,
   };
