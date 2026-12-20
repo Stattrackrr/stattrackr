@@ -563,12 +563,29 @@ const STAT_FROM_PROPS_TYPE: Record<string, string> = Object.fromEntries(
 export async function nbaRecentStatGames(
   playerId: string,
   statType: string
-): Promise<Array<{ date: string | null; opponent: string; value: number }>> {
+): Promise<Array<{ date: string | null; opponent: string; value: number; usage: number | null }>> {
   const stat = STAT_FROM_PROPS_TYPE[statType] ?? statType;
   const logs = (await loadLogsByPlayer([playerId])).get(String(Number(playerId)));
   if (!logs) return [];
-  return logs.form.slice(-10).flatMap((game) => {
+  const recent = logs.form.slice(-10);
+  // Usage lives in the advanced box score (a 0-1 fraction), same source as the dashboard.
+  const usageByGame = new Map<string, number>();
+  const gameIds = recent.map((game) => Number(game.matchId)).filter(Number.isFinite);
+  if (gameIds.length) {
+    const { data } = await supabaseAdmin
+      .from('nba_player_game_advanced')
+      .select('game_id, usage_pct')
+      .eq('player_id', Number(playerId))
+      .in('game_id', gameIds);
+    for (const row of (data ?? []) as Array<{ game_id: number; usage_pct: number | string | null }>) {
+      const usage = Number(row.usage_pct);
+      if (row.usage_pct != null && Number.isFinite(usage)) usageByGame.set(String(row.game_id), Math.round(usage * 1000) / 10);
+    }
+  }
+  return recent.flatMap((game) => {
     const value = statValue(game, stat);
-    return value == null ? [] : [{ date: game.date, opponent: game.opponentCode || game.opponent, value }];
+    return value == null
+      ? []
+      : [{ date: game.date, opponent: game.opponentCode || game.opponent, value, usage: usageByGame.get(game.matchId) ?? null }];
   });
 }

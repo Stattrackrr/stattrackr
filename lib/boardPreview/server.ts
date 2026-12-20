@@ -10,7 +10,7 @@ import type { BoardPreviewSport, BoardTopProp, RecentGame } from '@/lib/boardPre
  * default order (the same row a free account sees), plus the player's last 10 games.
  */
 
-const CACHE_PREFIX = 'board_preview_top_v1';
+const CACHE_PREFIX = 'board_preview_top_v2';
 const CACHE_TTL_SECONDS = 10 * 60;
 /** A game that started within this window still counts as today's board. */
 const STARTED_GRACE_MS = 3 * 60 * 60 * 1000;
@@ -113,6 +113,13 @@ export function pickTopProp(
   return { prop, upcoming: upcoming.length > 0 };
 }
 
+/** Average usage % across the games that have it (basketball), one decimal. */
+export function averageUsage(games: RecentGame[]): number | null {
+  const values = games.map((g) => g.usage).filter((u): u is number => typeof u === 'number' && Number.isFinite(u));
+  if (!values.length) return null;
+  return Math.round((values.reduce((sum, u) => sum + u, 0) / values.length) * 10) / 10;
+}
+
 /** L10 / L5 hit rates and L10 average from a player's games (oldest first). Over = value above the line. */
 export function formFromGames(games: RecentGame[], line: number) {
   const hitRate = (list: RecentGame[]) => ({ hits: list.filter((g) => g.value > line).length, total: list.length });
@@ -121,6 +128,7 @@ export function formFromGames(games: RecentGame[], line: number) {
     last10: hitRate(last10),
     last5: hitRate(games.slice(-5)),
     last10Avg: Math.round((last10.reduce((sum, g) => sum + g.value, 0) / last10.length) * 10) / 10,
+    usage: averageUsage(last10),
   };
 }
 
@@ -190,6 +198,7 @@ export async function buildTopProp(
     last10Avg: form ? form.last10Avg : (prop.last10Avg ?? null),
     opponentRank: prop.dvpRating != null && prop.dvpRating > 0 ? prop.dvpRating : null,
     opponentFieldSize: prop.dvpFieldSize ?? null,
+    usage: form?.usage ?? null,
     upcoming,
     games,
   };

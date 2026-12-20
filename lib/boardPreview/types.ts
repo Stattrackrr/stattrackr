@@ -4,7 +4,7 @@ export const BOARD_PREVIEW_SPORTS = ['nba', 'nbl', 'afl', 'soccer', 'atp', 'wta'
 export type BoardPreviewSport = (typeof BOARD_PREVIEW_SPORTS)[number];
 
 /** One game in a player's recent form, oldest first. */
-export type RecentGame = { date: string | null; opponent: string; value: number };
+export type RecentGame = { date: string | null; opponent: string; value: number; /** Usage % (0-100) that game, basketball only. */ usage?: number | null };
 
 export type BoardTopProp = {
   sport: BoardPreviewSport;
@@ -26,6 +26,8 @@ export type BoardTopProp = {
   /** Opponent rank vs this stat (1 = toughest … fieldSize = softest), when known. */
   opponentRank: number | null;
   opponentFieldSize: number | null;
+  /** Average usage % over the charted games (NBA / NBL); null where the sport has none. */
+  usage: number | null;
   /** True when the prop is for an upcoming game; false = the most recent slate (no games today). */
   upcoming: boolean;
   /** Last up-to-10 games for the stat, oldest first. Empty when logs are unavailable. */

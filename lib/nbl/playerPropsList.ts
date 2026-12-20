@@ -45,6 +45,7 @@ import {
   type PulseNblGame,
 } from '@/lib/nbl/pulseScore';
 import type { NblGameLogRow } from '@/lib/nbl/rosettaTypes';
+import { enrichNblGamesAdvancedRates } from '@/lib/nbl/teamBoxScores';
 import {
   NBL_CHART_HISTORY_YEARS,
   NBL_CURRENT_SEASON_YEAR,
@@ -901,14 +902,25 @@ export async function getNblPlayerPropsList(opts?: {
 export function nblRecentStatGames(
   playerId: string,
   stat: string
-): Array<{ date: string | null; opponent: string; value: number }> {
+): Array<{ date: string | null; opponent: string; value: number; usage: number | null }> {
   if (!/^[0-9a-f-]{8,64}$/i.test(playerId)) return [];
   const { form } = loadPlayerFormAndSeason(playerId);
-  return [...form]
-    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
-    .slice(-10)
+  const recent = [...form].sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).slice(-10);
+  // Usage % comes from team box scores, the same enrichment the NBL dashboard uses.
+  const bySeason = new Map<number, NblGameLogRow[]>();
+  for (const game of recent) {
+    const year = typeof game.season === 'number' ? game.season : NBL_CURRENT_SEASON_YEAR;
+    bySeason.set(year, [...(bySeason.get(year) ?? []), game]);
+  }
+  const enriched = new Map<string, NblGameLogRow>();
+  for (const [year, games] of bySeason) {
+    for (const game of enrichNblGamesAdvancedRates(games, year)) enriched.set(String(game.matchId || game.date), game);
+  }
+  return recent
+    .map((game) => enriched.get(String(game.matchId || game.date)) ?? game)
     .flatMap((game) => {
       const value = statValue(game, stat);
-      return value == null ? [] : [{ date: game.date, opponent: game.opponentCode || game.opponent, value }];
+      const usage = finiteStat(game.usgPct);
+      return value == null ? [] : [{ date: game.date, opponent: game.opponentCode || game.opponent, value, usage }];
     });
 }
