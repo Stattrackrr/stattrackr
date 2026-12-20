@@ -89,9 +89,9 @@ describe('checkout.session.completed for someone with no account', () => {
 
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0].to).toBe('newfan@example.com');
-    expect(sentEmails[0].subject).toMatch(/password/i);
+    expect(sentEmails[0].subject).toMatch(/Finish setting up/);
     expect(sentEmails[0].html).toContain(
-      encodeURIComponent('http://localhost:3000/auth/callback?next=%2Fauth%2Fupdate-password')
+      encodeURIComponent('http://localhost:3000/auth/callback?next=%2Fauth%2Fupdate-password%3Fsetup%3D1')
     );
   });
 

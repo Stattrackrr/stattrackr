@@ -38,7 +38,10 @@ describe('/welcome', () => {
     const html = renderToString(<WelcomePage />);
 
     expect(html).toContain('You&#x27;re Pro!');
-    expect(html).toContain('Check your email to log in');
+    expect(html).toContain('pick your username and');
+    // Signing in is only offered to people who already had an account.
+    expect(html).toContain('Already had a StatTrackr account?');
+    expect(html).not.toContain('I already have a password');
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(JSON.stringify(db.rows('profiles'))).toBe(before);
     expect(db.profile(userId)!.subscription_tier).toBe('free');
@@ -207,6 +210,18 @@ describe('resend login email', () => {
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0].to).toBe('pro@example.com');
     expect(generateLinkSpy.mock.calls[0][0]).toMatchObject({ type: 'magiclink', email: 'pro@example.com' });
+  });
+
+  it('sends a Pro account that never finished setup back to the setup step', async () => {
+    db.addUser('new@example.com', { subscription_tier: 'pro', subscription_status: 'active', username: null });
+    db.addUser('done@example.com', { subscription_tier: 'pro', subscription_status: 'active', username: 'sharp_punter' });
+    await resend('new@example.com');
+    await resend('done@example.com');
+    const redirects = generateLinkSpy.mock.calls.map((c) => c[0].options?.redirectTo ?? '');
+    expect(redirects[0]).toContain(encodeURIComponent('/auth/update-password?setup=1'));
+    expect(redirects[1]).toContain(encodeURIComponent('/props?sport=all'));
+    expect(sentEmails[0].subject).toContain('Finish setting up');
+    expect(sentEmails[1].subject).toContain('Log in');
   });
 
   it('gives exactly the same answer for unknown, free and Pro emails', async () => {
