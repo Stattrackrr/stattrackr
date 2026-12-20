@@ -14,6 +14,7 @@ function bet(partial: Partial<OfficialPickBet> & Pick<OfficialPickBet, 'date' | 
     profit_units: partial.profit_units ?? (partial.result === 'win' ? 1 : partial.result === 'loss' ? -1 : 0),
     sport: 'NBA',
     market: null,
+    bookmaker: partial.bookmaker ?? null,
     created_at: partial.date,
     updated_at: partial.date,
   };

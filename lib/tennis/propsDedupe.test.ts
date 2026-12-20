@@ -59,7 +59,7 @@ test('per-book rows with bookmakerLines still finalize to one market (skip-path 
   assert.equal(tennisPropsNeedPaintAggregation(rows), true);
   const shown = finalizeTennisPropsForPaint(rows);
   assert.equal(shown.length, 1);
-  assert.equal((shown[0]!.bookmakerLines || []).length, 2);
+  assert.equal(((shown[0] as { bookmakerLines?: unknown[] }).bookmakerLines || []).length, 2);
 });
 
 test('both players in a match keep their own rows', () => {

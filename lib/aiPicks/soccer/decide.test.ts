@@ -5,14 +5,11 @@ import { chooseSoccerShadow, soccerShadowEligible } from './decide';
 
 function c(over: Partial<AiCandidate> & { key: string; eventKey: string; player: string; ev: number }): AiCandidate {
   return {
-    key: over.key,
     sport: 'soccer',
-    eventKey: over.eventKey,
     eventLabel: 'A @ B',
     startsAt: new Date().toISOString(),
     market: 'total_shots',
     marketKind: 'main',
-    player: over.player,
     playerId: '1',
     team: 'A',
     side: 'over',
@@ -24,7 +21,6 @@ function c(over: Partial<AiCandidate> & { key: string; eventKey: string; player:
     marketProb: 0.5,
     prob: 0.53,
     pushProb: 0,
-    ev: over.ev,
     projection: 3,
     support: [],
     supportScore: null,
