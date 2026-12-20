@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type Stripe from 'stripe';
-import { getStripe } from '@/lib/stripe';
+import { cycleForPriceId, getStripe } from '@/lib/stripe';
 
 /** Statuses that grant Pro access in the app. */
 export const ENTITLING_STATUSES = new Set(['active', 'trialing']);
@@ -42,10 +42,23 @@ export function isEntitlingStatus(status: string | null | undefined): boolean {
 }
 
 export function billingCycleFromSubscription(subscription: Stripe.Subscription): string {
-  const priceId = subscription.items.data[0]?.price?.id || '';
-  if (priceId.includes('annual')) return 'annual';
-  if (priceId.includes('semiannual')) return 'semiannual';
+  const price = subscription.items?.data?.[0]?.price;
+  const known = cycleForPriceId(price?.id);
+  if (known) return known;
+  // Unknown price (e.g. an old or test price): fall back to the billing interval.
+  const interval = price?.recurring?.interval;
+  const count = price?.recurring?.interval_count ?? 1;
+  if (interval === 'year') return 'annual';
+  if (interval === 'month' && count === 6) return 'semiannual';
   return 'monthly';
+}
+
+/** Newer Stripe API versions keep current_period_end on the item, not the subscription. */
+function subscriptionPeriodEnd(subscription: Stripe.Subscription): number | null {
+  const top = (subscription as any).current_period_end as number | null | undefined;
+  if (top) return top;
+  const item = subscription.items?.data?.[0] as any;
+  return (item?.current_period_end as number | null | undefined) ?? null;
 }
 
 export function pickBestSubscription(
@@ -234,7 +247,7 @@ export function profileUpdatesFromBestSubscription(
   }
 
   const { subscription, customerId } = best;
-  const periodEnd = (subscription as any).current_period_end as number | null | undefined;
+  const periodEnd = subscriptionPeriodEnd(subscription);
   const entitling = isEntitlingStatus(subscription.status);
 
   return {
