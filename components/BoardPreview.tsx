@@ -1,14 +1,44 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 import { BOARD_SPORT_IDS, BOARD_STAT_IDS } from '@/lib/boardLink';
+import type { BoardPreviewPayload, BoardTopProp } from '@/lib/boardPreview/types';
+import { formatPrice, ordinal } from '@/components/PlayerDashboardPreview';
 
 /**
- * A sample of the props board built from the survey answers: the sports they picked,
- * with a column for each stat type they care about. The first rows are readable, the
- * rest are blurred behind "Unlock with Pro". Numbers are illustrative, not live data.
+ * The props board built from the survey answers: the sports they picked, with a column
+ * for each stat type they care about. Readable rows are today's real top prop for each
+ * sport (the row a free account sees); the rest are blurred behind "Unlock with Pro".
+ * Until the live props load (or if none are available) it shows illustrative rows.
  */
+
+/** Today's top prop per picked sport, from /api/home-survey/board-preview. */
+export function useBoardPreview(sports: string[] | undefined, enabled: boolean) {
+  const key = BOARD_SPORT_IDS.filter((id) => sports?.includes(id)).join(',');
+  const [state, setState] = useState<{ key: string; props: BoardTopProp[]; loading: boolean }>({
+    key: '',
+    props: [],
+    loading: false,
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    setState({ key, props: [], loading: true });
+    fetch(`/api/home-survey/board-preview?sports=${encodeURIComponent(key || 'nba')}`)
+      .then((res) => (res.ok ? (res.json() as Promise<BoardPreviewPayload>) : null))
+      .then((data) => {
+        if (!cancelled) setState({ key, props: Array.isArray(data?.props) ? data.props : [], loading: false });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ key, props: [], loading: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, enabled]);
+  return { props: state.props, loading: enabled && (state.loading || state.key !== key) };
+}
 
 type SampleRow = {
   sport: string;
@@ -72,13 +102,13 @@ const SAMPLE_ROWS: Record<string, SampleRow[]> = {
   ],
 };
 
-type StatColumn = { id: (typeof BOARD_STAT_IDS)[number]; label: (sport: string) => string; value: (row: SampleRow) => string };
+type StatColumn = { id: (typeof BOARD_STAT_IDS)[number]; label: (sport: string) => string };
 
 const STAT_COLUMNS: StatColumn[] = [
-  { id: 'form', label: () => 'L10', value: (row) => row.form },
-  { id: 'opponent', label: () => 'Opp rank', value: (row) => row.opponent },
-  { id: 'advanced', label: (sport) => ADVANCED_LABEL[sport] ?? 'Adv', value: (row) => row.advanced },
-  { id: 'ai', label: () => 'Model', value: (row) => row.ai },
+  { id: 'form', label: () => 'L10' },
+  { id: 'opponent', label: () => 'Opp rank' },
+  { id: 'advanced', label: (sport) => ADVANCED_LABEL[sport] ?? 'Adv' },
+  { id: 'ai', label: () => 'Model' },
 ];
 
 /** Rows for the picked sports, taking turns so a multi-sport board shows each sport early. */
@@ -101,17 +131,71 @@ export function boardColumns(stats: string[] | undefined): StatColumn[] {
 
 const VISIBLE_ROWS = 2;
 const LOCKED_ROWS = 3;
+/** Live rows shown readable: phones 2, larger screens 3. */
+const LIVE_ROWS = 3;
+
+type BoardRow = {
+  key: string;
+  sport: string;
+  player: string;
+  team?: string;
+  market: string;
+  odds: string;
+  cells: Record<string, ReactNode>;
+  badge?: string;
+};
+
+function sampleBoardRow(row: SampleRow): BoardRow {
+  return {
+    key: `${row.sport}-${row.player}`,
+    sport: row.sport,
+    player: row.player,
+    team: row.team,
+    market: row.market,
+    odds: `$${row.odds}`,
+    cells: { form: row.form, opponent: row.opponent, advanced: row.advanced, ai: row.ai },
+  };
+}
+
+const SPORT_NAME: Record<string, string> = { nba: 'NBA', nbl: 'NBL', afl: 'AFL', soccer: 'Soccer', atp: 'ATP', wta: 'WTA' };
+
+export function liveBoardRow(prop: BoardTopProp): BoardRow {
+  return {
+    key: `live-${prop.sport}`,
+    sport: SPORT_NAME[prop.sport] ?? prop.sport,
+    player: prop.playerName,
+    team: prop.team && prop.team.length <= 4 ? prop.team : undefined,
+    market: `${prop.market} O ${prop.line}`,
+    odds: formatPrice(prop.overPrice),
+    badge: prop.upcoming ? 'Top today' : 'Top prop',
+    cells: {
+      form: prop.last10 ? `${prop.last10.hits}/${prop.last10.total}` : '—',
+      opponent: prop.opponentRank ? ordinal(prop.opponentRank) : '—',
+      advanced: prop.last10Avg != null ? (Math.round(prop.last10Avg * 10) / 10).toString() : '—',
+      ai: <Lock className="ml-auto h-3 w-3 text-purple-300" aria-label="Pro" />,
+    },
+  };
+}
 
 export default function BoardPreview({
   sports,
   stats,
   onUnlock,
+  live,
+  loading,
 }: {
   sports?: string[];
   stats?: string[];
   onUnlock: () => void;
+  /** Today's real top props; when present they replace the readable example rows. */
+  live?: BoardTopProp[];
+  loading?: boolean;
 }) {
-  const rows = boardRows(sports, VISIBLE_ROWS + LOCKED_ROWS);
+  const liveRows = (live ?? []).slice(0, LIVE_ROWS).map(liveBoardRow);
+  const isLive = liveRows.length > 0;
+  const samples = boardRows(sports, VISIBLE_ROWS + LOCKED_ROWS).map(sampleBoardRow);
+  const visibleRows = isLive ? liveRows : samples.slice(0, VISIBLE_ROWS);
+  const lockedRows = isLive ? samples.slice(0, LOCKED_ROWS) : samples.slice(VISIBLE_ROWS);
   const columns = boardColumns(stats);
   const singleSport = BOARD_SPORT_IDS.filter((id) => sports?.includes(id));
   const advancedSport = singleSport.length === 1 ? singleSport[0] : '';
@@ -125,9 +209,9 @@ export default function BoardPreview({
   const gridClass = '[grid-template-columns:var(--cols-phone)] sm:[grid-template-columns:var(--cols)]';
   const hideOnPhone = (index: number) => (index >= PHONE_STAT_COLUMNS ? 'hidden sm:block' : '');
 
-  const renderRow = (row: SampleRow, locked: boolean, phoneHidden = false) => (
+  const renderRow = (row: BoardRow, locked: boolean, phoneHidden = false) => (
     <div
-      key={`${row.sport}-${row.player}`}
+      key={row.key}
       className={`${phoneHidden ? 'hidden sm:grid' : 'grid'} ${gridClass} items-center gap-x-2 border-t border-white/[0.06] px-3 py-2 text-[13px] sm:py-2.5 ${
         locked ? 'select-none blur-[5px]' : ''
       }`}
@@ -136,6 +220,11 @@ export default function BoardPreview({
     >
       <div className="min-w-0">
         <p className="truncate font-medium text-white">
+          {row.badge ? (
+            <span className="mr-1.5 rounded bg-emerald-500/15 px-1 py-px align-[1px] text-[9px] font-semibold uppercase tracking-wide text-emerald-300">
+              {row.badge}
+            </span>
+          ) : null}
           {row.player}
           {row.team ? <span className="ml-1.5 text-[11px] font-normal text-gray-500">{row.team}</span> : null}
         </p>
@@ -144,13 +233,13 @@ export default function BoardPreview({
           {row.market}
         </p>
       </div>
-      <p className="text-right font-medium tabular-nums text-gray-200">${row.odds}</p>
+      <p className="text-right font-medium tabular-nums text-gray-200">{row.odds}</p>
       {columns.map((col, index) => (
         <p
           key={col.id}
           className={`text-right tabular-nums ${col.id === 'ai' ? 'text-emerald-400' : 'text-gray-200'} ${hideOnPhone(index)}`}
         >
-          {col.value(row)}
+          {row.cells[col.id]}
         </p>
       ))}
     </div>
@@ -166,14 +255,19 @@ export default function BoardPreview({
         <span className="text-right">Best</span>
         {columns.map((col, index) => (
           <span key={col.id} className={`text-right ${hideOnPhone(index)}`}>
-            {col.label(advancedSport)}
+            {isLive && col.id === 'advanced' ? 'L10 avg' : col.label(advancedSport)}
           </span>
         ))}
       </div>
-      {rows.slice(0, VISIBLE_ROWS).map((row) => renderRow(row, false))}
+      {loading && !isLive ? (
+        <p className="sr-only" role="status">
+          Loading today&apos;s top props
+        </p>
+      ) : null}
+      {visibleRows.map((row, index) => renderRow(row, false, index >= 2))}
       <div className="relative">
-        {/* Phones get two locked rows, larger screens three, to keep Start Pro on screen. */}
-        {rows.slice(VISIBLE_ROWS).map((row, index) => renderRow(row, true, index >= 2))}
+        {/* Phones get fewer rows than larger screens, to keep Start Pro on screen. */}
+        {lockedRows.map((row, index) => renderRow(row, true, index >= (isLive ? 1 : 2)))}
         <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#071422]/30 via-[#071422]/70 to-[#071422]/90">
           <button
             type="button"
@@ -186,7 +280,9 @@ export default function BoardPreview({
         </div>
       </div>
       <p className="border-t border-white/[0.06] px-3 py-2 text-[11px] text-gray-500">
-        Example rows. Pro shows today&apos;s full board, updated live.
+        {isLive
+          ? "Today's top prop for each sport you picked. Pro shows the full board, updated live."
+          : 'Example rows. Pro shows today\'s full board, updated live.'}
       </p>
     </div>
   );

@@ -18,7 +18,8 @@ import { CHRISTMAS_SALE, isChristmasSaleActive } from '@/lib/christmasSale';
 import { HomePricingSectionIntro, HomeProPricingCard } from '@/components/HomeSalePricing';
 import { readQuizResume, SURVEY_VISITOR_KEY } from '@/lib/entryIntent';
 import { parseBoardParams } from '@/lib/boardLink';
-import BoardPreview from '@/components/BoardPreview';
+import BoardPreview, { useBoardPreview } from '@/components/BoardPreview';
+import PlayerDashboardPreview from '@/components/PlayerDashboardPreview';
 
 type Answers = {
   sports?: string[];
@@ -951,6 +952,9 @@ export default function HomeQuizLanding({
     sendSurveyChoice(id, choice, cycle);
   };
 
+  // Today's real top prop per picked sport, for the plan page's board and dashboard preview.
+  const boardPreview = useBoardPreview(answers.sports, phase === 'offer');
+
   if (phase === 'intro') {
     return (
       <>
@@ -1071,8 +1075,20 @@ export default function HomeQuizLanding({
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-gray-400 sm:text-[15px]">{planReason(answers)}</p>
               <div className="mt-3 sm:mt-4">
-                <BoardPreview sports={answers.sports} stats={answers.stats} onUnlock={startPro} />
+                <BoardPreview
+                  sports={answers.sports}
+                  stats={answers.stats}
+                  onUnlock={startPro}
+                  live={boardPreview.props}
+                  loading={boardPreview.loading}
+                />
               </div>
+              {/* Laptop: the dashboard sits under the board. Phones get it below Start Pro instead. */}
+              <PlayerDashboardPreview
+                props={boardPreview.props}
+                loading={boardPreview.loading}
+                className="mt-6 hidden lg:block"
+              />
             </section>
 
             <section
@@ -1108,6 +1124,12 @@ export default function HomeQuizLanding({
               >
                 Continue free <span className="font-normal text-gray-500">· 1 prop per sport, limited data</span>
               </button>
+
+              <PlayerDashboardPreview
+                props={boardPreview.props}
+                loading={boardPreview.loading}
+                className="mt-5 lg:hidden"
+              />
 
               <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-[#071422]">
                 <div className="grid grid-cols-2 text-[11px] font-semibold uppercase tracking-[0.14em]">
