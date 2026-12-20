@@ -12,9 +12,37 @@ vi.mock('next/image', () => ({
 
 const { default: HomeQuizLanding } = await import('@/components/HomeQuizLanding');
 
+const TOP_PROP = {
+  sport: 'nba',
+  playerName: 'Real Top Player',
+  team: 'MIN',
+  opponent: 'LAL',
+  market: 'Points',
+  line: 20.5,
+  overPrice: 1.9,
+  bookmaker: 'sportsbet',
+  gameDate: null,
+  headshotUrl: null,
+  last10: { hits: 9, total: 10 },
+  last5: { hits: 5, total: 5 },
+  seasonAvg: 22,
+  last10Avg: 25,
+  opponentRank: 28,
+  opponentFieldSize: 30,
+  upcoming: true,
+  games: [25, 21, 30, 19, 26, 24, 28, 22, 27, 31].map((value) => ({ date: null, opponent: 'LAL', value })),
+};
+
+/** JSON bodies of POSTs (survey saves, email-board); GETs have no body. */
+function postBodies() {
+  return fetchMock.mock.calls
+    .filter(([, init]) => (init as RequestInit | undefined)?.body)
+    .map(([, init]) => JSON.parse((init as RequestInit).body as string));
+}
+
 let container: HTMLDivElement;
 let root: Root;
-let fetchMock: ReturnType<typeof vi.fn>;
+let fetchMock: ReturnType<typeof vi.fn<(url: string, init?: RequestInit) => Promise<Response>>>;
 const onStartPro = vi.fn();
 const onContinueFree = vi.fn();
 
@@ -58,7 +86,11 @@ async function answerSurvey() {
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: false });
   sessionStorage.clear();
-  fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: '99999999-2222-4333-8444-555555555555', ok: true })));
+  fetchMock = vi.fn(async (url: string) =>
+    url.startsWith('/api/home-survey/board-preview')
+      ? new Response(JSON.stringify({ generatedAt: '', props: [TOP_PROP] }))
+      : new Response(JSON.stringify({ id: '99999999-2222-4333-8444-555555555555', ok: true }))
+  );
   vi.stubGlobal('fetch', fetchMock);
   onStartPro.mockClear();
   onContinueFree.mockClear();
@@ -106,7 +138,7 @@ describe('survey → board → plan, no email screen', () => {
   it('records survey progress without ever sending an email', async () => {
     await answerSurvey();
     await advance(1600);
-    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
+    const bodies = postBodies();
     const saves = bodies.filter((b) => 'step' in b);
     expect(saves.map((b) => b.step)).toContain('q6');
     expect(saves.map((b) => b.step)).toContain('offer');
@@ -123,7 +155,7 @@ describe('survey → board → plan, no email screen', () => {
       expect.objectContaining({ sports: ['nba'], stats: ['form'] })
     );
     await advance(10);
-    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
+    const bodies = postBodies();
     expect(bodies.some((b) => b.planChoice === 'pro')).toBe(true);
   });
 
@@ -132,6 +164,23 @@ describe('survey → board → plan, no email screen', () => {
     await advance(1600);
     await click(byText('Unlock with Pro'));
     expect(onStartPro).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows today's real top prop and its player dashboard for the sport they picked", async () => {
+    await answerSurvey();
+    await advance(1600);
+    await advance(10); // let the board-preview fetch resolve
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/home-survey/board-preview?sports=nba')).toBe(true);
+    const text = container.textContent ?? '';
+    expect(text).toContain('Real Top Player');
+    expect(text).toContain('Points O 20.5');
+    expect(text).toContain('Top prop dashboard');
+    expect(text).toContain('Over 20.5 Points');
+    expect(text).toContain("Today's top prop for each sport you picked");
+    // Start Pro still comes before the Pro vs Free table.
+    const startPro = byText('Start Pro');
+    const tableRow = [...container.querySelectorAll('div')].find((d) => d.textContent?.trim() === 'Props board')!;
+    expect(startPro.compareDocumentPosition(tableRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Continue free goes to Create Account', async () => {
