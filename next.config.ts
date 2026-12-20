@@ -373,6 +373,9 @@ const nextConfig: NextConfig = {
     '/api/nbl/lineups/route': [...NBL_LINEUP_TRACE],
     '/api/nbl/predicted-starters': [...NBL_LINEUP_TRACE],
     '/api/nbl/predicted-starters/route': [...NBL_LINEUP_TRACE],
+    // Plan page "top prop today": NBL last-10 games and usage % read the player-log files.
+    '/api/home-survey/board-preview': ['./data/nbl-model/cache/player-logs/**/*'],
+    '/api/home-survey/board-preview/route': ['./data/nbl-model/cache/player-logs/**/*'],
     '/api/nbl/player-game-logs': [...NBL_PLAYER_LOG_TRACE],
     '/api/nbl/player-game-logs/route': [...NBL_PLAYER_LOG_TRACE],
     '/api/nbl/shot-chart': [...NBL_SHOT_TRACE],
