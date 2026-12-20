@@ -70,10 +70,19 @@ class FakeQuery {
   private payload: any = null;
   private upsertOpts: any = null;
   private max: number | null = null;
+  private returning = false;
 
   constructor(private table: string) {}
 
   select() {
+    if (this.op !== 'select') this.returning = true;
+    return this;
+  }
+  is(col: string, val: unknown) {
+    this.filters.push((row) => (val === null ? row[col] == null : row[col] === val));
+    return this;
+  }
+  order() {
     return this;
   }
   eq(col: string, val: unknown) {
@@ -133,8 +142,21 @@ class FakeQuery {
             return { data: null, error: { code: '23505', message: 'duplicate key value' } };
           }
         }
-        rows.push(...(this.payload as Row[]).map((r) => ({ ...r })));
-        return { data: null, error: null };
+        const added: Row[] = (this.payload as Row[]).map((r) => ({
+          ...(pk === 'id' && !r.id ? { id: `row-${db.nextId++}` } : {}),
+          ...r,
+        }));
+        // Unique visitor_id on survey rows, like the real index.
+        if (this.table === 'home_survey_responses') {
+          for (const row of added) {
+            if (row.visitor_id && rows.some((r) => r.visitor_id === row.visitor_id)) {
+              return { data: null, error: { code: '23505', message: 'duplicate visitor_id' } };
+            }
+          }
+        }
+        rows.push(...added);
+        if (!this.returning) return { data: null, error: null };
+        return { data: mode === 'many' ? added : added[0], error: null };
       }
       case 'upsert': {
         const key = this.upsertOpts.onConflict ?? pk;
