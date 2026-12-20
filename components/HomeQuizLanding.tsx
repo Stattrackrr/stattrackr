@@ -4,7 +4,6 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import Image from 'next/image';
 import {
   Check,
-  ChevronLeft,
   DollarSign,
   Headphones,
   LayoutGrid,
@@ -17,7 +16,9 @@ import {
 import { NBA_PUBLIC_ENABLED } from '@/lib/nbaConstants';
 import { CHRISTMAS_SALE, isChristmasSaleActive } from '@/lib/christmasSale';
 import { HomePricingSectionIntro, HomeProPricingCard } from '@/components/HomeSalePricing';
-import { readQuizResume } from '@/lib/entryIntent';
+import { readQuizResume, SURVEY_VISITOR_KEY } from '@/lib/entryIntent';
+import { parseBoardParams } from '@/lib/boardLink';
+import BoardPreview from '@/components/BoardPreview';
 
 type Answers = {
   sports?: string[];
@@ -45,7 +46,7 @@ const SPORT_LABEL: Record<string, string> = {
   wta: 'WTA',
 };
 
-const VISITOR_KEY = 'stattrackr_survey_visitor';
+const VISITOR_KEY = SURVEY_VISITOR_KEY;
 type ProgressStep = 'started' | 'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'q6' | 'email_prompt' | 'email' | 'offer';
 const QUESTION_STEPS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'] as const;
 const PROGRESS_RANK: Record<ProgressStep, number> = {
@@ -651,6 +652,100 @@ function Shell({
   );
 }
 
+/** "Not ready? Email me my board": optional, saves a lead on the survey row. */
+function EmailMyBoard({ answers, onSaved }: { answers: Answers; onSaved: (email: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const next = value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) {
+      setState('error');
+      setMessage('Enter a valid email address.');
+      return;
+    }
+    setState('sending');
+    try {
+      const res = await fetch('/api/home-survey/email-board', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitorId: surveyVisitorId(),
+          email: next,
+          sports: answers.sports ?? [],
+          stats: answers.stats ?? [],
+          goal: answers.goal ?? null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setState('error');
+        setMessage(res.status === 429 ? 'Too many tries. Please wait a bit.' : data.error || 'Something went wrong.');
+        return;
+      }
+      setState('sent');
+      setMessage('Sent! Check your inbox for your board.');
+      onSaved(next);
+    } catch {
+      setState('error');
+      setMessage('Something went wrong. Please try again.');
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-4 w-full text-center text-sm text-gray-400 underline-offset-4 hover:text-white hover:underline"
+      >
+        Not ready? Email me my board
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-4 rounded-2xl border border-white/10 bg-[#071422] p-3">
+      <label htmlFor="board-email" className="block text-sm font-medium text-gray-300">
+        Not ready? We&apos;ll email you your board.
+      </label>
+      {state === 'sent' ? (
+        <p role="status" className="mt-2 text-sm text-emerald-400">{message}</p>
+      ) : (
+        <>
+          <div className="mt-2 flex gap-2">
+            <input
+              id="board-email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              autoFocus
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value);
+                if (state === 'error') setState('idle');
+              }}
+              placeholder="you@email.com"
+              className="h-10 min-w-0 flex-1 rounded-full border border-white/10 bg-[#050d1a] px-4 text-sm text-white outline-none placeholder:text-gray-500 focus:border-purple-500"
+            />
+            <button
+              type="submit"
+              disabled={state === 'sending'}
+              className="h-10 shrink-0 rounded-full border border-white/20 px-4 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-60"
+            >
+              {state === 'sending' ? 'Sending…' : 'Email me'}
+            </button>
+          </div>
+          {state === 'error' ? <p role="alert" className="mt-2 text-sm text-rose-300">{message}</p> : null}
+        </>
+      )}
+    </form>
+  );
+}
+
 export default function HomeQuizLanding({
   onSignIn,
   onStartPro,
@@ -660,9 +755,9 @@ export default function HomeQuizLanding({
   onSignIn: () => void;
   onStartPro: (cycle?: BillingCycle, email?: string, answers?: Answers) => void;
   onContinueFree: (email?: string) => void;
-  onPhaseChange?: (phase: 'intro' | 'survey' | 'email' | 'plan' | 'offer') => void;
+  onPhaseChange?: (phase: 'intro' | 'survey' | 'plan' | 'offer') => void;
 }) {
-  const [phase, setPhase] = useState<'intro' | 'survey' | 'email' | 'plan' | 'offer'>('intro');
+  const [phase, setPhase] = useState<'intro' | 'survey' | 'plan' | 'offer'>('intro');
   const [step, setStep] = useState(0);
   const [stepMotion, setStepMotion] = useState<'forward' | 'back'>('forward');
   const [leaving, setLeaving] = useState<'forward' | 'back' | null>(null);
@@ -670,7 +765,6 @@ export default function HomeQuizLanding({
   const motionTimerRef = useRef<number | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
   const [email, setEmail] = useState('');
-  const [emailError, setEmailError] = useState('');
   const responseIdRef = useRef<string | null>(null);
   const pendingChoiceRef = useRef<{ choice: 'pro' | 'free'; cycle?: BillingCycle } | null>(null);
   const furthestStepRef = useRef<ProgressStep>('started');
@@ -714,21 +808,32 @@ export default function HomeQuizLanding({
       .catch(() => undefined);
   };
 
-  // Back from Stripe's "back" link: reopen the plan page with the survey as it was.
+  // Reopen the plan page: back from Stripe's "back" link, or from an "email me my board" link.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('checkout') !== 'cancelled') return;
-    const saved = readQuizResume();
-    if (saved?.email) {
-      setEmail(saved.email);
-      emailRef.current = saved.email;
-      setAnswers((saved.answers ?? {}) as Answers);
-      answersRef.current = (saved.answers ?? {}) as Answers;
+    const board = parseBoardParams(params);
+    if (board) {
+      if (board.visitorId) sessionStorage.setItem(VISITOR_KEY, board.visitorId);
+      const restored: Answers = { sports: board.answers.sports, stats: board.answers.stats, goal: board.answers.goal };
+      setAnswers(restored);
+      answersRef.current = restored;
       setPhase('offer');
+    } else if (params.get('checkout') === 'cancelled') {
+      const saved = readQuizResume();
+      if (saved) {
+        if (saved.email) {
+          setEmail(saved.email);
+          emailRef.current = saved.email;
+        }
+        setAnswers((saved.answers ?? {}) as Answers);
+        answersRef.current = (saved.answers ?? {}) as Answers;
+        setPhase('offer');
+      }
+    } else {
+      return;
     }
     // Drop the query so a refresh doesn't keep forcing the plan page.
-    params.delete('checkout');
-    params.delete('plan');
+    for (const key of ['checkout', 'plan', 'board', 'sports', 'stats', 'goal', 'v']) params.delete(key);
     const query = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
   }, []);
@@ -802,13 +907,13 @@ export default function HomeQuizLanding({
       }, 220);
       return;
     }
-    saveProgressRef.current('email_prompt', nextAnswers, false, emailRef.current);
+    saveProgressRef.current('q6', nextAnswers, false, emailRef.current);
     advancingRef.current = true;
     setLeaving('forward');
     queueMotion(() => {
       setLeaving(null);
       advancingRef.current = false;
-      setPhase('email');
+      setPhase('plan');
     }, 220);
   };
 
@@ -823,19 +928,6 @@ export default function HomeQuizLanding({
     return answers[current.key] === id;
   };
 
-  const submitEmail = (event: FormEvent) => {
-    event.preventDefault();
-    const next = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) {
-      setEmailError('Enter a valid email address.');
-      return;
-    }
-    setEmail(next);
-    emailRef.current = next;
-    setEmailError('');
-    saveProgressRef.current('email', answers, false, next);
-    setPhase('plan');
-  };
 
   const sendSurveyChoice = (id: string, choice: 'pro' | 'free', cycle?: BillingCycle) => {
     void fetch('/api/home-survey', {
@@ -927,69 +1019,6 @@ export default function HomeQuizLanding({
     );
   }
 
-  if (phase === 'email') {
-    return (
-      <Shell cover>
-        <div className="mx-auto flex w-full max-w-md flex-1 items-center px-4 py-10 sm:px-6">
-          <form
-            className="quiz-card-in w-full overflow-hidden rounded-2xl border border-white/15 bg-[#0a1929] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.85)]"
-            onSubmit={submitEmail}
-          >
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5 sm:px-6">
-              <button
-                type="button"
-                onClick={() => setPhase('survey')}
-                className="inline-flex items-center gap-1 text-sm font-medium text-gray-400 hover:text-white"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Back
-              </button>
-              <div className="flex items-center gap-2">
-                <Image
-                  src="/images/stattrackr-logo-512.webp"
-                  alt=""
-                  width={28}
-                  height={28}
-                  className="h-7 w-7"
-                />
-                <span className="text-sm font-semibold tracking-tight">StatTrackr</span>
-              </div>
-            </div>
-            <div className="px-5 py-7 sm:px-6 sm:py-8">
-              <h2 className="text-[1.65rem] font-semibold leading-tight tracking-tight">
-                See which plan suits you
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-gray-400">Enter your email to continue.</p>
-              <label htmlFor="quiz-email" className="mt-7 block text-xs font-medium uppercase tracking-[0.14em] text-gray-500">
-                Email
-              </label>
-              <input
-                id="quiz-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (emailError) setEmailError('');
-                }}
-                placeholder="you@email.com"
-                className="mt-2 h-12 w-full rounded-lg border border-white/10 bg-[#071422] px-3.5 text-base text-white outline-none placeholder:text-gray-500 focus:border-purple-500"
-              />
-              {emailError ? <p className="mt-2 text-sm text-red-400">{emailError}</p> : null}
-              <button
-                type="submit"
-                className="mt-5 h-12 w-full rounded-lg bg-purple-600 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
-              >
-                Continue
-              </button>
-            </div>
-          </form>
-        </div>
-      </Shell>
-    );
-  }
 
   if (phase === 'plan') {
     const sport = sportPhrase(answers.sports);
@@ -1016,27 +1045,71 @@ export default function HomeQuizLanding({
   }
 
   if (phase === 'offer') {
+    const startPro = () => {
+      recordChoice('pro', 'monthly');
+      // No email here: Stripe Checkout collects it.
+      onStartPro('monthly', undefined, answers);
+    };
     return (
       <Shell cover>
-        <div className="relative mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-10 sm:px-6">
-          <div aria-hidden className="pointer-events-none absolute left-1/2 top-[42%] h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-600/25 blur-3xl" />
-          <div className="quiz-card-in relative w-full overflow-hidden rounded-3xl border border-white/10 bg-[#0a1929] shadow-[0_30px_80px_-36px_rgba(0,0,0,0.9)]">
-            <div className="flex items-center justify-between px-6 pt-6 sm:px-8">
-              <div className="flex items-center gap-2.5">
-                <Image src="/images/stattrackr-logo-512.webp" alt="" width={32} height={32} className="h-8 w-8" />
-                <span className="text-[15px] font-semibold tracking-tight">StatTrackr</span>
-              </div>
-              <span className="rounded-full border border-purple-400/25 bg-purple-500/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-purple-200">
-                Your plan
-              </span>
+        <div className="relative mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-4 sm:px-6 lg:pt-8">
+          <div aria-hidden className="pointer-events-none absolute left-1/3 top-40 h-72 w-72 -translate-x-1/2 rounded-full bg-purple-600/20 blur-3xl" />
+          <div className="relative flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Image src="/images/stattrackr-logo-512.webp" alt="" width={28} height={28} className="h-7 w-7" />
+              <span className="text-[15px] font-semibold tracking-tight">StatTrackr</span>
             </div>
-            <div className="px-6 pb-7 pt-8 sm:px-8 sm:pb-8">
-              <p className="text-center text-[15px] text-gray-400">Based on your selections, your plan is:</p>
-              <h2 className="pro-plan-glow mt-1 text-center text-5xl font-semibold tracking-tight text-purple-400">
-                Pro
+            <button type="button" onClick={onSignIn} className="text-sm font-medium text-gray-400 hover:text-white">
+              Sign in
+            </button>
+          </div>
+
+          <div className="quiz-card-in relative mt-4 grid gap-5 lg:mt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-8">
+            <section aria-labelledby="board-title">
+              <h2 id="board-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                Your {sportPhrase(answers.sports)} board
               </h2>
-              <p className="mt-5 max-w-md text-[15px] leading-7 text-gray-300">{planReason(answers)}</p>
-              <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#071422]">
+              <p className="mt-1.5 text-sm leading-relaxed text-gray-400 sm:text-[15px]">{planReason(answers)}</p>
+              <div className="mt-3 sm:mt-4">
+                <BoardPreview sports={answers.sports} stats={answers.stats} onUnlock={startPro} />
+              </div>
+            </section>
+
+            <section
+              aria-label="Your plan"
+              className="rounded-3xl border border-white/10 bg-[#0a1929] p-5 shadow-[0_30px_80px_-36px_rgba(0,0,0,0.9)] sm:p-6 lg:self-start"
+            >
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-purple-200">Recommended</p>
+                  <p className="pro-plan-glow mt-0.5 text-3xl font-semibold tracking-tight text-purple-400">Pro</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-3xl font-semibold tracking-tight">
+                    $20<span className="ml-1 text-sm font-medium text-gray-400">AUD</span>
+                  </p>
+                  <p className="text-xs text-gray-500">per month · cancel anytime</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={startPro}
+                className="mt-4 h-12 w-full rounded-full bg-purple-600 text-[15px] font-semibold text-white shadow-[0_12px_32px_-14px_rgba(147,51,234,0.95)] transition-colors hover:bg-purple-500"
+              >
+                Start Pro
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  recordChoice('free');
+                  onContinueFree(email || undefined);
+                }}
+                className="mt-3 w-full text-center text-sm font-medium text-gray-300 underline-offset-4 hover:text-white hover:underline"
+              >
+                Continue free <span className="font-normal text-gray-500">· 1 prop per sport, limited data</span>
+              </button>
+
+              <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-[#071422]">
                 <div className="grid grid-cols-2 text-[11px] font-semibold uppercase tracking-[0.14em]">
                   <div className="bg-purple-500/10 px-3 py-2.5 text-purple-200">Pro</div>
                   <div className="px-3 py-2.5 text-gray-500">Free</div>
@@ -1057,54 +1130,28 @@ export default function HomeQuizLanding({
                           row.freeOk ? 'text-emerald-400' : 'text-rose-300'
                         }`}
                       >
-                        {row.freeOk ? (
-                          <Check className="h-3.5 w-3.5" aria-hidden />
-                        ) : (
-                          <X className="h-3.5 w-3.5" aria-hidden />
-                        )}
+                        {row.freeOk ? <Check className="h-3.5 w-3.5" aria-hidden /> : <X className="h-3.5 w-3.5" aria-hidden />}
                         <span>{row.free}</span>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="mt-8 border-t border-white/10 pt-6">
-                <div className="flex items-end justify-between gap-4">
-                  <p className="text-3xl font-semibold tracking-tight">
-                    $20
-                    <span className="ml-1.5 text-base font-medium text-gray-400">AUD</span>
-                  </p>
-                  <p className="pb-1 text-sm text-gray-500">per month</p>
-                </div>
-                <p className="mt-1 text-sm text-gray-500">Cancel anytime.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    recordChoice('pro', 'monthly');
-                    onStartPro('monthly', email, answers);
-                  }}
-                  className="mt-5 h-12 w-full rounded-full bg-purple-600 text-[15px] font-semibold text-white shadow-[0_12px_32px_-14px_rgba(147,51,234,0.95)] transition-colors hover:bg-purple-500"
-                >
-                  Start Pro
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  recordChoice('free');
-                  onContinueFree(email);
+
+              <EmailMyBoard
+                answers={answers}
+                onSaved={(saved) => {
+                  setEmail(saved);
+                  emailRef.current = saved;
                 }}
-                className="mt-4 w-full text-center text-sm font-medium text-gray-300 underline-offset-4 hover:text-white hover:underline"
-              >
-                Continue free
-              </button>
-              <p className="mt-2 text-center text-sm text-gray-500">1 prop per sport, limited data</p>
-            </div>
+              />
+            </section>
           </div>
         </div>
       </Shell>
     );
   }
+
 
   const current = STEPS[step];
 
