@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from 'next/server';
 
 // Disable automatic trailing slash redirect for this route
 export const runtime = 'nodejs';
-import { headers } from 'next/headers';
 import { getStripe } from '@/lib/stripe';
 import {
   findProfileForStripeCustomer,
@@ -18,6 +17,11 @@ import {
   reconcileUserReferralDiscount,
   recordPendingReferral,
 } from '@/lib/referral/reconcile';
+import {
+  claimWebhookEvent,
+  fulfillGuestCheckout,
+  releaseWebhookEvent,
+} from '@/lib/billing/guestFulfillment';
 import { createClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 
@@ -81,7 +85,7 @@ async function sendPushoverNotification(title: string, message: string): Promise
 
 export async function POST(request: NextRequest) {
   const body = await request.text();
-  const headersList = await headers();
+  const headersList = request.headers;
   const signature = headersList.get('stripe-signature');
 
   if (!signature) {
@@ -113,9 +117,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Idempotency: the same event id is only ever handled once.
+  let claimed = false;
+  try {
+    const claim = await claimWebhookEvent(supabaseAdmin, event);
+    if (claim === 'duplicate') {
+      console.log(`↩️ Duplicate webhook ${event.id} (${event.type}) skipped`);
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+    claimed = true;
+  } catch (claimError: any) {
+    // Missing table etc. Handlers below are still safe to repeat; log loudly and continue.
+    console.error('⚠️ Webhook event dedupe unavailable:', claimError?.message || claimError);
+  }
+
   try {
     console.log(`🔔 Webhook received: ${event.type}`);
-    
+
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session;
@@ -125,7 +143,11 @@ export async function POST(request: NextRequest) {
           subscription: session.subscription,
           metadata: session.metadata
         });
-        await handleCheckoutCompleted(session);
+        if (session.metadata?.user_id) {
+          await handleCheckoutCompleted(session);
+        } else {
+          await handleGuestCheckoutCompleted(session, request);
+        }
         break;
       }
 
@@ -192,10 +214,42 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   } catch (error: any) {
     console.error('Webhook handler error:', error);
+    // Let Stripe's retry run the handler again.
+    if (claimed) await releaseWebhookEvent(supabaseAdmin, event.id);
     return NextResponse.json(
       { error: error.message },
       { status: 500 }
     );
+  }
+}
+
+/** Checkout started without an account: find or create the user by email, grant Pro. */
+async function handleGuestCheckoutCompleted(
+  session: Stripe.Checkout.Session,
+  request: NextRequest
+) {
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.PROD_URL ||
+    request.nextUrl.origin
+  ).replace(/\/+$/, '');
+
+  const result = await fulfillGuestCheckout(
+    { supabase: supabaseAdmin, stripe: getStripe(), appUrl },
+    session
+  );
+  console.log('💳 Guest checkout:', { sessionId: session.id, ...result });
+
+  if (result.status === 'fulfilled' && isPushoverConfigured()) {
+    try {
+      const cycle = session.metadata?.billing_cycle || 'unknown';
+      await sendPushoverNotification(
+        'StatTrackr: New Signup',
+        `New signup (paid before account)\nEmail: ${session.customer_details?.email ?? 'unknown'}\nBilling: ${cycle}\nNew account: ${result.created ? 'Yes' : 'No'}\nUser: ${result.userId}`
+      );
+    } catch (notifyError) {
+      console.error('⚠️ Failed to send Pushover signup notification:', notifyError);
+    }
   }
 }
 
