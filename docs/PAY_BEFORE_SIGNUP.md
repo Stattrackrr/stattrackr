@@ -38,8 +38,9 @@ Start Pro / Subscribe ──POST /api/checkout {billingCycle, email?}──▶ S
 Existing variables still used: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
 `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`.
 
-If the price variables are missing, the code falls back to the live price IDs that used to be
-hard-coded. That keeps production working, but those prices don't exist in test mode.
+There is no fallback. If a price variable is missing, checkout returns a 500 ("Checkout is not
+available right now") and the server log names the missing variable. Set all three before
+deploying.
 
 ## One-time setup
 
@@ -119,9 +120,56 @@ Stripe and Supabase are mocked in memory. Webhook signatures are still checked b
     renewal. The subscription goes `past_due` → the profile goes to `free`.
 14. **Bad signature:** `curl -X POST localhost:3000/api/webhooks/stripe -d "{}"` → `400`.
 
+## Protections
+
+* **Already Pro:** if the survey email already has active Pro, guest checkout isn't created.
+  The person sees "We can't start a new subscription for this email. If you already have
+  StatTrackr Pro, log in to use it." Free and lapsed accounts can still pay.
+* **Double payment anyway** (e.g. a different email typed into Stripe, then the same person):
+  the newest subscription is kept, the older one is cancelled, its latest payment is refunded,
+  and the customer gets one "we've refunded a duplicate payment" email. Refunds are only
+  automatic when that payment is from the last 30 days. Older ones are cancelled and logged
+  ("Review manually") for you to decide.
+* **Resend my login email** on `/welcome`: it always gives the same reply, whether the email has
+  an account or not, and only Pro accounts get a link. It's limited to 3 an hour per email and
+  10 an hour per IP.
+* **Rate limits** use Upstash when `UPSTASH_REDIS_REST_URL` is set; otherwise they fall back
+  to a per-instance memory limiter.
+
+## Christmas pricing
+
+There's no Stripe coupon. The $20 / $100 / $180 Stripe prices are the sale prices, and
+`lib/christmasSale.ts` only shows the "was $40 / $200 / $360" labels on the site. When the
+sale ends (1 Jan 2027), checkout keeps charging $20 until you change `STRIPE_PRICE_PRO_*` to
+new prices. Existing subscribers stay on the price they signed up at.
+
 ## Known limits
 
 * Referral codes need an account, so guest checkout offers Stripe promo codes only.
-* If someone who is already Pro pays again as a guest with the same email, the webhook's existing
-  reconcile cancels the older duplicate subscription. It doesn't refund it automatically.
-* If the login email fails, Pro is still granted. The person can use "Forgot password".
+* If the login email fails, Pro is still granted. The person can use "Resend my login email"
+  or "Forgot password".
+
+## Go-live checklist (in this order)
+
+1. **Supabase migration (production):** in the SQL editor, run `migrations/stripe_webhook_events.sql`.
+   It is safe to run twice. Check that the table `stripe_webhook_events` exists.
+2. **Supabase redirect URLs:** go to Authentication → URL Configuration → Redirect URLs and add
+   `https://stattrackr.co/auth/callback**`. Add `https://www.stattrackr.co/auth/callback**` too
+   if the site is ever served on www.
+3. **Vercel env vars (Production):**
+   - `STRIPE_PRICE_PRO_MONTHLY=price_1TlWpPF0aO6V0EHjEZcvzlEE`
+   - `STRIPE_PRICE_PRO_SEMIANNUAL=price_1TlWpoF0aO6V0EHjO81pOBgV`
+   - `STRIPE_PRICE_PRO_ANNUAL=price_1TlWq3F0aO6V0EHji75auKmP`
+   - `NEXT_PUBLIC_APP_URL=https://stattrackr.co`
+
+   These are the live IDs that used to be hard-coded. In the live Dashboard, confirm they are
+   $20 / $100 / $180 AUD. Preview deployments that use test keys need test price IDs.
+4. **Stripe (live mode):** go to Developers → Webhooks and open the **existing** endpoint
+   `https://stattrackr.co/api/webhooks/stripe`. Under "Select events", make sure these are
+   ticked, then save: `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`,
+   `invoice.payment_succeeded`, `invoice.payment_failed`, `charge.refunded`,
+   `charge.dispute.created`. Don't create a new endpoint, so the signing secret
+   (`STRIPE_WEBHOOK_SECRET`) stays the same.
+5. **Deploy:** merge and let Vercel build. Then, signed out, click Start Pro. Stripe should show
+   $20.00 AUD per month. Don't pay. Then open `/welcome` and check that it loads.
