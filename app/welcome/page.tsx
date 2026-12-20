@@ -109,18 +109,26 @@ export default function WelcomePage() {
         </div>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">You&apos;re Pro!</h1>
         <p className="mt-3 text-base leading-relaxed text-gray-300">
-          Check your email to log in. We&apos;ve sent a link to the address you paid with.
+          We&apos;ve emailed a link to the address you paid with. Open it to pick your username and
+          password, then you&apos;re straight into your board.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-gray-500">
           It can take a minute to arrive. Check your spam folder if you don&apos;t see it.
         </p>
-        <div className="mt-8 flex flex-col items-center gap-3">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left">
+          <p className="text-sm font-medium text-white">Already had a StatTrackr account?</p>
+          <p className="mt-1 text-sm leading-relaxed text-gray-400">
+            If you paid with the email you already log in with, Pro is on that account. Sign in with
+            your usual password.
+          </p>
           <Link
             href="/login"
-            className="inline-flex h-11 items-center justify-center rounded-full bg-purple-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-purple-500"
+            className="mt-3 inline-flex h-10 items-center justify-center rounded-full border border-white/20 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10"
           >
-            I already have a password, sign in
+            Sign in
           </Link>
+        </div>
+        <div className="mt-6">
           <Link href="/home" className="text-sm text-gray-400 underline-offset-4 hover:text-white hover:underline">
             Back to StatTrackr
           </Link>
