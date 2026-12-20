@@ -6,6 +6,18 @@ const CYCLE_KEY = 'stattrackr_entry_cycle';
 const LOGIN_REDIRECT_KEY = 'stattrackr_login_redirect';
 
 const SIGNUP_EMAIL_KEY = 'stattrackr_signup_email';
+/** Same key the homepage survey uses for its anonymous visitor id. */
+export const SURVEY_VISITOR_KEY = 'stattrackr_survey_visitor';
+
+/** The survey's visitor id, so checkout/signup can attach an email to the survey row. */
+export function readSurveyVisitorId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return sessionStorage.getItem(SURVEY_VISITOR_KEY);
+  } catch {
+    return null;
+  }
+}
 const QUIZ_RESUME_KEY = 'stattrackr_quiz_resume';
 
 export type EntryIntent = 'pro' | 'free';
@@ -35,7 +47,7 @@ export function readSignupEmail(): string | null {
 }
 
 /** Survey state kept so Stripe's cancel link can reopen the plan page as it was. */
-export type QuizResumeState = { email: string; answers: Record<string, unknown>; cycle: EntryBillingCycle };
+export type QuizResumeState = { email?: string | null; answers: Record<string, unknown>; cycle: EntryBillingCycle };
 
 export function saveQuizResume(state: QuizResumeState) {
   if (typeof window === 'undefined') return;
@@ -141,6 +153,7 @@ export async function createProCheckoutSession(
       billingCycle,
       ...(code ? { referralCode: code } : {}),
       ...(!accessToken && guestEmail ? { email: guestEmail } : {}),
+      ...(readSurveyVisitorId() ? { surveyVisitorId: readSurveyVisitorId() } : {}),
     }),
   });
 

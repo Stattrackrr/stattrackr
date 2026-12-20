@@ -15,6 +15,7 @@ import { buildGuestCheckoutParams, cleanEmail } from '@/lib/billing/checkoutSess
 import { findProfileByEmail } from '@/lib/billing/guestFulfillment';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { GUEST_LOGIN_REQUIRED_MESSAGE } from '@/lib/billing/messages';
+import { isVisitorId } from '@/lib/boardLink';
 import {
   ensureStripeCustomerForCheckout,
   findEntitlingSubscriptionForCustomer,
@@ -85,6 +86,7 @@ async function createGuestCheckout(request: NextRequest, body: any, cycle: Billi
     cycle,
     email,
     appUrl: appUrlFor(request),
+    surveyVisitorId: isVisitorId(body?.surveyVisitorId) ? body.surveyVisitorId : null,
   });
   const session = await stripe.checkout.sessions.create(params);
   return NextResponse.json({ sessionId: session.id, url: session.url, referralApplied: false });
@@ -248,6 +250,7 @@ export async function POST(request: NextRequest) {
         user_id: user.id,
         billing_cycle: billingCycle,
         has_trial: 'false',
+        ...(isVisitorId(body?.surveyVisitorId) ? { survey_visitor_id: body.surveyVisitorId } : {}),
         ...(referrerUserId
           ? {
               referrer_user_id: referrerUserId,

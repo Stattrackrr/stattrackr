@@ -3,6 +3,7 @@ import { generateOtpCode } from '@/lib/auth/otpCode';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { sendVerificationCodeEmail } from '@/lib/sendVerificationEmail';
+import { attachSurveyEmail } from '@/lib/surveyLeads';
 
 const CODE_EXPIRY_MINUTES = 15;
 
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
       lastName,
       phone,
       acceptedTerms,
+      surveyVisitorId,
     } = body as {
       email?: string;
       password?: string;
@@ -32,6 +34,7 @@ export async function POST(req: Request) {
       lastName?: string;
       phone?: string | null;
       acceptedTerms?: boolean;
+      surveyVisitorId?: string;
     };
 
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
@@ -85,6 +88,9 @@ export async function POST(req: Request) {
     if (!userId) {
       return NextResponse.json({ error: 'Failed to create user' }, { status: 500 });
     }
+
+    // Survey dashboard: attach this email to the visitor's survey row, if it has none.
+    await attachSurveyEmail(supabaseAdmin, surveyVisitorId, emailNorm);
 
     const code = generateOtpCode();
     const expiresAt = new Date(Date.now() + CODE_EXPIRY_MINUTES * 60 * 1000).toISOString();

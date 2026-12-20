@@ -24,6 +24,7 @@ export function buildGuestCheckoutParams(opts: {
   cycle: BillingCycle;
   email: string | null;
   appUrl: string;
+  surveyVisitorId?: string | null;
 }): Stripe.Checkout.SessionCreateParams {
   const { cycle, email, appUrl } = opts;
   return {
@@ -38,6 +39,8 @@ export function buildGuestCheckoutParams(opts: {
       checkout_flow: 'guest',
       billing_cycle: cycle,
       has_trial: 'false',
+      // Lets the webhook put the paid email on the visitor's survey row.
+      ...(opts.surveyVisitorId ? { survey_visitor_id: opts.surveyVisitorId } : {}),
     },
     subscription_data: {
       metadata: { checkout_flow: 'guest' },

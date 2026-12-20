@@ -7,7 +7,7 @@ import { Eye, EyeOff, Mail, Lock, TrendingUp, BarChart3, PieChart, Database, Use
 import { StatTrackrLogoWithText } from "@/components/StatTrackrLogo";
 import { trackMetaEvent } from "@/lib/metaPixel";
 import { authErrorMessage, emailAccountExists, signInWithEmailPassword } from "@/lib/auth/emailAccount";
-import { readSignupEmail, redirectForEntryIntent } from "@/lib/entryIntent";
+import { readSignupEmail, readSurveyVisitorId, redirectForEntryIntent } from "@/lib/entryIntent";
 
 const HOME_ROUTE = "/home";
 
@@ -166,6 +166,7 @@ export default function LoginPage() {
             lastName: lastName || null,
             phone: phone || null,
             acceptedTerms: true,
+            surveyVisitorId: readSurveyVisitorId(),
           }),
         });
         const json = await res.json().catch(() => ({}));

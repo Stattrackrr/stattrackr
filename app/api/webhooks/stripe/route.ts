@@ -22,6 +22,7 @@ import {
   fulfillGuestCheckout,
   releaseWebhookEvent,
 } from '@/lib/billing/guestFulfillment';
+import { attachSurveyEmail } from '@/lib/surveyLeads';
 import { createClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 
@@ -148,6 +149,12 @@ export async function POST(request: NextRequest) {
         } else {
           await handleGuestCheckoutCompleted(session, request);
         }
+        // Survey dashboard: attach the paid email to the visitor's survey row, if empty.
+        await attachSurveyEmail(
+          supabaseAdmin,
+          session.metadata?.survey_visitor_id,
+          session.customer_details?.email ?? session.customer_email
+        );
         break;
       }
 

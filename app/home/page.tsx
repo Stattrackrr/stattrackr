@@ -857,7 +857,7 @@ export default function HomePage() {
           onStartPro={async (cycle, email, answers) => {
             const selected = cycle ?? 'monthly';
             // Remember the survey so Stripe's "back" link reopens this plan page.
-            if (email) saveQuizResume({ email, answers: answers ?? {}, cycle: selected });
+            saveQuizResume({ email: email ?? null, answers: answers ?? {}, cycle: selected });
             try {
               await startGuestProCheckout(selected, email);
             } catch (error: any) {
