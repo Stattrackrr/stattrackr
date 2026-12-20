@@ -209,9 +209,12 @@ export async function fulfillGuestCheckout(
 
   let emailed = false;
   try {
+    // A brand-new account, or one that never finished setup (no username yet), gets the
+    // setup link: username, name and password. Others get a plain log-in link.
+    const needsSetup = created || !String(profile?.username ?? '').trim();
     await sendLoginLink(supabase, {
       email,
-      newAccount: created,
+      newAccount: needsSetup,
       appUrl: deps.appUrl,
       send: deps.sendEmail ?? sendLoginLinkWithResend,
     });

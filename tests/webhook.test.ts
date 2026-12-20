@@ -96,7 +96,7 @@ describe('checkout.session.completed for someone with no account', () => {
   });
 
   it('upgrades the existing account for that email instead of creating a duplicate', async () => {
-    const existingId = db.addUser('NEWFAN@example.com');
+    const existingId = db.addUser('NEWFAN@example.com', { username: 'newfan' });
     const event = makeEvent(
       'checkout.session.completed',
       guestCheckoutSession({ email: 'newfan@example.com', customer: 'cus_guest', subscription: 'sub_guest' })
@@ -115,6 +115,19 @@ describe('checkout.session.completed for someone with no account', () => {
     expect(db.authUsers[0].password).toBe('existing-password');
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0].subject).toMatch(/log in/i);
+  });
+
+  it('an existing account that never finished setup gets the setup link again', async () => {
+    db.addUser('halfway@example.com', { username: null }, '');
+    const event = makeEvent(
+      'checkout.session.completed',
+      guestCheckoutSession({ email: 'halfway@example.com', customer: 'cus_guest', subscription: 'sub_guest' })
+    );
+    expect((await POST(webhookRequest(event))).status).toBe(200);
+    expect(createUserSpy).not.toHaveBeenCalled();
+    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails[0].subject).toMatch(/Finish setting up/);
+    expect(sentEmails[0].html).toContain(encodeURIComponent('update-password%3Fsetup%3D1'));
   });
 
   it('handles the same event delivered twice only once', async () => {

@@ -63,6 +63,13 @@ function AuthCallbackContent() {
           setStatus("error");
           return;
         }
+        // Setting up a just-paid account (or resetting a password) comes first: a leftover
+        // plan choice in this tab must not send them to checkout or the board instead.
+        if (next.startsWith("/auth/update-password")) {
+          setStatus("ok");
+          router.replace(next);
+          return;
+        }
         const intent = readEntryIntent();
         if (intent === "pro") setDetail("Taking you to checkout…");
         if (intent === "free") setDetail("Opening StatTrackr…");
