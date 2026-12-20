@@ -106,6 +106,8 @@ const STOP_ORDER: { status: string; short: string }[] = [
   { status: 'Entered email, then left', short: 'Left after email' },
   { status: 'Saw the plan', short: 'Saw the plan' },
   { status: 'Saw the plan, then left', short: 'Left at the plan' },
+  { status: 'Emailed their board', short: 'Emailed board' },
+  { status: 'Emailed their board, then left', short: 'Left after emailing board' },
   { status: 'Chose Pro', short: 'Chose Pro' },
   { status: 'Chose free', short: 'Chose free' },
 ];
@@ -114,6 +116,7 @@ function surveyStatus(row: SurveyRow): string {
   if (row.plan_choice === 'pro') return 'Chose Pro';
   if (row.plan_choice === 'free') return 'Chose free';
   const left = Boolean(row.exited_at);
+  if (row.last_step === 'board_emailed') return left ? 'Emailed their board, then left' : 'Emailed their board';
   if (row.last_step === 'offer') return left ? 'Saw the plan, then left' : 'Saw the plan';
   if (row.email) return left ? 'Entered email, then left' : 'Entered email';
   if (!left) return 'Still on the page';
@@ -200,14 +203,14 @@ function orderedCounts(ids: readonly string[], labels: Record<string, string>, c
 function stopColor(status: string): string {
   if (status === 'Chose Pro') return '#c084fc';
   if (status === 'Chose free') return '#34d399';
-  if (status === 'Still on the page' || status === 'Entered email' || status === 'Saw the plan') return '#38bdf8';
+  if (status === 'Still on the page' || status === 'Entered email' || status === 'Saw the plan' || status === 'Emailed their board') return '#38bdf8';
   return '#fb7185';
 }
 
 function statusTone(status: string): string {
   if (status === 'Chose Pro') return 'bg-purple-500/15 text-purple-200 ring-purple-400/30';
   if (status === 'Chose free') return 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30';
-  if (status === 'Still on the page' || status === 'Entered email' || status === 'Saw the plan') {
+  if (status === 'Still on the page' || status === 'Entered email' || status === 'Saw the plan' || status === 'Emailed their board') {
     return 'bg-sky-500/15 text-sky-200 ring-sky-400/30';
   }
   return 'bg-rose-500/15 text-rose-200 ring-rose-400/30';
@@ -437,7 +440,7 @@ export default function DataPage() {
   }).length;
   const enteredEmail = listed.filter((row) => Boolean(row.email)).length;
   const sawPlan = listed.filter(
-    (row) => row.last_step === 'offer' || row.last_step === 'pro' || row.last_step === 'free' || Boolean(row.plan_choice)
+    (row) => row.last_step === 'offer' || row.last_step === 'board_emailed' || row.last_step === 'pro' || row.last_step === 'free' || Boolean(row.plan_choice)
   ).length;
   const stillHere = listed.filter((row) => !row.email && !row.plan_choice && !row.exited_at).length;
   const reachedEmailNoPlan = Math.max(listed.length - proCount - freeCount - leftBeforeEmail - stillHere, 0);

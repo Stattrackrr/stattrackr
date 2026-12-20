@@ -77,6 +77,7 @@ export const SURVEY_STEPS = [
   'email_prompt',
   'email',
   'offer',
+  'board_emailed',
   'pro',
   'free',
 ] as const;
@@ -94,8 +95,9 @@ const STEP_RANK: Record<SurveyStep, number> = {
   email_prompt: 7,
   email: 8,
   offer: 9,
-  pro: 10,
-  free: 10,
+  board_emailed: 10,
+  pro: 11,
+  free: 11,
 };
 
 export type HomeSurveyRow = {
@@ -167,7 +169,8 @@ export function parseSurveyProgress(body: unknown): SurveyProgress | null {
   const visitorId = typeof record.visitorId === 'string' ? record.visitorId.trim() : '';
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId)) return null;
   const step = typeof record.step === 'string' ? record.step : '';
-  if (!isSurveyStep(step) || step === 'pro' || step === 'free') return null;
+  // pro/free come from PATCH; board_emailed only from the "email me my board" endpoint.
+  if (!isSurveyStep(step) || step === 'pro' || step === 'free' || step === 'board_emailed') return null;
   const sports = pickIds(record.sports ?? [], SPORT_IDS, SPORT_IDS.length);
   const stats = pickIds(record.stats ?? [], STAT_IDS, STAT_IDS.length);
   if (!sports || !stats) return null;
@@ -273,6 +276,7 @@ export function surveyStatus(row: {
   if (row.plan_choice === 'pro') return 'Chose Pro';
   if (row.plan_choice === 'free') return 'Chose free';
   const left = Boolean(row.exited_at);
+  if (row.last_step === 'board_emailed') return left ? 'Emailed their board, then left' : 'Emailed their board';
   if (row.last_step === 'offer') return left ? 'Saw the plan, then left' : 'Saw the plan';
   if (row.email) return left ? 'Entered email, then left' : 'Entered email';
   if (!left) return 'Still on the page';
