@@ -131,7 +131,7 @@ test('API-Tennis + oddsnet gameIds for the same pairing collapse (production dup
   );
   const minnen = shown.find((r) => r.playerName === 'Greet Minnen')!;
   assert.equal(String(minnen.gameId), '12186849');
-  assert.ok((minnen.bookmakerLines || []).length >= 2);
+  assert.ok(((minnen as { bookmakerLines?: unknown[] }).bookmakerLines || []).length >= 2);
 });
 
 test('secondary merge keys collapse tennis name variants and prefer playerId elsewhere', () => {
