@@ -17,6 +17,7 @@ import {
 import { NBA_PUBLIC_ENABLED } from '@/lib/nbaConstants';
 import { CHRISTMAS_SALE, isChristmasSaleActive } from '@/lib/christmasSale';
 import { HomePricingSectionIntro, HomeProPricingCard } from '@/components/HomeSalePricing';
+import { readQuizResume } from '@/lib/entryIntent';
 
 type Answers = {
   sports?: string[];
@@ -657,7 +658,7 @@ export default function HomeQuizLanding({
   onPhaseChange,
 }: {
   onSignIn: () => void;
-  onStartPro: (cycle?: BillingCycle, email?: string) => void;
+  onStartPro: (cycle?: BillingCycle, email?: string, answers?: Answers) => void;
   onContinueFree: (email?: string) => void;
   onPhaseChange?: (phase: 'intro' | 'survey' | 'email' | 'plan' | 'offer') => void;
 }) {
@@ -712,6 +713,25 @@ export default function HomeQuizLanding({
       })
       .catch(() => undefined);
   };
+
+  // Back from Stripe's "back" link: reopen the plan page with the survey as it was.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('checkout') !== 'cancelled') return;
+    const saved = readQuizResume();
+    if (saved?.email) {
+      setEmail(saved.email);
+      emailRef.current = saved.email;
+      setAnswers((saved.answers ?? {}) as Answers);
+      answersRef.current = (saved.answers ?? {}) as Answers;
+      setPhase('offer');
+    }
+    // Drop the query so a refresh doesn't keep forcing the plan page.
+    params.delete('checkout');
+    params.delete('plan');
+    const query = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+  }, []);
 
   useEffect(() => {
     onPhaseChange?.(phase);
@@ -1061,7 +1081,7 @@ export default function HomeQuizLanding({
                   type="button"
                   onClick={() => {
                     recordChoice('pro', 'monthly');
-                    onStartPro(undefined, email);
+                    onStartPro('monthly', email, answers);
                   }}
                   className="mt-5 h-12 w-full rounded-full bg-purple-600 text-[15px] font-semibold text-white shadow-[0_12px_32px_-14px_rgba(147,51,234,0.95)] transition-colors hover:bg-purple-500"
                 >

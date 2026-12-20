@@ -5,7 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 
 // /pricing redirects server-side to /home (kept public for old referral links).
-const PUBLIC_PATHS = new Set(['/', '/home', '/login', '/pricing', '/terms', '/privacy']);
+// /welcome is where Stripe sends people who paid before having an account.
+const PUBLIC_PATHS = new Set(['/', '/home', '/login', '/pricing', '/terms', '/privacy', '/welcome']);
 
 function isPublicPath(pathname: string) {
   if (PUBLIC_PATHS.has(pathname)) return true;

@@ -19,7 +19,15 @@ import {
 } from '@/components/BootPropsHandoff';
 import HomeQuizLanding, { HomeCouponStrip } from '@/components/HomeQuizLanding';
 import { NBA_PUBLIC_ENABLED } from '@/lib/nbaConstants';
-import { readEntryIntent, redirectForEntryIntent, setEntryIntent, startProCheckout } from '@/lib/entryIntent';
+import {
+  readEntryIntent,
+  redirectForEntryIntent,
+  saveQuizResume,
+  setEntryIntent,
+  setSignupEmail,
+  startGuestProCheckout,
+  startProCheckout,
+} from '@/lib/entryIntent';
 import { readReferralCode, saveReferralCode } from '@/lib/referral/storage';
 import { isChristmasSaleActive } from '@/lib/christmasSale';
 import { HomePricingSectionIntro, HomeProPricingCard } from '@/components/HomeSalePricing';
@@ -252,7 +260,8 @@ function TryFreeMenu({
                               setGoogleError('That email already has an account. Enter its password to sign in.');
                               return;
                             }
-                            router.push(`/login?signup=1&email=${encodeURIComponent(next)}`);
+                            setSignupEmail(next);
+                            router.push('/login?signup=1');
                           })
                           .catch((error: unknown) => {
                             setGoogleError(error instanceof Error ? error.message : 'Could not check that email.');
@@ -776,8 +785,8 @@ export default function HomePage() {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) {
-        setEntryIntent('pro', selectedCycle);
-        router.push('/login?signup=1&redirect=/home');
+        // No account needed: pay first, the Stripe webhook creates the account.
+        await startGuestProCheckout(selectedCycle);
         return;
       }
 
@@ -845,15 +854,21 @@ export default function HomePage() {
             setEntryPhase(phase);
           }}
           onSignIn={() => router.push('/login?redirect=/home')}
-          onStartPro={(cycle, email) => {
-            setEntryIntent('pro', cycle ?? 'monthly');
-            const emailQuery = email ? `&email=${encodeURIComponent(email)}` : '';
-            router.push(`/login?signup=1&redirect=/home${emailQuery}`);
+          onStartPro={async (cycle, email, answers) => {
+            const selected = cycle ?? 'monthly';
+            // Remember the survey so Stripe's "back" link reopens this plan page.
+            if (email) saveQuizResume({ email, answers: answers ?? {}, cycle: selected });
+            try {
+              await startGuestProCheckout(selected, email);
+            } catch (error: any) {
+              console.error('Checkout error:', error);
+              alert(error?.message || 'Failed to start checkout. Please try again.');
+            }
           }}
           onContinueFree={(email) => {
             setEntryIntent('free');
-            const emailQuery = email ? `&email=${encodeURIComponent(email)}` : '';
-            router.push(`/login?signup=1&redirect=${encodeURIComponent('/props?sport=all')}${emailQuery}`);
+            setSignupEmail(email);
+            router.push(`/login?signup=1&redirect=${encodeURIComponent('/props?sport=all')}`);
           }}
         />
       )}

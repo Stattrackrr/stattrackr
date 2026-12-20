@@ -7,7 +7,7 @@ import { Eye, EyeOff, Mail, Lock, TrendingUp, BarChart3, PieChart, Database, Use
 import { StatTrackrLogoWithText } from "@/components/StatTrackrLogo";
 import { trackMetaEvent } from "@/lib/metaPixel";
 import { authErrorMessage, emailAccountExists, signInWithEmailPassword } from "@/lib/auth/emailAccount";
-import { redirectForEntryIntent } from "@/lib/entryIntent";
+import { readSignupEmail, redirectForEntryIntent } from "@/lib/entryIntent";
 
 const HOME_ROUTE = "/home";
 
@@ -87,7 +87,8 @@ export default function LoginPage() {
     }
     // Open in sign-up mode when ?signup=1. Hold the form until this runs so the
     // browser cannot autofill a saved account over the email they just typed.
-    const prefilledEmail = searchParams.get('email');
+    // The survey hands the email over in sessionStorage, never in the URL.
+    const prefilledEmail = readSignupEmail();
     if (prefilledEmail) {
       setEmail(prefilledEmail);
       setLockEmail(true);

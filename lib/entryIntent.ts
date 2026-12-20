@@ -5,14 +5,65 @@ const INTENT_KEY = 'stattrackr_entry_intent';
 const CYCLE_KEY = 'stattrackr_entry_cycle';
 const LOGIN_REDIRECT_KEY = 'stattrackr_login_redirect';
 
-const PRO_PRICE_IDS = {
-  monthly: 'price_1TlWpPF0aO6V0EHjEZcvzlEE',
-  semiannual: 'price_1TlWpoF0aO6V0EHjO81pOBgV',
-  annual: 'price_1TlWq3F0aO6V0EHji75auKmP',
-} as const;
+const SIGNUP_EMAIL_KEY = 'stattrackr_signup_email';
+const QUIZ_RESUME_KEY = 'stattrackr_quiz_resume';
 
 export type EntryIntent = 'pro' | 'free';
-export type EntryBillingCycle = keyof typeof PRO_PRICE_IDS;
+export type EntryBillingCycle = 'monthly' | 'semiannual' | 'annual';
+
+/**
+ * Hand the survey email to the signup form without putting it in the URL.
+ * sessionStorage is per-tab and never sent to the server or logged in access logs.
+ */
+export function setSignupEmail(email: string | null | undefined) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (email && email.trim()) sessionStorage.setItem(SIGNUP_EMAIL_KEY, email.trim());
+    else sessionStorage.removeItem(SIGNUP_EMAIL_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function readSignupEmail(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return sessionStorage.getItem(SIGNUP_EMAIL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Survey state kept so Stripe's cancel link can reopen the plan page as it was. */
+export type QuizResumeState = { email: string; answers: Record<string, unknown>; cycle: EntryBillingCycle };
+
+export function saveQuizResume(state: QuizResumeState) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(QUIZ_RESUME_KEY, JSON.stringify(state));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function readQuizResume(): QuizResumeState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(QUIZ_RESUME_KEY);
+    return raw ? (JSON.parse(raw) as QuizResumeState) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearQuizResume() {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(QUIZ_RESUME_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 /** Display prices used for Meta InitiateCheckout value (AUD listing on site). */
 const PRO_CHECKOUT_VALUES: Record<EntryBillingCycle, number> = {
@@ -67,24 +118,28 @@ export type ProCheckoutResult =
   | { alreadySubscribed: true }
   | { alreadySubscribed?: false; url: string };
 
-/** Create a Stripe Checkout session without redirecting. Safe to prefetch. */
+/**
+ * Create a Stripe Checkout session without redirecting. Safe to prefetch.
+ * accessToken null = no account yet (guest checkout); the email goes in the POST body.
+ */
 export async function createProCheckoutSession(
-  accessToken: string,
+  accessToken: string | null,
   billingCycle: EntryBillingCycle,
-  referralCode?: string | null
+  referralCode?: string | null,
+  guestEmail?: string | null
 ): Promise<ProCheckoutResult> {
-  const code = referralCode?.trim() || readReferralCode();
+  const code = accessToken ? referralCode?.trim() || readReferralCode() : null;
 
   const response = await fetch('/api/checkout', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     },
     body: JSON.stringify({
-      priceId: PRO_PRICE_IDS[billingCycle],
       billingCycle,
       ...(code ? { referralCode: code } : {}),
+      ...(!accessToken && guestEmail ? { email: guestEmail } : {}),
     }),
   });
 
@@ -102,11 +157,12 @@ export async function createProCheckoutSession(
 }
 
 export async function startProCheckout(
-  accessToken: string,
+  accessToken: string | null,
   billingCycle: EntryBillingCycle,
-  referralCode?: string | null
+  referralCode?: string | null,
+  guestEmail?: string | null
 ) {
-  const result = await createProCheckoutSession(accessToken, billingCycle, referralCode);
+  const result = await createProCheckoutSession(accessToken, billingCycle, referralCode, guestEmail);
 
   if (result.alreadySubscribed) {
     clearEntryIntent();
@@ -124,6 +180,11 @@ export async function startProCheckout(
 
   clearEntryIntent();
   window.location.href = result.url;
+}
+
+/** No account needed: straight to Stripe. The webhook creates the account after payment. */
+export async function startGuestProCheckout(billingCycle: EntryBillingCycle, email?: string | null) {
+  await startProCheckout(null, billingCycle, null, email ?? null);
 }
 
 /**
