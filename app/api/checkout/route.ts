@@ -3,7 +3,14 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@supabase/supabase-js';
-import { getStripe, PRICE_IDS } from '@/lib/stripe';
+import {
+  cycleForPriceId,
+  getStripe,
+  isBillingCycle,
+  priceIdForCycle,
+  type BillingCycle,
+} from '@/lib/stripe';
+import { buildGuestCheckoutParams, cleanEmail } from '@/lib/billing/checkoutSession';
 import {
   ensureStripeCustomerForCheckout,
   findEntitlingSubscriptionForCustomer,
@@ -25,12 +32,47 @@ function getServiceSupabase() {
   return createServiceClient(url, key);
 }
 
+/** Our own origin for Stripe redirects. Never the client-supplied Origin header. */
+function appUrlFor(request: NextRequest): string {
+  return (process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin).replace(/\/+$/, '');
+}
+
+/** Accepts { billingCycle } (preferred) or a legacy { priceId } from older clients. */
+function resolveCycle(body: any): BillingCycle | null {
+  if (isBillingCycle(body?.billingCycle)) return body.billingCycle;
+  return cycleForPriceId(typeof body?.priceId === 'string' ? body.priceId : null);
+}
+
+/**
+ * No account: go straight to Stripe. The webhook (checkout.session.completed) finds or
+ * creates the account for the paid email and grants Pro.
+ */
+async function createGuestCheckout(request: NextRequest, body: any, cycle: BillingCycle) {
+  const stripe = getStripe();
+  const params = buildGuestCheckoutParams({
+    cycle,
+    email: cleanEmail(body?.email),
+    appUrl: appUrlFor(request),
+  });
+  const session = await stripe.checkout.sessions.create(params);
+  return NextResponse.json({ sessionId: session.id, url: session.url, referralApplied: false });
+}
+
 export async function POST(request: NextRequest) {
   try {
+    const body = await request.json().catch(() => ({}));
+    const cycle = resolveCycle(body);
+    if (!cycle) {
+      return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
+    }
+
     const authHeader = request.headers.get('authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (!authHeader) {
+      return await createGuestCheckout(request, body, cycle);
+    }
+    if (!authHeader.startsWith('Bearer ')) {
       return NextResponse.json(
-        { error: 'Unauthorized - Missing token' },
+        { error: 'Unauthorized - Invalid token' },
         { status: 401 }
       );
     }
@@ -49,13 +91,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const { priceId, billingCycle, referralCode: rawReferralCode } = body;
-
-    const validPriceIds = Object.values(PRICE_IDS.pro);
-    if (!validPriceIds.includes(priceId)) {
-      return NextResponse.json({ error: 'Invalid price ID' }, { status: 400 });
-    }
+    const { referralCode: rawReferralCode } = body;
+    const billingCycle = cycle;
+    const priceId = priceIdForCycle(cycle);
 
     const stripe = getStripe();
     const serviceSupabase = getServiceSupabase();
@@ -172,8 +210,8 @@ export async function POST(request: NextRequest) {
         },
       ],
       mode: 'subscription',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL || request.headers.get('origin')}/props?sport=all&success=true&billing=${billingCycle}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || request.headers.get('origin')}/props?sport=all`,
+      success_url: `${appUrlFor(request)}/props?sport=all&success=true&billing=${billingCycle}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${appUrlFor(request)}/props?sport=all`,
       metadata: {
         user_id: user.id,
         billing_cycle: billingCycle,
