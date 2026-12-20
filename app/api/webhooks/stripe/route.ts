@@ -240,6 +240,25 @@ async function handleGuestCheckoutCompleted(
   );
   console.log('💳 Guest checkout:', { sessionId: session.id, ...result });
 
+  // Same as the logged-in path: if this email was already paying, cancel the duplicate
+  // subscription (and refund it) so nobody is billed twice.
+  if (result.status === 'fulfilled') {
+    try {
+      await reconcileUserSubscription(
+        supabaseAdmin,
+        {
+          userId: result.userId,
+          email: session.customer_details?.email ?? session.customer_email ?? null,
+          knownCustomerId:
+            typeof session.customer === 'string' ? session.customer : session.customer?.id,
+        },
+        { stripe: getStripe(), cancelDuplicates: true, persist: true }
+      );
+    } catch (reconcileError) {
+      console.error('⚠️ Guest checkout completed but reconcile failed:', reconcileError);
+    }
+  }
+
   if (result.status === 'fulfilled' && isPushoverConfigured()) {
     try {
       const cycle = session.metadata?.billing_cycle || 'unknown';

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type Stripe from 'stripe';
 import { cycleForPriceId, getStripe } from '@/lib/stripe';
+import { emailDuplicateRefund, refundDuplicateSubscriptionPayment } from '@/lib/billing/duplicateRefund';
 
 /** Statuses that grant Pro access in the app. */
 export const ENTITLING_STATUSES = new Set(['active', 'trialing']);
@@ -362,6 +363,27 @@ export async function cancelDuplicateSubscriptions(
     } catch (error: any) {
       console.error(
         `[stripeCustomer] Failed to cancel duplicate ${subscription.id}:`,
+        error?.message || error
+      );
+      continue;
+    }
+
+    // Refund the duplicate's recent payment and tell the customer. Never blocks the cancel.
+    try {
+      const refund = await refundDuplicateSubscriptionPayment(stripe, subscription);
+      if (refund) {
+        console.log(
+          `[stripeCustomer] Refunded ${refund.amount} ${refund.currency} for duplicate ${subscription.id} (${refund.refundId})`
+        );
+        try {
+          await emailDuplicateRefund(refund);
+        } catch (emailError: any) {
+          console.error('[stripeCustomer] Refund email failed:', emailError?.message || emailError);
+        }
+      }
+    } catch (error: any) {
+      console.error(
+        `[stripeCustomer] Cancelled duplicate ${subscription.id} but refund failed; refund it manually:`,
         error?.message || error
       );
     }

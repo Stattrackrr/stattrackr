@@ -291,3 +291,134 @@ describe('subscription changes', () => {
     expect(db.profile(guest.id)!.subscription_tier).toBe('free');
   });
 });
+
+describe('subscription events that arrive before checkout.session.completed', () => {
+  beforeEach(() => {
+    stripeState.addCustomer('cus_early', 'early@example.com');
+    stripeState.addSubscription({ id: 'sub_early', customer: 'cus_early', status: 'active', priceId: 'price_test_monthly' });
+  });
+  const completed = () =>
+    makeEvent(
+      'checkout.session.completed',
+      guestCheckoutSession({ email: 'early@example.com', customer: 'cus_early', subscription: 'sub_early' })
+    );
+
+  it('subscription.created first (no account yet): accepted, then checkout makes them Pro', async () => {
+    const sub = toStripeSubscription(stripeState.subscriptions.get('sub_early')!);
+    const early = await POST(webhookRequest(makeEvent('customer.subscription.created', sub)));
+    expect(early.status).toBe(200);
+    expect(db.authUsers).toHaveLength(0);
+
+    await POST(webhookRequest(completed()));
+    const user = db.authUsers.find((u) => u.email === 'early@example.com')!;
+    expect(db.profile(user.id)).toMatchObject({
+      subscription_tier: 'pro',
+      stripe_subscription_id: 'sub_early',
+    });
+    expect(sentEmails).toHaveLength(1);
+  });
+
+  it('subscription.updated (past_due) first: checkout applies the live status, not a stale one', async () => {
+    stripeState.subscriptions.get('sub_early')!.status = 'past_due';
+    const sub = toStripeSubscription(stripeState.subscriptions.get('sub_early')!);
+    await POST(webhookRequest(makeEvent('customer.subscription.updated', sub)));
+    await POST(webhookRequest(completed()));
+    const user = db.authUsers.find((u) => u.email === 'early@example.com')!;
+    expect(db.profile(user.id)!.subscription_tier).toBe('free');
+  });
+
+  it('subscription.deleted first: the late checkout event does not grant Pro', async () => {
+    stripeState.subscriptions.get('sub_early')!.status = 'canceled';
+    const sub = toStripeSubscription(stripeState.subscriptions.get('sub_early')!);
+    await POST(webhookRequest(makeEvent('customer.subscription.deleted', sub)));
+    await POST(webhookRequest(completed()));
+    const user = db.authUsers.find((u) => u.email === 'early@example.com')!;
+    expect(db.profile(user.id)!.subscription_tier).toBe('free');
+  });
+
+  it('subscription.created first for an email that already has an account: upgrades it once', async () => {
+    const existingId = db.addUser('early@example.com');
+    const sub = toStripeSubscription(stripeState.subscriptions.get('sub_early')!);
+    await POST(webhookRequest(makeEvent('customer.subscription.created', sub)));
+    expect(db.profile(existingId)!.subscription_tier).toBe('pro'); // found by customer email
+    await POST(webhookRequest(completed()));
+    expect(db.authUsers).toHaveLength(1);
+    expect(db.profile(existingId)).toMatchObject({ subscription_tier: 'pro', stripe_subscription_id: 'sub_early' });
+  });
+});
+
+describe('double payment', () => {
+  let userId: string;
+  beforeEach(() => {
+    userId = db.addUser('twice@example.com', {
+      subscription_tier: 'pro',
+      subscription_status: 'active',
+      stripe_customer_id: 'cus_old',
+      stripe_subscription_id: 'sub_old',
+    });
+    stripeState.addCustomer('cus_old', 'twice@example.com', { supabase_user_id: userId });
+    stripeState.addSubscription({
+      id: 'sub_old', customer: 'cus_old', status: 'active', priceId: 'price_test_monthly', created: 1_700_000_000,
+    });
+    // Second payment, e.g. email typed into Stripe instead of the survey, so the pre-check couldn't stop it.
+    stripeState.addCustomer('cus_dup', 'twice@example.com');
+    stripeState.addSubscription({
+      id: 'sub_dup', customer: 'cus_dup', status: 'active', priceId: 'price_test_monthly', created: 1_700_100_000,
+    });
+  });
+  const dupEvent = (id?: string) =>
+    makeEvent(
+      'checkout.session.completed',
+      guestCheckoutSession({ email: 'twice@example.com', customer: 'cus_dup', subscription: 'sub_dup' }),
+      id
+    );
+
+  it('cancels the duplicate, refunds its payment and emails the customer', async () => {
+    stripeState.addPaidInvoice('sub_old', { amount: 2000, email: 'twice@example.com', daysAgo: 3 });
+    await POST(webhookRequest(dupEvent()));
+
+    expect(db.authUsers).toHaveLength(1);
+    const cancelled = ['sub_old', 'sub_dup'].filter(
+      (id) => stripeState.subscriptions.get(id)!.status === 'canceled'
+    );
+    expect(cancelled).toEqual(['sub_old']);
+    expect(stripeState.refunds).toHaveLength(1);
+    expect(stripeState.refunds[0]).toMatchObject({ payment_intent: 'pi_sub_old', amount: 2000 });
+    expect(db.profile(userId)).toMatchObject({ subscription_tier: 'pro', stripe_subscription_id: 'sub_dup' });
+
+    const refundEmails = sentEmails.filter((e) => /refunded/i.test(e.subject));
+    expect(refundEmails).toHaveLength(1);
+    expect(refundEmails[0].to).toBe('twice@example.com');
+    expect(refundEmails[0].html).toContain('20.00 AUD');
+  });
+
+  it('refunds and emails only once when events repeat', async () => {
+    stripeState.addPaidInvoice('sub_old', { email: 'twice@example.com', daysAgo: 3 });
+    await POST(webhookRequest(dupEvent('evt_dup_1')));
+    await POST(webhookRequest(dupEvent('evt_dup_1'))); // same event re-delivered
+    await POST(webhookRequest(dupEvent('evt_dup_2'))); // different event, same session
+    const sub = toStripeSubscription(stripeState.subscriptions.get('sub_dup')!);
+    await POST(webhookRequest(makeEvent('customer.subscription.updated', sub)));
+
+    expect(stripeState.refunds).toHaveLength(1);
+    expect(sentEmails.filter((e) => /refunded/i.test(e.subject))).toHaveLength(1);
+  });
+
+  it('does not auto-refund a payment older than the refund window', async () => {
+    stripeState.addPaidInvoice('sub_old', { email: 'twice@example.com', daysAgo: 90 });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await POST(webhookRequest(dupEvent()));
+    expect(stripeState.subscriptions.get('sub_old')!.status).toBe('canceled');
+    expect(stripeState.refunds).toHaveLength(0);
+    expect(sentEmails.filter((e) => /refunded/i.test(e.subject))).toHaveLength(0);
+    expect(warn.mock.calls.flat().join(' ')).toMatch(/Review manually/);
+  });
+
+  it('skips the refund (and email) if that payment was already refunded', async () => {
+    stripeState.addPaidInvoice('sub_old', { email: 'twice@example.com', daysAgo: 3 });
+    stripeState.refunds.push({ id: 're_manual', payment_intent: 'pi_sub_old', amount: 2000, currency: 'aud' });
+    await POST(webhookRequest(dupEvent()));
+    expect(stripeState.refunds).toHaveLength(1);
+    expect(sentEmails.filter((e) => /refunded/i.test(e.subject))).toHaveLength(0);
+  });
+});
