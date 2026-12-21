@@ -1,0 +1,83 @@
+{
+  "mode": "player",
+  "playerName": "Brody Nunn",
+  "team": "Cairns Taipans",
+  "years": [
+    2026
+  ],
+  "gamesUsed": 1,
+  "fixturesFetched": 0,
+  "fixturesCached": 1,
+  "shotCount": 3,
+  "zones": [
+    {
+      "zone": "restricted",
+      "label": "Restricted",
+      "fga": 0,
+      "fgm": 0,
+      "fgPct": 0,
+      "share": 0
+    },
+    {
+      "zone": "paint",
+      "label": "Paint",
+      "fga": 1,
+      "fgm": 1,
+      "fgPct": 100,
+      "share": 33.33333333333333
+    },
+    {
+      "zone": "midRange",
+      "label": "Mid-Range",
+      "fga": 0,
+      "fgm": 0,
+      "fgPct": 0,
+      "share": 0
+    },
+    {
+      "zone": "leftCorner3",
+      "label": "Left Corner 3",
+      "fga": 0,
+      "fgm": 0,
+      "fgPct": 0,
+      "share": 0
+    },
+    {
+      "zone": "rightCorner3",
+      "label": "Right Corner 3",
+      "fga": 1,
+      "fgm": 0,
+      "fgPct": 0,
+      "share": 33.33333333333333
+    },
+    {
+      "zone": "aboveBreak3",
+      "label": "Above Break 3",
+      "fga": 1,
+      "fgm": 0,
+      "fgPct": 0,
+      "share": 33.33333333333333
+    }
+  ],
+  "points": [
+    [
+      12.85,
+      6.8,
+      0,
+      1
+    ],
+    [
+      7.34,
+      4.03,
+      1,
+      0
+    ],
+    [
+      11.43,
+      8.08,
+      0,
+      1
+    ]
+  ],
+  "generatedAt": "2026-12-21T05:08:43.532Z"
+}

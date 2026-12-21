@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 /**
- * Build NBL27 roster from the official NBL Roster Tracker article,
- * matched to Rosetta player IDs where possible.
+ * Build NBL27 roster from the official NBL Roster Tracker article when that
+ * page still lists clubs, otherwise from the live Rosetta season roster.
  *
  * Writes:
  *   data/nbl-roster-2026.json
@@ -14,130 +14,22 @@ import path from 'path';
 import { fetchNblSeasonPlayers, fetchNblTeamRoster } from '../lib/nbl/rosettaPlayer';
 import { fetchRosettaJson } from '../lib/nbl/rosettaHttp';
 import {
+  MIN_TRACKER_TEAMS,
+  NBL27_TEAM_TO_COACH,
+  NBL27_TRACKER_URL,
+  cleanText,
+  parseTrackerPage,
+  type TrackerTeam,
+} from '../lib/nbl/nblRosterTracker';
+import {
   NBL_CLUBS,
   NBL_CURRENT_SEASON_YEAR,
+  isCurrentNblClubId,
   nblSeasonLabel,
-  normalizeTeamKey,
 } from '../lib/nblTeamCanonical';
-
-const TRACKER_URL =
-  'https://nbl.com.au/news/nbl27-roster-tracker-every-signing-extension-and-departure';
+import type { RosettaRosterEntry } from '../lib/nbl/rosettaTypes';
 
 const YEAR = NBL_CURRENT_SEASON_YEAR; // 2026 = NBL27
-
-const COACH_TO_TEAM: Record<string, string> = {
-  'trevor gleeson': 'Adelaide 36ers',
-  'will weaver': 'Brisbane Bullets',
-  'adam forde': 'Cairns Taipans',
-  'justin tatum': 'Illawarra Hawks',
-  'jacob chance': 'Melbourne United',
-  'gordon herbert': 'New Zealand Breakers',
-  'john rillie': 'Perth Wildcats',
-  'josh king': 'South East Melbourne Phoenix',
-  'brian goorjian': 'Sydney Kings',
-  'scott roth': 'Tasmania JackJumpers',
-};
-
-type TrackerPlayer = {
-  name: string;
-  status: 'contracted' | 'incoming';
-  note: string | null;
-};
-
-type TrackerTeam = {
-  team: string;
-  headCoach: string;
-  players: TrackerPlayer[];
-};
-
-function stripHtml(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
-    .replace(/<\/div>/gi, '\n')
-    .replace(/<\/h[1-6]>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#x27;/g, "'")
-    .replace(/&amp;/g, '&')
-    .replace(/&rsquo;/g, "'")
-    .replace(/&lsquo;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/\u2019/g, "'")
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/[ \t]{2,}/g, ' ');
-}
-
-function cleanText(value: string): string {
-  return String(value || '')
-    .replace(/[\u200b-\u200d\ufeff\u00a0]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function parsePlayerList(raw: string, status: TrackerPlayer['status']): TrackerPlayer[] {
-  const cleaned = cleanText(raw.replace(/\n+/g, ' '));
-  return cleaned
-    .split(',')
-    .map((part) => cleanText(part))
-    .filter(Boolean)
-    .map((part) => {
-      // e.g. "Bul Kuol (Sydney Kings)", "John Jenkins III (IP)", "Kuol*"
-      const noteMatch = part.match(/\(([^)]+)\)\s*$/);
-      const note = noteMatch ? cleanText(noteMatch[1]) : null;
-      let name = part.replace(/\([^)]*\)\s*$/, '').replace(/\*+$/g, '');
-      name = cleanText(name.replace(/,+/g, ''));
-      return { name, status, note };
-    })
-    .filter((p) => {
-      if (!p.name) return false;
-      if (/^head coach$/i.test(p.name)) return false;
-      if (p.note && /head coach/i.test(p.note)) return false;
-      return true;
-    });
-}
-
-function parseTracker(text: string): TrackerTeam[] {
-  const teams: TrackerTeam[] = [];
-  // Split on Head coach blocks
-  const parts = text.split(/Head coach:\s*/i).slice(1);
-  for (const part of parts) {
-    const coachLine = part.split('\n')[0]?.trim() || '';
-    const coach = coachLine.replace(/\s+/g, ' ').trim();
-    const coachKey = coach.toLowerCase();
-    const team = COACH_TO_TEAM[coachKey];
-    if (!team) {
-      console.warn(`Unknown coach block: ${coach}`);
-      continue;
-    }
-
-    const contractedMatch = part.match(/Contracted:\s*([\s\S]*?)(?:Incoming:|Departed:|Free Agents:|Potential depth chart:|$)/i);
-    const incomingMatch = part.match(/Incoming:\s*([\s\S]*?)(?:Departed:|Free Agents:|Potential depth chart:|$)/i);
-
-    const contracted = contractedMatch ? parsePlayerList(contractedMatch[1], 'contracted') : [];
-    const incoming = incomingMatch
-      ? parsePlayerList(incomingMatch[1], 'incoming')
-      : [];
-
-    // Dedupe by normalized name, prefer contracted over incoming
-    const byName = new Map<string, TrackerPlayer>();
-    for (const p of [...incoming, ...contracted]) {
-      const key = normalizeTeamKey(p.name);
-      if (!key) continue;
-      byName.set(key, p);
-    }
-
-    teams.push({
-      team,
-      headCoach: coach,
-      players: [...byName.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    });
-  }
-  return teams;
-}
 
 function normalizePlayerName(name: string): string {
   return cleanText(name)
@@ -158,7 +50,6 @@ function nameKeys(name: string): string[] {
   if (parts.length >= 2) {
     keys.add(`${parts[0]} ${parts[parts.length - 1]}`);
     keys.add(`${parts[parts.length - 1]} ${parts[0]}`);
-    // Dan <-> Daniel, Will <-> William, Johny <-> Johnny
     const aliases: Record<string, string[]> = {
       dan: ['daniel'],
       daniel: ['dan'],
@@ -189,6 +80,45 @@ type IdHit = {
   imageUrl: string | null;
 };
 
+type RosterRow = {
+  playerId: string | null;
+  name: string;
+  team: string;
+  teamCode: string | null;
+  teamId: string | null;
+  position: string | null;
+  jersey: string | null;
+  imageUrl: string | null;
+  trackerStatus: 'contracted' | 'incoming';
+  trackerNote: string | null;
+  idSource: 'rosetta' | 'unmatched';
+};
+
+function playerName(entry: RosettaRosterEntry): string {
+  return (
+    entry.player.full_name ||
+    `${entry.player.first_name || ''} ${entry.player.last_name || ''}`.trim()
+  );
+}
+
+function hitFromEntry(entry: RosettaRosterEntry, fallbackTeam?: { name: string; code: string; id: string }): IdHit {
+  return {
+    playerId: entry.player.id,
+    name: playerName(entry),
+    team: entry.team?.name ?? fallbackTeam?.name ?? null,
+    teamCode: entry.team?.team_code ?? fallbackTeam?.code ?? null,
+    teamId: entry.team?.id ?? fallbackTeam?.id ?? null,
+    position: entry.playing_position ?? entry.player.playing_position ?? null,
+    jersey:
+      entry.jersey_number != null
+        ? String(entry.jersey_number)
+        : entry.player.latest_jersey_number != null
+          ? String(entry.player.latest_jersey_number)
+          : null,
+    imageUrl: entry.player.external_player_image ?? entry.player.image ?? null,
+  };
+}
+
 async function buildRosettaIndex(): Promise<Map<string, IdHit>> {
   const index = new Map<string, IdHit>();
 
@@ -198,37 +128,13 @@ async function buildRosettaIndex(): Promise<Map<string, IdHit>> {
     }
   };
 
-  // Current season + per-club
   const season = (await fetchNblSeasonPlayers(YEAR)) || [];
-  for (const r of season) {
-    add({
-      playerId: r.player.id,
-      name: r.player.full_name || `${r.player.first_name || ''} ${r.player.last_name || ''}`.trim(),
-      team: r.team?.name ?? null,
-      teamCode: r.team?.team_code ?? null,
-      teamId: r.team?.id ?? null,
-      position: r.playing_position ?? r.player.playing_position ?? null,
-      jersey: r.jersey_number != null ? String(r.jersey_number) : r.player.latest_jersey_number != null ? String(r.player.latest_jersey_number) : null,
-      imageUrl: r.player.external_player_image ?? r.player.image ?? null,
-    });
-  }
+  for (const r of season) add(hitFromEntry(r));
   for (const club of NBL_CLUBS) {
     const rows = (await fetchNblTeamRoster(club.id, YEAR)) || [];
-    for (const r of rows) {
-      add({
-        playerId: r.player.id,
-        name: r.player.full_name || `${r.player.first_name || ''} ${r.player.last_name || ''}`.trim(),
-        team: r.team?.name ?? club.name,
-        teamCode: r.team?.team_code ?? club.code,
-        teamId: r.team?.id ?? club.id,
-        position: r.playing_position ?? r.player.playing_position ?? null,
-        jersey: r.jersey_number != null ? String(r.jersey_number) : null,
-        imageUrl: r.player.external_player_image ?? r.player.image ?? null,
-      });
-    }
+    for (const r of rows) add(hitFromEntry(r, club));
   }
 
-  // Prior season rosters for ID continuity
   for (const y of [2025, 2024, 2023]) {
     const file = path.join(process.cwd(), 'data', `nbl-roster-${y}.json`);
     if (!fs.existsSync(file)) continue;
@@ -262,7 +168,6 @@ async function buildRosettaIndex(): Promise<Map<string, IdHit>> {
     }
   }
 
-  // Global player directory
   const global = await fetchRosettaJson<Array<{ player?: Record<string, unknown> }>>('nbl/players');
   if (global.ok && Array.isArray(global.data)) {
     for (const row of global.data) {
@@ -291,50 +196,160 @@ async function buildRosettaIndex(): Promise<Map<string, IdHit>> {
   return index;
 }
 
+function existingCoachByTeam(): Map<string, string> {
+  const coaches = new Map<string, string>();
+  const file = path.join(process.cwd(), 'data', `nbl-rosters-by-team-${YEAR}.json`);
+  if (!fs.existsSync(file)) return coaches;
+  try {
+    const json = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      teams?: Array<{ team?: string; headCoach?: string }>;
+    };
+    for (const team of json.teams || []) {
+      if (team.team && team.headCoach) coaches.set(team.team, team.headCoach);
+    }
+  } catch {
+    /* ignore */
+  }
+  return coaches;
+}
+
+async function loadTrackerTeams(): Promise<TrackerTeam[]> {
+  console.log('Fetching NBL27 roster tracker…');
+  try {
+    const res = await fetch(NBL27_TRACKER_URL, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        Accept: 'text/html',
+      },
+    });
+    if (!res.ok) {
+      console.warn(`Tracker HTTP ${res.status}; falling back to Rosetta roster`);
+      return [];
+    }
+    const page = await res.text();
+    const trackerTeams = parseTrackerPage(page);
+    if (trackerTeams.length < MIN_TRACKER_TEAMS) {
+      console.warn(
+        `Tracker article listed ${trackerTeams.length} teams; falling back to Rosetta season roster`
+      );
+      return [];
+    }
+    console.log(`Parsed ${trackerTeams.length} teams from tracker`);
+    return trackerTeams;
+  } catch (error) {
+    console.warn('Tracker fetch failed; falling back to Rosetta roster', error);
+    return [];
+  }
+}
+
+async function rosettaTeams(): Promise<TrackerTeam[]> {
+  const coaches = existingCoachByTeam();
+  const seasonPlayers = ((await fetchNblSeasonPlayers(YEAR)) || []).filter((r) =>
+    isCurrentNblClubId(r.team?.id)
+  );
+  const teams: TrackerTeam[] = [];
+  for (const club of NBL_CLUBS) {
+    const clubRows = ((await fetchNblTeamRoster(club.id, YEAR)) || []).filter((r) =>
+      isCurrentNblClubId(r.team?.id ?? club.id)
+    );
+    const rows =
+      clubRows.length > 0 ? clubRows : seasonPlayers.filter((r) => r.team?.id === club.id);
+    const players = rows
+      .map((r) => ({
+        name: playerName(r),
+        status: 'contracted' as const,
+        note: null,
+      }))
+      .filter((p) => p.name)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    teams.push({
+      team: club.name,
+      headCoach: coaches.get(club.name) || NBL27_TEAM_TO_COACH[club.name] || '',
+      players,
+    });
+  }
+  return teams;
+}
+
+function writeRosterFiles(
+  source: string,
+  byTeam: Array<{
+    team: string;
+    teamCode: string;
+    teamId: string;
+    headCoach: string;
+    playerCount: number;
+    players: RosterRow[];
+  }>,
+  flatPlayers: RosterRow[]
+) {
+  const rosterFile = path.join(process.cwd(), 'data', `nbl-roster-${YEAR}.json`);
+  fs.writeFileSync(
+    rosterFile,
+    JSON.stringify(
+      {
+        year: YEAR,
+        seasonLabel: nblSeasonLabel(YEAR),
+        generatedAt: new Date().toISOString(),
+        source,
+        trackerUrl: NBL27_TRACKER_URL,
+        playerCount: flatPlayers.length,
+        matchedPlayerIds: flatPlayers.filter((p) => p.playerId).length,
+        unmatchedPlayers: flatPlayers.filter((p) => !p.playerId).length,
+        players: flatPlayers,
+      },
+      null,
+      2
+    )
+  );
+
+  const byTeamFile = path.join(process.cwd(), 'data', `nbl-rosters-by-team-${YEAR}.json`);
+  fs.writeFileSync(
+    byTeamFile,
+    JSON.stringify(
+      {
+        year: YEAR,
+        seasonLabel: nblSeasonLabel(YEAR),
+        generatedAt: new Date().toISOString(),
+        source,
+        trackerUrl: NBL27_TRACKER_URL,
+        teamCount: byTeam.length,
+        teams: byTeam,
+      },
+      null,
+      2
+    )
+  );
+
+  console.log(
+    `Wrote ${rosterFile} (${flatPlayers.length} players, ${flatPlayers.filter((p) => p.playerId).length} matched IDs)`
+  );
+  console.log(`Wrote ${byTeamFile}`);
+}
+
 async function main() {
-  console.log(`Fetching NBL27 roster tracker…`);
-  const res = await fetch(TRACKER_URL, {
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      Accept: 'text/html',
-    },
-  });
-  if (!res.ok) throw new Error(`Tracker HTTP ${res.status}`);
-  const html = await res.text();
-  const text = stripHtml(html);
-  const trackerTeams = parseTracker(text);
-  if (trackerTeams.length < 8) {
-    throw new Error(`Failed to parse tracker teams (got ${trackerTeams.length})`);
+  const trackerTeams = await loadTrackerTeams();
+  const usingTracker = trackerTeams.length >= MIN_TRACKER_TEAMS;
+  const teams = usingTracker ? trackerTeams : await rosettaTeams();
+  if (teams.filter((t) => t.players.length > 0).length < MIN_TRACKER_TEAMS) {
+    throw new Error(`NBL27 roster unavailable from tracker and Rosetta (got ${teams.length} teams)`);
   }
 
-  console.log(`Parsed ${trackerTeams.length} teams from tracker`);
   const index = await buildRosettaIndex();
   console.log(`Rosetta name index size: ${index.size}`);
+  console.log(`Building NBL27 roster from ${usingTracker ? 'tracker' : 'Rosetta'}`);
 
-  const flatPlayers: Array<{
-    playerId: string | null;
-    name: string;
-    team: string;
-    teamCode: string | null;
-    teamId: string | null;
-    position: string | null;
-    jersey: string | null;
-    imageUrl: string | null;
-    trackerStatus: 'contracted' | 'incoming';
-    trackerNote: string | null;
-    idSource: 'rosetta' | 'unmatched';
-  }> = [];
-
+  const flatPlayers: RosterRow[] = [];
   const byTeam = [];
 
   for (const club of NBL_CLUBS) {
-    const block = trackerTeams.find((t) => t.team === club.name);
+    const block = teams.find((t) => t.team === club.name);
     if (!block) {
-      console.warn(`No tracker block for ${club.name}`);
+      console.warn(`No roster block for ${club.name}`);
       continue;
     }
-    const teamPlayers = [];
+    const teamPlayers: RosterRow[] = [];
     for (const tp of block.players) {
       let hit: IdHit | null = null;
       for (const key of nameKeys(tp.name)) {
@@ -343,7 +358,7 @@ async function main() {
           break;
         }
       }
-      const row = {
+      const row: RosterRow = {
         playerId: hit?.playerId ?? null,
         name: hit?.name || tp.name,
         team: club.name,
@@ -354,7 +369,7 @@ async function main() {
         imageUrl: hit?.imageUrl ?? null,
         trackerStatus: tp.status,
         trackerNote: tp.note,
-        idSource: hit ? ('rosetta' as const) : ('unmatched' as const),
+        idSource: hit ? 'rosetta' : 'unmatched',
       };
       teamPlayers.push(row);
       flatPlayers.push(row);
@@ -375,50 +390,20 @@ async function main() {
     );
   }
 
+  if (byTeam.length < MIN_TRACKER_TEAMS || flatPlayers.length < 80) {
+    throw new Error(
+      `NBL27 roster too small after build (${byTeam.length} teams, ${flatPlayers.length} players)`
+    );
+  }
+
   flatPlayers.sort((a, b) => a.name.localeCompare(b.name));
-
-  const rosterFile = path.join(process.cwd(), 'data', `nbl-roster-${YEAR}.json`);
-  fs.writeFileSync(
-    rosterFile,
-    JSON.stringify(
-      {
-        year: YEAR,
-        seasonLabel: nblSeasonLabel(YEAR),
-        generatedAt: new Date().toISOString(),
-        source: 'nbl.com.au roster tracker + rosetta.nbl.com.au',
-        trackerUrl: TRACKER_URL,
-        playerCount: flatPlayers.length,
-        matchedPlayerIds: flatPlayers.filter((p) => p.playerId).length,
-        unmatchedPlayers: flatPlayers.filter((p) => !p.playerId).length,
-        players: flatPlayers,
-      },
-      null,
-      2
-    )
+  writeRosterFiles(
+    usingTracker
+      ? 'nbl.com.au roster tracker + rosetta.nbl.com.au'
+      : 'rosetta.nbl.com.au (tracker lists unavailable)',
+    byTeam,
+    flatPlayers
   );
-
-  const byTeamFile = path.join(process.cwd(), 'data', `nbl-rosters-by-team-${YEAR}.json`);
-  fs.writeFileSync(
-    byTeamFile,
-    JSON.stringify(
-      {
-        year: YEAR,
-        seasonLabel: nblSeasonLabel(YEAR),
-        generatedAt: new Date().toISOString(),
-        source: 'nbl.com.au roster tracker + rosetta.nbl.com.au',
-        trackerUrl: TRACKER_URL,
-        teamCount: byTeam.length,
-        teams: byTeam,
-      },
-      null,
-      2
-    )
-  );
-
-  console.log(
-    `Wrote ${rosterFile} (${flatPlayers.length} players, ${flatPlayers.filter((p) => p.playerId).length} matched IDs)`
-  );
-  console.log(`Wrote ${byTeamFile}`);
 }
 
 main().catch((err) => {

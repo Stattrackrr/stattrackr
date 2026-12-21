@@ -1,8 +1,8 @@
 {
   "year": 2026,
-  "generatedAt": "2026-11-24T23:01:53.837Z",
+  "generatedAt": "2026-12-21T05:08:22.699Z",
   "source": "embed-api.eui.connect.sportradar.com",
-  "gameCount": 22,
+  "gameCount": 96,
   "games": {
     "36e225dc-58ad-11f1-b0d4-e94b8c35b649": {
       "home_q1": 32,
@@ -223,6 +223,746 @@
       "visitor_q2": 18,
       "visitor_q3": 32,
       "visitor_q4": 23
+    },
+    "375df79f-58ad-11f1-b396-39b3918ccc00": {
+      "home_q1": 23,
+      "home_q2": 15,
+      "home_q3": 22,
+      "home_q4": 12,
+      "visitor_q1": 25,
+      "visitor_q2": 26,
+      "visitor_q3": 13,
+      "visitor_q4": 22
+    },
+    "3761d184-58ad-11f1-84ea-411a11259918": {
+      "home_q1": 33,
+      "home_q2": 30,
+      "home_q3": 23,
+      "home_q4": 26,
+      "visitor_q1": 27,
+      "visitor_q2": 23,
+      "visitor_q3": 23,
+      "visitor_q4": 24
+    },
+    "3757e2b3-58ad-11f1-801d-e3b03d7fb141": {
+      "home_q1": 40,
+      "home_q2": 27,
+      "home_q3": 19,
+      "home_q4": 27,
+      "visitor_q1": 16,
+      "visitor_q2": 26,
+      "visitor_q3": 32,
+      "visitor_q4": 34
+    },
+    "375a042e-58ad-11f1-a652-5bbfc6dce39b": {
+      "home_q1": 20,
+      "home_q2": 28,
+      "home_q3": 24,
+      "home_q4": 29,
+      "visitor_q1": 33,
+      "visitor_q2": 23,
+      "visitor_q3": 11,
+      "visitor_q4": 27
+    },
+    "3755d06f-58ad-11f1-9b2c-679c79eacdbc": {
+      "home_q1": 21,
+      "home_q2": 23,
+      "home_q3": 25,
+      "home_q4": 35,
+      "visitor_q1": 23,
+      "visitor_q2": 30,
+      "visitor_q3": 25,
+      "visitor_q4": 26
+    },
+    "3754e87b-58ad-11f1-bcdd-c1f492925f49": {
+      "home_q1": 23,
+      "home_q2": 30,
+      "home_q3": 19,
+      "home_q4": 25,
+      "visitor_q1": 9,
+      "visitor_q2": 17,
+      "visitor_q3": 32,
+      "visitor_q4": 12
+    },
+    "37529d1c-58ad-11f1-8656-3fa3ca05d3dc": {
+      "home_q1": 24,
+      "home_q2": 27,
+      "home_q3": 15,
+      "home_q4": 22,
+      "visitor_q1": 19,
+      "visitor_q2": 32,
+      "visitor_q3": 25,
+      "visitor_q4": 21
+    },
+    "37510e22-58ad-11f1-b8d1-0361ae94d7e7": {
+      "home_q1": 23,
+      "home_q2": 32,
+      "home_q3": 26,
+      "home_q4": 23,
+      "visitor_q1": 24,
+      "visitor_q2": 33,
+      "visitor_q3": 26,
+      "visitor_q4": 24
+    },
+    "37788a52-58ad-11f1-b28e-b7b6f460181f": {
+      "home_q1": 18,
+      "home_q2": 20,
+      "home_q3": 12,
+      "home_q4": 31,
+      "visitor_q1": 19,
+      "visitor_q2": 33,
+      "visitor_q3": 22,
+      "visitor_q4": 13
+    },
+    "3754cc1a-58ad-11f1-bc46-67e3bf80bedf": {
+      "home_q1": 30,
+      "home_q2": 27,
+      "home_q3": 31,
+      "home_q4": 21,
+      "visitor_q1": 13,
+      "visitor_q2": 30,
+      "visitor_q3": 20,
+      "visitor_q4": 23
+    },
+    "375da128-58ad-11f1-86da-f1316c48f9c2": {
+      "home_q1": 16,
+      "home_q2": 16,
+      "home_q3": 12,
+      "home_q4": 18,
+      "visitor_q1": 18,
+      "visitor_q2": 24,
+      "visitor_q3": 25,
+      "visitor_q4": 16
+    },
+    "3747bba2-58ad-11f1-b586-c9fe4bf38829": {
+      "home_q1": 28,
+      "home_q2": 24,
+      "home_q3": 27,
+      "home_q4": 26,
+      "visitor_q1": 26,
+      "visitor_q2": 25,
+      "visitor_q3": 29,
+      "visitor_q4": 14
+    },
+    "3752cf25-58ad-11f1-9654-2942781e7154": {
+      "home_q1": 29,
+      "home_q2": 20,
+      "home_q3": 24,
+      "home_q4": 16,
+      "visitor_q1": 25,
+      "visitor_q2": 23,
+      "visitor_q3": 17,
+      "visitor_q4": 25
+    },
+    "374e0e41-58ad-11f1-a41a-bf8ef84c1f3a": {
+      "home_q1": 26,
+      "home_q2": 23,
+      "home_q3": 23,
+      "home_q4": 29,
+      "visitor_q1": 18,
+      "visitor_q2": 30,
+      "visitor_q3": 18,
+      "visitor_q4": 15
+    },
+    "37754382-58ad-11f1-a2bf-754528413e51": {
+      "home_q1": 27,
+      "home_q2": 16,
+      "home_q3": 31,
+      "home_q4": 18,
+      "visitor_q1": 21,
+      "visitor_q2": 28,
+      "visitor_q3": 21,
+      "visitor_q4": 17
+    },
+    "37770bc1-58ad-11f1-a93a-ebcda8a5e5b1": {
+      "home_q1": 34,
+      "home_q2": 24,
+      "home_q3": 17,
+      "home_q4": 28,
+      "visitor_q1": 32,
+      "visitor_q2": 34,
+      "visitor_q3": 11,
+      "visitor_q4": 35
+    },
+    "3751fcc5-58ad-11f1-a32f-279e256f2655": {
+      "home_q1": 19,
+      "home_q2": 26,
+      "home_q3": 21,
+      "home_q4": 34,
+      "visitor_q1": 23,
+      "visitor_q2": 22,
+      "visitor_q3": 22,
+      "visitor_q4": 20
+    },
+    "37509e79-58ad-11f1-9e3b-fbbd24deadd3": {
+      "home_q1": 19,
+      "home_q2": 24,
+      "home_q3": 30,
+      "home_q4": 26,
+      "visitor_q1": 24,
+      "visitor_q2": 33,
+      "visitor_q3": 24,
+      "visitor_q4": 26
+    },
+    "3747bbe2-58ad-11f1-a09d-892c4438c413": {
+      "home_q1": 26,
+      "home_q2": 27,
+      "home_q3": 21,
+      "home_q4": 16,
+      "visitor_q1": 25,
+      "visitor_q2": 26,
+      "visitor_q3": 27,
+      "visitor_q4": 21
+    },
+    "374bfa7a-58ad-11f1-80a5-a590ae8a6049": {
+      "home_q1": 21,
+      "home_q2": 27,
+      "home_q3": 20,
+      "home_q4": 18,
+      "visitor_q1": 27,
+      "visitor_q2": 12,
+      "visitor_q3": 15,
+      "visitor_q4": 21
+    },
+    "374c5a9d-58ad-11f1-8829-1daf76a0ede8": {
+      "home_q1": 30,
+      "home_q2": 24,
+      "home_q3": 33,
+      "home_q4": 28,
+      "visitor_q1": 26,
+      "visitor_q2": 26,
+      "visitor_q3": 23,
+      "visitor_q4": 29
+    },
+    "37514d45-58ad-11f1-917b-0f009f2e4d02": {
+      "home_q1": 24,
+      "home_q2": 26,
+      "home_q3": 21,
+      "home_q4": 21,
+      "visitor_q1": 31,
+      "visitor_q2": 28,
+      "visitor_q3": 16,
+      "visitor_q4": 20
+    },
+    "3748a57b-58ad-11f1-a4fa-fb9d3a8baf78": {
+      "home_q1": 21,
+      "home_q2": 23,
+      "home_q3": 14,
+      "home_q4": 27,
+      "visitor_q1": 21,
+      "visitor_q2": 33,
+      "visitor_q3": 19,
+      "visitor_q4": 28
+    },
+    "3748b33b-58ad-11f1-9f9a-71e9315f7411": {
+      "home_q1": 23,
+      "home_q2": 23,
+      "home_q3": 25,
+      "home_q4": 32,
+      "visitor_q1": 26,
+      "visitor_q2": 23,
+      "visitor_q3": 24,
+      "visitor_q4": 24
+    },
+    "37726ee0-58ad-11f1-8d86-85bf0639ac6b": {
+      "home_q1": 20,
+      "home_q2": 23,
+      "home_q3": 29,
+      "home_q4": 23,
+      "visitor_q1": 17,
+      "visitor_q2": 19,
+      "visitor_q3": 20,
+      "visitor_q4": 26
+    },
+    "37779e30-58ad-11f1-a2d6-d729b42cc855": {
+      "home_q1": 25,
+      "home_q2": 26,
+      "home_q3": 22,
+      "home_q4": 25,
+      "visitor_q1": 16,
+      "visitor_q2": 26,
+      "visitor_q3": 28,
+      "visitor_q4": 20
+    },
+    "3750b552-58ad-11f1-a12d-7ddf75ccac0d": {
+      "home_q1": 24,
+      "home_q2": 26,
+      "home_q3": 24,
+      "home_q4": 20,
+      "visitor_q1": 20,
+      "visitor_q2": 24,
+      "visitor_q3": 22,
+      "visitor_q4": 25
+    },
+    "37470d73-58ad-11f1-9bf1-130129845108": {
+      "home_q1": 26,
+      "home_q2": 26,
+      "home_q3": 14,
+      "home_q4": 26,
+      "visitor_q1": 21,
+      "visitor_q2": 29,
+      "visitor_q3": 29,
+      "visitor_q4": 25
+    },
+    "3746a5e8-58ad-11f1-8707-7d800a023985": {
+      "home_q1": 21,
+      "home_q2": 24,
+      "home_q3": 20,
+      "home_q4": 22,
+      "visitor_q1": 20,
+      "visitor_q2": 25,
+      "visitor_q3": 19,
+      "visitor_q4": 23
+    },
+    "3743885e-58ad-11f1-b2f7-c9ba3efad88d": {
+      "home_q1": 26,
+      "home_q2": 24,
+      "home_q3": 19,
+      "home_q4": 23,
+      "visitor_q1": 30,
+      "visitor_q2": 18,
+      "visitor_q3": 18,
+      "visitor_q4": 26
+    },
+    "3748f8f0-58ad-11f1-bb02-b15d4ea6aed8": {
+      "home_q1": 28,
+      "home_q2": 27,
+      "home_q3": 19,
+      "home_q4": 22,
+      "visitor_q1": 21,
+      "visitor_q2": 23,
+      "visitor_q3": 30,
+      "visitor_q4": 27
+    },
+    "373d1fa2-58ad-11f1-ac10-0b8a9f33c19f": {
+      "home_q1": 19,
+      "home_q2": 24,
+      "home_q3": 26,
+      "home_q4": 29,
+      "visitor_q1": 21,
+      "visitor_q2": 27,
+      "visitor_q3": 16,
+      "visitor_q4": 28
+    },
+    "3746d2f5-58ad-11f1-9032-1138b8cb68ba": {
+      "home_q1": 12,
+      "home_q2": 20,
+      "home_q3": 31,
+      "home_q4": 21,
+      "visitor_q1": 29,
+      "visitor_q2": 24,
+      "visitor_q3": 14,
+      "visitor_q4": 15
+    },
+    "374d40eb-58ad-11f1-926c-d7c956f67204": {
+      "home_q1": 14,
+      "home_q2": 26,
+      "home_q3": 20,
+      "home_q4": 19,
+      "visitor_q1": 24,
+      "visitor_q2": 16,
+      "visitor_q3": 22,
+      "visitor_q4": 17
+    },
+    "377ccd38-58ad-11f1-9384-d30081aaf8c6": {
+      "home_q1": 30,
+      "home_q2": 34,
+      "home_q3": 23,
+      "home_q4": 15,
+      "visitor_q1": 22,
+      "visitor_q2": 17,
+      "visitor_q3": 29,
+      "visitor_q4": 27
+    },
+    "37541928-58ad-11f1-86bd-87c06d92085a": {
+      "home_q1": 23,
+      "home_q2": 31,
+      "home_q3": 27,
+      "home_q4": 29,
+      "visitor_q1": 28,
+      "visitor_q2": 43,
+      "visitor_q3": 24,
+      "visitor_q4": 25
+    },
+    "37495c97-58ad-11f1-8f28-d7e4e018b88d": {
+      "home_q1": 28,
+      "home_q2": 26,
+      "home_q3": 29,
+      "home_q4": 27,
+      "visitor_q1": 38,
+      "visitor_q2": 13,
+      "visitor_q3": 19,
+      "visitor_q4": 29
+    },
+    "375813e7-58ad-11f1-8c9c-2572c13c410b": {
+      "home_q1": 27,
+      "home_q2": 32,
+      "home_q3": 21,
+      "home_q4": 21,
+      "visitor_q1": 10,
+      "visitor_q2": 25,
+      "visitor_q3": 27,
+      "visitor_q4": 31
+    },
+    "37289ea9-58ad-11f1-9790-bd240d5ec994": {
+      "home_q1": 27,
+      "home_q2": 21,
+      "home_q3": 17,
+      "home_q4": 27,
+      "visitor_q1": 31,
+      "visitor_q2": 22,
+      "visitor_q3": 24,
+      "visitor_q4": 23
+    },
+    "3723e003-58ad-11f1-b68b-09df0c3978fa": {
+      "home_q1": 35,
+      "home_q2": 27,
+      "home_q3": 20,
+      "home_q4": 13,
+      "visitor_q1": 32,
+      "visitor_q2": 29,
+      "visitor_q3": 26,
+      "visitor_q4": 20
+    },
+    "37256511-58ad-11f1-b841-b5c487635207": {
+      "home_q1": 22,
+      "home_q2": 27,
+      "home_q3": 36,
+      "home_q4": 21,
+      "visitor_q1": 21,
+      "visitor_q2": 16,
+      "visitor_q3": 23,
+      "visitor_q4": 18
+    },
+    "3723d03c-58ad-11f1-9032-15ea51636534": {
+      "home_q1": 29,
+      "home_q2": 33,
+      "home_q3": 21,
+      "home_q4": 37,
+      "visitor_q1": 17,
+      "visitor_q2": 31,
+      "visitor_q3": 25,
+      "visitor_q4": 19
+    },
+    "3723d8e8-58ad-11f1-b04c-17c1a1f1f487": {
+      "home_q1": 27,
+      "home_q2": 16,
+      "home_q3": 21,
+      "home_q4": 15,
+      "visitor_q1": 19,
+      "visitor_q2": 24,
+      "visitor_q3": 12,
+      "visitor_q4": 22
+    },
+    "372517f1-58ad-11f1-b481-53622f199a68": {
+      "home_q1": 17,
+      "home_q2": 26,
+      "home_q3": 23,
+      "home_q4": 23,
+      "visitor_q1": 30,
+      "visitor_q2": 20,
+      "visitor_q3": 26,
+      "visitor_q4": 20
+    },
+    "374fd3d1-58ad-11f1-945e-cbcb1725dbfe": {
+      "home_q1": 18,
+      "home_q2": 21,
+      "home_q3": 25,
+      "home_q4": 25,
+      "visitor_q1": 27,
+      "visitor_q2": 30,
+      "visitor_q3": 19,
+      "visitor_q4": 22
+    },
+    "372b8b55-58ad-11f1-9407-d95637fbed2b": {
+      "home_q1": 28,
+      "home_q2": 15,
+      "home_q3": 27,
+      "home_q4": 24,
+      "visitor_q1": 19,
+      "visitor_q2": 20,
+      "visitor_q3": 16,
+      "visitor_q4": 19
+    },
+    "3729bbac-58ad-11f1-b394-cbe0cbdf48fe": {
+      "home_q1": 37,
+      "home_q2": 26,
+      "home_q3": 18,
+      "home_q4": 28,
+      "visitor_q1": 22,
+      "visitor_q2": 21,
+      "visitor_q3": 25,
+      "visitor_q4": 36
+    },
+    "3719f6ce-58ad-11f1-b7b9-736e6b79ac99": {
+      "home_q1": 33,
+      "home_q2": 21,
+      "home_q3": 19,
+      "home_q4": 24,
+      "visitor_q1": 26,
+      "visitor_q2": 25,
+      "visitor_q3": 34,
+      "visitor_q4": 28
+    },
+    "3718733a-58ad-11f1-b000-3ffa71afcf53": {
+      "home_q1": 19,
+      "home_q2": 12,
+      "home_q3": 24,
+      "home_q4": 13,
+      "visitor_q1": 19,
+      "visitor_q2": 18,
+      "visitor_q3": 13,
+      "visitor_q4": 21
+    },
+    "37214b47-58ad-11f1-9b38-e78395b5c13c": {
+      "home_q1": 19,
+      "home_q2": 25,
+      "home_q3": 25,
+      "home_q4": 29,
+      "visitor_q1": 24,
+      "visitor_q2": 27,
+      "visitor_q3": 27,
+      "visitor_q4": 27
+    },
+    "371d934c-58ad-11f1-8edf-4b570c3bab13": {
+      "home_q1": 24,
+      "home_q2": 20,
+      "home_q3": 28,
+      "home_q4": 29,
+      "visitor_q1": 28,
+      "visitor_q2": 28,
+      "visitor_q3": 18,
+      "visitor_q4": 34
+    },
+    "3716743f-58ad-11f1-8c04-1fa229f84a5e": {
+      "home_q1": 32,
+      "home_q2": 24,
+      "home_q3": 21,
+      "home_q4": 28,
+      "visitor_q1": 31,
+      "visitor_q2": 20,
+      "visitor_q3": 13,
+      "visitor_q4": 31
+    },
+    "371aff1e-58ad-11f1-b4cd-0919017f2391": {
+      "home_q1": 17,
+      "home_q2": 25,
+      "home_q3": 28,
+      "home_q4": 21,
+      "visitor_q1": 33,
+      "visitor_q2": 26,
+      "visitor_q3": 21,
+      "visitor_q4": 19
+    },
+    "3714bc12-58ad-11f1-bdd2-69207a436dad": {
+      "home_q1": 16,
+      "home_q2": 23,
+      "home_q3": 21,
+      "home_q4": 26,
+      "visitor_q1": 25,
+      "visitor_q2": 21,
+      "visitor_q3": 16,
+      "visitor_q4": 22
+    },
+    "37196322-58ad-11f1-9f91-61e38b2284ba": {
+      "home_q1": 21,
+      "home_q2": 21,
+      "home_q3": 19,
+      "home_q4": 24,
+      "visitor_q1": 23,
+      "visitor_q2": 34,
+      "visitor_q3": 21,
+      "visitor_q4": 29
+    },
+    "37106a00-58ad-11f1-a7e9-87e414b8c2d5": {
+      "home_q1": 16,
+      "home_q2": 19,
+      "home_q3": 27,
+      "home_q4": 19,
+      "visitor_q1": 25,
+      "visitor_q2": 30,
+      "visitor_q3": 14,
+      "visitor_q4": 29
+    },
+    "3711a017-58ad-11f1-b649-93b9302663c0": {
+      "home_q1": 42,
+      "home_q2": 30,
+      "home_q3": 14,
+      "home_q4": 22,
+      "visitor_q1": 25,
+      "visitor_q2": 18,
+      "visitor_q3": 29,
+      "visitor_q4": 22
+    },
+    "371130fd-58ad-11f1-aac7-754512109772": {
+      "home_q1": 25,
+      "home_q2": 21,
+      "home_q3": 31,
+      "home_q4": 26,
+      "visitor_q1": 26,
+      "visitor_q2": 22,
+      "visitor_q3": 31,
+      "visitor_q4": 23
+    },
+    "370e679e-58ad-11f1-acba-8b618b817e22": {
+      "home_q1": 19,
+      "home_q2": 17,
+      "home_q3": 16,
+      "home_q4": 30,
+      "visitor_q1": 20,
+      "visitor_q2": 28,
+      "visitor_q3": 34,
+      "visitor_q4": 26
+    },
+    "371032f3-58ad-11f1-a72d-69c2b72ae0a9": {
+      "home_q1": 27,
+      "home_q2": 16,
+      "home_q3": 22,
+      "home_q4": 24,
+      "visitor_q1": 21,
+      "visitor_q2": 35,
+      "visitor_q3": 22,
+      "visitor_q4": 13
+    },
+    "370d79db-58ad-11f1-8bd9-59a0fb078f66": {
+      "home_q1": 22,
+      "home_q2": 34,
+      "home_q3": 28,
+      "home_q4": 22,
+      "visitor_q1": 15,
+      "visitor_q2": 29,
+      "visitor_q3": 20,
+      "visitor_q4": 21
+    },
+    "3707e960-58ad-11f1-a8d4-819ec06531e4": {
+      "home_q1": 31,
+      "home_q2": 21,
+      "home_q3": 24,
+      "home_q4": 26,
+      "visitor_q1": 21,
+      "visitor_q2": 22,
+      "visitor_q3": 20,
+      "visitor_q4": 18
+    },
+    "37085418-58ad-11f1-9e12-411a11259918": {
+      "home_q1": 31,
+      "home_q2": 22,
+      "home_q3": 17,
+      "home_q4": 28,
+      "visitor_q1": 32,
+      "visitor_q2": 19,
+      "visitor_q3": 14,
+      "visitor_q4": 27
+    },
+    "37082c14-58ad-11f1-8882-9bf90a853321": {
+      "home_q1": 27,
+      "home_q2": 35,
+      "home_q3": 27,
+      "home_q4": 26,
+      "visitor_q1": 35,
+      "visitor_q2": 19,
+      "visitor_q3": 9,
+      "visitor_q4": 20
+    },
+    "3700bf63-58ad-11f1-89a0-03625b994063": {
+      "home_q1": 22,
+      "home_q2": 17,
+      "home_q3": 23,
+      "home_q4": 26,
+      "visitor_q1": 14,
+      "visitor_q2": 26,
+      "visitor_q3": 31,
+      "visitor_q4": 23
+    },
+    "36fd506c-58ad-11f1-a57f-6d6fb61b331b": {
+      "home_q1": 30,
+      "home_q2": 26,
+      "home_q3": 34,
+      "home_q4": 25,
+      "visitor_q1": 24,
+      "visitor_q2": 31,
+      "visitor_q3": 29,
+      "visitor_q4": 21
+    },
+    "3706e834-58ad-11f1-8519-a362560fc147": {
+      "home_q1": 29,
+      "home_q2": 32,
+      "home_q3": 12,
+      "home_q4": 28,
+      "visitor_q1": 31,
+      "visitor_q2": 20,
+      "visitor_q3": 24,
+      "visitor_q4": 27
+    },
+    "36fffdc1-58ad-11f1-b499-f3575d2dc39f": {
+      "home_q1": 18,
+      "home_q2": 26,
+      "home_q3": 12,
+      "home_q4": 22,
+      "visitor_q1": 18,
+      "visitor_q2": 23,
+      "visitor_q3": 20,
+      "visitor_q4": 23
+    },
+    "36fb1b72-58ad-11f1-a2a4-7da015763581": {
+      "home_q1": 27,
+      "home_q2": 23,
+      "home_q3": 27,
+      "home_q4": 23,
+      "visitor_q1": 28,
+      "visitor_q2": 29,
+      "visitor_q3": 29,
+      "visitor_q4": 24
+    },
+    "37023ff5-58ad-11f1-88e1-6f9744c8d3ab": {
+      "home_q1": 23,
+      "home_q2": 24,
+      "home_q3": 27,
+      "home_q4": 23,
+      "visitor_q1": 17,
+      "visitor_q2": 33,
+      "visitor_q3": 22,
+      "visitor_q4": 19
+    },
+    "3705bd4d-58ad-11f1-8baa-ede76c1d904d": {
+      "home_q1": 21,
+      "home_q2": 20,
+      "home_q3": 29,
+      "home_q4": 30,
+      "visitor_q1": 22,
+      "visitor_q2": 16,
+      "visitor_q3": 28,
+      "visitor_q4": 18
+    },
+    "3703c23b-58ad-11f1-bf9b-db7d6019155e": {
+      "home_q1": 30,
+      "home_q2": 23,
+      "home_q3": 21,
+      "home_q4": 25,
+      "visitor_q1": 17,
+      "visitor_q2": 28,
+      "visitor_q3": 29,
+      "visitor_q4": 30
+    },
+    "36fe21e3-58ad-11f1-ba69-dd12ee8972e9": {
+      "home_q1": 22,
+      "home_q2": 25,
+      "home_q3": 26,
+      "home_q4": 39,
+      "visitor_q1": 32,
+      "visitor_q2": 35,
+      "visitor_q3": 24,
+      "visitor_q4": 31
+    },
+    "36fc0fd6-58ad-11f1-8ed4-c9ba3efad88d": {
+      "home_q1": 21,
+      "home_q2": 17,
+      "home_q3": 21,
+      "home_q4": 32,
+      "visitor_q1": 31,
+      "visitor_q2": 25,
+      "visitor_q3": 20,
+      "visitor_q4": 20
     }
   }
 }

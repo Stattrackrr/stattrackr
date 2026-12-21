@@ -1,8 +1,8 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-11-24T23:00:49.172Z",
-  "source": "nbl.com.au roster tracker + rosetta.nbl.com.au",
+  "generatedAt": "2026-12-21T05:05:56.070Z",
+  "source": "rosetta.nbl.com.au (tracker lists unavailable)",
   "trackerUrl": "https://nbl.com.au/news/nbl27-roster-tracker-every-signing-extension-and-departure",
   "teamCount": 10,
   "teams": [
@@ -11,7 +11,7 @@
       "teamCode": "ADL",
       "teamId": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
       "headCoach": "Trevor Gleeson",
-      "playerCount": 14,
+      "playerCount": 16,
       "players": [
         {
           "playerId": "24a2f29d-6bfd-427a-9cb4-4ac0f4088083",
@@ -48,8 +48,21 @@
           "position": "G",
           "jersey": "42",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/416bb121539640c6b5d586afcbf51a72?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Sydney Kings",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "1c13057d-a3d6-4ae4-bf68-be727f03f83a",
+          "name": "Corey Webster",
+          "team": "Adelaide 36ers",
+          "teamCode": "ADL",
+          "teamId": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
+          "position": "G",
+          "jersey": "9",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/18efe1b257af4a039b46ec4a6d44e115?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -61,8 +74,8 @@
           "position": "G",
           "jersey": "23",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/cc371980ed604bdb85bda9fd7db1aded?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Bankstown Bruins - NBL1 East",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -87,19 +100,6 @@
           "position": "G",
           "jersey": "43",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/255edae0c3fc45a69d7b1a321b554933?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Colorado Mesa - NCAA",
-          "idSource": "rosetta"
-        },
-        {
-          "playerId": "830330b0-c5e1-4218-ad3a-c1503bb905ad",
-          "name": "Isaac Humphries",
-          "team": "Adelaide 36ers",
-          "teamCode": "ADL",
-          "teamId": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
-          "position": "C",
-          "jersey": "8",
-          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/aebad727186040a8bf900bb61af3f5cf?size=800&format=webp",
           "trackerStatus": "contracted",
           "trackerNote": null,
           "idSource": "rosetta"
@@ -126,8 +126,8 @@
           "position": "F",
           "jersey": "25",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/46d6763ad3ce4557a9061d6374556d84?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Sturt Sabres - NBL1 Central",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -152,6 +152,19 @@
           "position": "G",
           "jersey": "22",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/9025aaf5880a4b4d8b39cada095dc233?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "6e596ff7-c694-411c-a409-16e9f62ac8b7",
+          "name": "Mangok Mathiang",
+          "team": "Adelaide 36ers",
+          "teamCode": "ADL",
+          "teamId": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
+          "position": "F",
+          "jersey": "7",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/31cc48dde962461492a7576a73465ee9?size=800&format=webp",
           "trackerStatus": "contracted",
           "trackerNote": null,
           "idSource": "rosetta"
@@ -183,6 +196,19 @@
           "idSource": "rosetta"
         },
         {
+          "playerId": "ae8a3211-24db-4a85-8f0f-73e2082f5aa3",
+          "name": "Raheim Brown Jr",
+          "team": "Adelaide 36ers",
+          "teamCode": "ADL",
+          "teamId": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
+          "position": "G",
+          "jersey": "44",
+          "imageUrl": null,
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
           "playerId": "46e6eb3e-6631-4361-bc61-6798faab22f8",
           "name": "Zylan Cheatham",
           "team": "Adelaide 36ers",
@@ -202,7 +228,7 @@
       "teamCode": "BRI",
       "teamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
       "headCoach": "Will Weaver",
-      "playerCount": 15,
+      "playerCount": 17,
       "players": [
         {
           "playerId": "c18d40cc-7977-4b30-a1b8-f0fcc14e98ab",
@@ -213,8 +239,8 @@
           "position": "F",
           "jersey": "6",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/84b5b9f5be5b493d950e09d8f8cf5607?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Tasmania JackJumpers",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -226,8 +252,8 @@
           "position": "G",
           "jersey": "1",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/b32eef80975a47b39919eccab7990de8?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Neptunas - Lithuania",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -239,8 +265,8 @@
           "position": "G",
           "jersey": "10",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/e35edbdc63dd4e52b9234e5b215c44c7?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Warwick Senators",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -252,8 +278,8 @@
           "position": "F",
           "jersey": "14",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/ee2404c1e6da49449b013d9be2dc2868?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "University of Hawaii - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -278,22 +304,22 @@
           "position": "F",
           "jersey": "2",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/d1e4c17b1076432fb1a427a0c03f8730?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Stockton Kings - NBA G League",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
-          "playerId": null,
-          "name": "Josh Duach",
+          "playerId": "a63a2562-0d24-4d73-8e3c-51fc9830134b",
+          "name": "Joshua Duach",
           "team": "Brisbane Bullets",
           "teamCode": "BRI",
           "teamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
-          "position": null,
-          "jersey": null,
-          "imageUrl": null,
-          "trackerStatus": "incoming",
-          "trackerNote": "Goldfields Giants - NBL1 West",
-          "idSource": "unmatched"
+          "position": "G",
+          "jersey": "5",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/ca599129245f408b890c7840101b0553?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
         },
         {
           "playerId": "2337cf0e-9ee7-439d-8aec-770b3876368c",
@@ -304,8 +330,21 @@
           "position": "G",
           "jersey": "11",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/2f12d35e52eb4b5487b1c6bc786ae771?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Perth Wildcats",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "b3b5ecb0-ba46-4821-9e2b-6e4180a30f95",
+          "name": "Mawot Mag",
+          "team": "Brisbane Bullets",
+          "teamCode": "BRI",
+          "teamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
+          "position": "G",
+          "jersey": "0",
+          "imageUrl": null,
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -317,8 +356,8 @@
           "position": "G",
           "jersey": "3",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/b7324dcc691e4192946bbc9616d493a1?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "LSU - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -343,8 +382,21 @@
           "position": "G",
           "jersey": "4",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/536606aed60f426f949a8c383d33a00c?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Memphis Hustle - NBA G League",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "006371b2-9a3f-4d04-8057-723db3ee6042",
+          "name": "Raul Neto",
+          "team": "Brisbane Bullets",
+          "teamCode": "BRI",
+          "teamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
+          "position": "G",
+          "jersey": "19",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/19204f4993094591a7da59c348449545?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -356,8 +408,8 @@
           "position": "G",
           "jersey": "13",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/3726c249a206482a82b9e1875085d362?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "South Adelaide - NBL1 Central",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -417,8 +469,8 @@
           "position": "G",
           "jersey": "5",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/16a02c593fc9494b89a01dc8640e1c51?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Tasmania JackJumpers",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -443,8 +495,8 @@
           "position": "G",
           "jersey": "6",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/b78c6a679f3a4aceabaf7160cf8e62bb?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Sydney Kings",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -456,8 +508,8 @@
           "position": "G",
           "jersey": "3",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/9aea2db4259e4d469951ee235da6e94d?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Petkim Spor - Turkey",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -469,8 +521,8 @@
           "position": "C",
           "jersey": "43",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/e6cd334efc104d7a94b5c6e54ca1de1f?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Illawarra Hawks",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -482,8 +534,8 @@
           "position": "F",
           "jersey": "25",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/9c0648c3679b4d97b8408ef7646d9fe8?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Akita Northern Happinets - B League",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -495,8 +547,8 @@
           "position": "F",
           "jersey": null,
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/5462412b5f394a63bc08c6277cbac786?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Tasmania JackJumpers",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -534,8 +586,8 @@
           "position": "F",
           "jersey": "19",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/e3753c3dd3e14e42aaf004c765d85d8c?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Illawarra Hawks",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -547,8 +599,8 @@
           "position": "G",
           "jersey": "10",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/826398d759634fdfa99316a60adb2136?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Centre of Excellence - Next Star",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -557,11 +609,11 @@
           "team": "Cairns Taipans",
           "teamCode": "CNS",
           "teamId": "6bf2a6e3-2626-491d-962b-48805205c06e",
-          "position": "G",
+          "position": "F",
           "jersey": "33",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/6d522db6a7a748f18947f33fd6cb13e4?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "South East Melbourne Phoenix",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -586,8 +638,8 @@
           "position": "G",
           "jersey": "7",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/7c5bf9472853498ebb87af0fc928d815?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Sydney Kings",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -599,8 +651,8 @@
           "position": "G",
           "jersey": "44",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/72daecd94d104459b7cea919706f3651?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Perth Wildcats",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -612,8 +664,8 @@
           "position": "F",
           "jersey": "22",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/f9ba66350c474d3dabb0881acc922016?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "UNLV - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         }
       ]
@@ -623,7 +675,7 @@
       "teamCode": "ILL",
       "teamId": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
       "headCoach": "Justin Tatum",
-      "playerCount": 16,
+      "playerCount": 17,
       "players": [
         {
           "playerId": "67357242-2244-43f0-996c-b15c64e27232",
@@ -634,8 +686,8 @@
           "position": "F",
           "jersey": "3",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/7df74a87fdbc42878f588a781ff19b3d?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Cairns Marlins - NBL1 North",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -647,8 +699,8 @@
           "position": "G",
           "jersey": "10",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/e86591e54eb54d279fd660f3ea2b7b9a?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Gold Coast Rollers - NBL1 North",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -665,19 +717,6 @@
           "idSource": "rosetta"
         },
         {
-          "playerId": "28a843e9-a597-4c1c-8b6a-10aac0b2ae4e",
-          "name": "Darius Days",
-          "team": "Illawarra Hawks",
-          "teamCode": "ILL",
-          "teamId": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
-          "position": null,
-          "jersey": "7",
-          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/6936d1c02ffd42908b6369c459f5e680?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "TNT Tropang 5G - Philippines",
-          "idSource": "rosetta"
-        },
-        {
           "playerId": "39c99a6c-4190-4abb-9f27-b41f7b2470f5",
           "name": "Fletcher MacDonald",
           "team": "Illawarra Hawks",
@@ -686,8 +725,8 @@
           "position": "F",
           "jersey": "25",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/152f084e5d8946b9b1d931dece6bf5c7?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Illawarra Hawks - NBL1 East",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -712,8 +751,8 @@
           "position": "F",
           "jersey": "30",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/e823fb15d5d845028d435c68c8752e39?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "UCAM Murcia - Spain",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -725,8 +764,8 @@
           "position": "G",
           "jersey": "5",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/9aed102967cb40bcaf584135a55a8d74?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Cairns Taipans",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -738,8 +777,21 @@
           "position": "F",
           "jersey": "24",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/b9dda32e9cf746748b4014eadf4d2a2a?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Brisbane Bullets",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "37a78ca5-710d-42d4-8754-028ac9c8ba2b",
+          "name": "Makur Maker",
+          "team": "Illawarra Hawks",
+          "teamCode": "ILL",
+          "teamId": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
+          "position": "F",
+          "jersey": "44",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/ff3d58966d1545e887c4aa890a9a3f25?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -764,8 +816,21 @@
           "position": "G",
           "jersey": "35",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/0a8f88b849a74a61b3e8f366257ed975?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Melbourne United",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "006371b2-9a3f-4d04-8057-723db3ee6042",
+          "name": "Raul Neto",
+          "team": "Illawarra Hawks",
+          "teamCode": "ILL",
+          "teamId": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
+          "position": "G",
+          "jersey": "19",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/19204f4993094591a7da59c348449545?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -840,7 +905,7 @@
       "teamCode": "MEL",
       "teamId": "41c8f340-4d0a-4d68-a3c7-1b31f643f803",
       "headCoach": "Jacob Chance",
-      "playerCount": 17,
+      "playerCount": 18,
       "players": [
         {
           "playerId": "b42c71df-100c-4500-b591-dfb079fe4a7e",
@@ -851,8 +916,8 @@
           "position": "G",
           "jersey": "5",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/53c7a6dc553a419bb518381ea42a8dab?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Frankston Blues - NBL1 South",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -890,8 +955,8 @@
           "position": "G",
           "jersey": "3",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/88aceea640ef426cb14319fe874da47b?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Milwaukee Bucks",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -908,6 +973,19 @@
           "idSource": "rosetta"
         },
         {
+          "playerId": "874f02e8-a2f5-4d37-8296-f2946dfc939b",
+          "name": "Ian Clark",
+          "team": "Melbourne United",
+          "teamCode": "MEL",
+          "teamId": "41c8f340-4d0a-4d68-a3c7-1b31f643f803",
+          "position": "G",
+          "jersey": "21",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/eb119c34551740c090e3ee986860de87?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
           "playerId": "02e2dc7e-2adc-48bb-b641-4be8fd8373dd",
           "name": "Jai Fa'ale",
           "team": "Melbourne United",
@@ -916,8 +994,8 @@
           "position": "G",
           "jersey": "30",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/8f04d95b8a9c4325bdbe22cb017a992e?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Centre of Excellence - NBL1 East",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -929,8 +1007,8 @@
           "position": "C",
           "jersey": "50",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/0b4fa3a91f1a43eea1332424a3d4c120?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Brisbane Bullets",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -942,8 +1020,8 @@
           "position": "F",
           "jersey": "7",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/f8956dda45664d3bb1d0a5c0589150cf?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Minnesota Timberwolves - NBA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -955,8 +1033,8 @@
           "position": "FC",
           "jersey": "2",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/971dc3415a644ed89ef0a1a1ea25e682?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "New Orleans Pelicans - NBA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -981,8 +1059,8 @@
           "position": "GF",
           "jersey": "23",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/7fb4dce5d8884178a63f0934d3902d69?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Cleveland Cavaliers - NBA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1007,8 +1085,8 @@
           "position": "FC",
           "jersey": "21",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/70079138b6e54ea29e86f1908a6c9232?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Cairns Taipans",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1020,8 +1098,8 @@
           "position": "G",
           "jersey": "13",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/6e1acf6a074149ffb8961f4bddf89bbd?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Tasmania JackJumpers",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1059,8 +1137,8 @@
           "position": "G",
           "jersey": "24",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/e3c58013dc20403cb981cfd332e224fd?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Ballarat Miners - NBL1 South",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         }
       ]
@@ -1070,7 +1148,7 @@
       "teamCode": "NZL",
       "teamId": "bbae77db-317d-4c17-aa04-75d53d20ad15",
       "headCoach": "Gordon Herbert",
-      "playerCount": 16,
+      "playerCount": 19,
       "players": [
         {
           "playerId": "f0fcd930-bb7b-4b3d-b6df-4303cf7e412b",
@@ -1081,8 +1159,8 @@
           "position": "F",
           "jersey": "13",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/90f51404bf8445fdbda40543291db231?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Phoenix Hagen - Germany",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1094,8 +1172,8 @@
           "position": "G",
           "jersey": "18",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/236cf4c285bb4c298877ab8c9c0bf1ef?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Wellington Saints - NZNBL",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1120,8 +1198,8 @@
           "position": "C",
           "jersey": "8",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/5715bf12feec4bf383b5cec6c1827e40?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Alabama - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1133,8 +1211,8 @@
           "position": "G",
           "jersey": "34",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/969ad384a82d4142aed6f4d3fda9586d?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Adelaide 36ers",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1159,8 +1237,8 @@
           "position": "F",
           "jersey": "30",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/01840c47e6774d75b87658efaa1c7b43?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Hapoel Jerusalem - Israel",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1172,8 +1250,8 @@
           "position": "F",
           "jersey": "21",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/944113c8aee54623801e282f9df998ef?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Northern Kentucky - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1185,8 +1263,8 @@
           "position": "G",
           "jersey": "5",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/33a10b4eb6634fc1b8ae8abda4b1e0a7?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Manawatu Jets - NZNBL",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1198,8 +1276,8 @@
           "position": "F",
           "jersey": "12",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/8e5a621e25db4df18d3b45bc9361f7ba?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Sydney Kings",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1211,8 +1289,21 @@
           "position": "G",
           "jersey": "9",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/dfad776aae8946c487215d8c5cd97356?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Cairns Taipans",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "5694f763-4380-4def-ab19-18793d2888c2",
+          "name": "Nelson Weidemann",
+          "team": "New Zealand Breakers",
+          "teamCode": "NZL",
+          "teamId": "bbae77db-317d-4c17-aa04-75d53d20ad15",
+          "position": "G",
+          "jersey": "11",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/71ed6d182d704ca2ba34e0223e0c192c?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1237,8 +1328,8 @@
           "position": "G",
           "jersey": "1",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/8ec714970b4f4393a8945eaf6c32c077?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Palm Beach Atlantic University - NCAA DII",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1263,6 +1354,32 @@
           "position": "F",
           "jersey": "3",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/7576309c4c2a439f8744e4bf8883cefc?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "05e12749-7b66-44f8-84f7-f437fc90dfb6",
+          "name": "Skylar Mays",
+          "team": "New Zealand Breakers",
+          "teamCode": "NZL",
+          "teamId": "bbae77db-317d-4c17-aa04-75d53d20ad15",
+          "position": "G",
+          "jersey": "17",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/d58267a1efae40b2bd6c7c63df3b1508?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "c7400e7a-1480-4b06-9cd3-382a2ffdfbe1",
+          "name": "Tobias Cameron",
+          "team": "New Zealand Breakers",
+          "teamCode": "NZL",
+          "teamId": "bbae77db-317d-4c17-aa04-75d53d20ad15",
+          "position": "G",
+          "jersey": "37",
+          "imageUrl": null,
           "trackerStatus": "contracted",
           "trackerNote": null,
           "idSource": "rosetta"
@@ -1298,8 +1415,8 @@
           "position": "F",
           "jersey": "27",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/81cafd82623d453e96672f64717b0b23?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Cairns Taipans",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1311,8 +1428,8 @@
           "position": "F",
           "jersey": "26",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/ea5f7850171348afa8a079e14370e0d9?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Veltex Shizuoka - Japan",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1324,8 +1441,8 @@
           "position": "G",
           "jersey": "2",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/dd570850b59d4340afcb3178dd0866a7?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "University of Arizona - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1337,8 +1454,8 @@
           "position": "F",
           "jersey": null,
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/2572d4f2ddcf4ca0b0969b323a44bc6a?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "St Edward's - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1350,8 +1467,8 @@
           "position": "G",
           "jersey": "17",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/19b6cc3853574bef94f662efb473226d?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Mets de Guaynabo - Puerto Rico",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1428,8 +1545,8 @@
           "position": "G",
           "jersey": "33",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/d1ec50a5e61f4908a08940531a0c5918?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Gold Coast Rollers - NBL1 North",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1467,8 +1584,8 @@
           "position": "G",
           "jersey": "13",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/a46f26a3716a43ee8a820548e125d29c?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Eastern Suns - NBL1 West",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1480,8 +1597,8 @@
           "position": "G",
           "jersey": "8",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/9239b88d901a4ef88681d2cf570ff236?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Keilor Thunder - NBL1 South",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         }
       ]
@@ -1491,7 +1608,7 @@
       "teamCode": "SEM",
       "teamId": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
       "headCoach": "Josh King",
-      "playerCount": 14,
+      "playerCount": 15,
       "players": [
         {
           "playerId": "92012cd9-65dd-47f1-a51e-a6b5169bf359",
@@ -1528,8 +1645,8 @@
           "position": "F",
           "jersey": "99",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/aa5b390825814a8b86d89f739fa47383?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Rostock Seawolves - Germany",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1554,8 +1671,8 @@
           "position": "G",
           "jersey": "4",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/456410246a4747979cf1d8030b76c67d?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Melbourne United",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1580,8 +1697,8 @@
           "position": "F",
           "jersey": "10",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/13429ee31d6543ba9101d3a7bd5261da?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Sydney Kings",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1593,6 +1710,19 @@
           "position": "C",
           "jersey": "1",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/02596ca88608482698479a4bdebd02b2?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "09018b3c-6c78-49c8-982c-673ff041dee6",
+          "name": "Kingsley Box",
+          "team": "South East Melbourne Phoenix",
+          "teamCode": "SEM",
+          "teamId": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
+          "position": "G",
+          "jersey": "15",
+          "imageUrl": null,
           "trackerStatus": "contracted",
           "trackerNote": null,
           "idSource": "rosetta"
@@ -1632,21 +1762,8 @@
           "position": "G",
           "jersey": "3",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/dbb57e7a62a34354acd045ce5f7cb1f3?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Dandenong Rangers - NBL1 South",
-          "idSource": "rosetta"
-        },
-        {
-          "playerId": "05e12749-7b66-44f8-84f7-f437fc90dfb6",
-          "name": "Skylar Mays",
-          "team": "South East Melbourne Phoenix",
-          "teamCode": "SEM",
-          "teamId": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
-          "position": "G",
-          "jersey": "17",
-          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/d58267a1efae40b2bd6c7c63df3b1508?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Budućnost - Montenegro",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1658,8 +1775,21 @@
           "position": "G",
           "jersey": "13",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/4133b1022edb4f78a01b69635dae7770?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Melbourne United",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "71a7a93d-ea57-4650-bbbf-1b4a74ee5c39",
+          "name": "Will Cherry",
+          "team": "South East Melbourne Phoenix",
+          "teamCode": "SEM",
+          "teamId": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
+          "position": "G",
+          "jersey": "29",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/847495d98806468ba3f3ebfd468c385f?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1671,8 +1801,8 @@
           "position": "F",
           "jersey": "12",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/c5f1c5b857c14249ae62db4f296172da?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Joventut Badalona - Spain",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         }
       ]
@@ -1682,7 +1812,7 @@
       "teamCode": "SYD",
       "teamId": "39fc4268-0cdf-455f-9ca1-12e344064000",
       "headCoach": "Brian Goorjian",
-      "playerCount": 15,
+      "playerCount": 16,
       "players": [
         {
           "playerId": "378c71b4-8d3d-4161-aaa4-88c69be7309e",
@@ -1693,8 +1823,8 @@
           "position": "F",
           "jersey": "11",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/c0941da17b3446a88399d8174e12f848?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Rip City Remix - NBA G League",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1706,8 +1836,8 @@
           "position": "G",
           "jersey": "5",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/9ea17932650e4ef69e33803e5d69f2e1?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Norths Bears - NBL1 East",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1719,8 +1849,8 @@
           "position": "C",
           "jersey": "9",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/89fe22d26e9843a0a1bacfed7be31eae?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Saint Mary's - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1745,8 +1875,8 @@
           "position": "G",
           "jersey": "7",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/90e77f3b80744a7e98b240d414f9ceec?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Missouri - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1784,8 +1914,8 @@
           "position": "F",
           "jersey": "22",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/f1c6aeb5d646467f97e9480551bbb27b?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Norths Bears - NBL1 East",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1815,6 +1945,19 @@
           "idSource": "rosetta"
         },
         {
+          "playerId": "b3b5ecb0-ba46-4821-9e2b-6e4180a30f95",
+          "name": "Mawot Mag",
+          "team": "Sydney Kings",
+          "teamCode": "SYD",
+          "teamId": "39fc4268-0cdf-455f-9ca1-12e344064000",
+          "position": "G",
+          "jersey": "0",
+          "imageUrl": null,
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
           "playerId": "e9e270cc-9a5a-4c73-93a6-415e7224af40",
           "name": "Peitok Machar",
           "team": "Sydney Kings",
@@ -1823,8 +1966,8 @@
           "position": "G",
           "jersey": "13",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/c97f35436f574428b689ecd61a9d9765?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "McNeese State",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1862,8 +2005,8 @@
           "position": "G",
           "jersey": "4",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/c370afac5b944e7db322c105a0ba109f?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Richmond - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1886,21 +2029,8 @@
       "teamCode": "TAS",
       "teamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
       "headCoach": "Scott Roth",
-      "playerCount": 14,
+      "playerCount": 15,
       "players": [
-        {
-          "playerId": "265433cd-8c84-4b96-a22d-ec1912b9b785",
-          "name": "Anthony Drmic",
-          "team": "Tasmania JackJumpers",
-          "teamCode": "TAS",
-          "teamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
-          "position": "G",
-          "jersey": "3",
-          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/77d467a4e7354260b3cd134d60536b5c?size=800&format=webp",
-          "trackerStatus": "contracted",
-          "trackerNote": null,
-          "idSource": "rosetta"
-        },
         {
           "playerId": "75f0d755-2f57-4460-9b0f-41b0eac46e7e",
           "name": "Ben Ayre",
@@ -1923,8 +2053,21 @@
           "position": "F",
           "jersey": "12",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/d103a6c035e44f9e83f6d31f908a8198?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Marquette - NCAA",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "26a882d2-07f4-45af-8e60-8f28eaf9969a",
+          "name": "Biwali Bayles",
+          "team": "Tasmania JackJumpers",
+          "teamCode": "TAS",
+          "teamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
+          "position": "G",
+          "jersey": "14",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/0c886b1cba6640069b89abf929b044cc?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1949,8 +2092,8 @@
           "position": "G",
           "jersey": "31",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/7a4e2b9b30b24c769a09b82d7acc8e95?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Noblesville Boom - G League",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1975,8 +2118,8 @@
           "position": "F",
           "jersey": "4",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/6b374d71ea9d41c6ad3ae5250a46ec4d?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Cairns Taipans",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {
@@ -1988,6 +2131,19 @@
           "position": "F",
           "jersey": "33",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/5359c23ff63740f0b1bdc0c62fb37385?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
+          "playerId": "47557326-f6ee-4da8-b4dc-493372a9ffd7",
+          "name": "Kody Stattmann",
+          "team": "Tasmania JackJumpers",
+          "teamCode": "TAS",
+          "teamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
+          "position": "G",
+          "jersey": "6",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/4faa43f7129345cda8128f202d09e4aa?size=800&format=webp",
           "trackerStatus": "contracted",
           "trackerNote": null,
           "idSource": "rosetta"
@@ -2006,6 +2162,19 @@
           "idSource": "rosetta"
         },
         {
+          "playerId": "20791487-46a5-4d75-a6a1-17d8013c251f",
+          "name": "Nicholas Stoddart",
+          "team": "Tasmania JackJumpers",
+          "teamCode": "TAS",
+          "teamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
+          "position": "G",
+          "jersey": "9",
+          "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/1398b91444f8492db1105c27e2a2c520?size=800&format=webp",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
+          "idSource": "rosetta"
+        },
+        {
           "playerId": "c9019743-60ae-4700-852e-6ae15c1cbef6",
           "name": "Nick Marshall",
           "team": "Tasmania JackJumpers",
@@ -2017,19 +2186,6 @@
           "trackerStatus": "contracted",
           "trackerNote": null,
           "idSource": "rosetta"
-        },
-        {
-          "playerId": null,
-          "name": "Nick Stoddart",
-          "team": "Tasmania JackJumpers",
-          "teamCode": "TAS",
-          "teamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
-          "position": null,
-          "jersey": null,
-          "imageUrl": null,
-          "trackerStatus": "contracted",
-          "trackerNote": null,
-          "idSource": "unmatched"
         },
         {
           "playerId": "96a3897c-483c-4089-b824-2bb65d265828",
@@ -2053,8 +2209,8 @@
           "position": "G",
           "jersey": "1",
           "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/f738f8a18950480f873f0617c8049bfd?size=800&format=webp",
-          "trackerStatus": "incoming",
-          "trackerNote": "Dubai Basketball - EuroLeague",
+          "trackerStatus": "contracted",
+          "trackerNote": null,
           "idSource": "rosetta"
         },
         {

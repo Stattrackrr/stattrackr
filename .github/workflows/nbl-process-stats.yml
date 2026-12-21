@@ -63,7 +63,10 @@ jobs:
         run: |
           npm run fetch:nbl:schedule -- --year=2026
           npm run fetch:nbl:next-matches -- --year=2026
-          npm run fetch:nbl:roster:nbl27
+          # Roster tracker is optional: a missing article must not block game logs.
+          if ! npm run fetch:nbl:roster:nbl27; then
+            echo "::warning::NBL27 roster refresh failed; continuing with remaining stats"
+          fi
           npm run fetch:nbl:league-player-stats -- --year=2026
           npm run fetch:nbl:ladder -- --year=2026
           npm run fetch:nbl:team-stats -- --year=2026

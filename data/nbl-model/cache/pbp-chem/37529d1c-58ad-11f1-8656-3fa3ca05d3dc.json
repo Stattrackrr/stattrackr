@@ -1,0 +1,3106 @@
+{
+  "fixtureId": "37529d1c-58ad-11f1-8656-3fa3ca05d3dc",
+  "homeTeam": "South East Melbourne Phoenix",
+  "awayTeam": "Perth Wildcats",
+  "homeTeamCode": "SEM",
+  "awayTeamCode": "PER",
+  "lineupValid": true,
+  "players": [
+    {
+      "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+      "name": "Akech Aliir",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 1,
+      "assistedMakes": 1,
+      "assists": 0,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": [
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+      "name": "Angus Brandt",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 2,
+      "assistedMakes": 1,
+      "assists": 1,
+      "ptsCreated": 3,
+      "finds": [
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 3
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+      "name": "Angus Glover",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 4,
+      "assistedMakes": 4,
+      "assists": 1,
+      "ptsCreated": 3,
+      "finds": [
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "count": 1,
+          "pts": 3
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "count": 2,
+          "pts": 4
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+      "name": "Anthony Dell'Orso",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 4,
+      "assistedMakes": 3,
+      "assists": 0,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": [
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+      "name": "Brandon Knight",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 5,
+      "assistedMakes": 2,
+      "assists": 3,
+      "ptsCreated": 8,
+      "finds": [
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 2,
+          "pts": 5
+        }
+      ]
+    },
+    {
+      "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+      "name": "Cameron Huefner",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 3,
+      "assistedMakes": 2,
+      "assists": 1,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": [
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+      "name": "D'Shawn Schwartz",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 4,
+      "assistedMakes": 3,
+      "assists": 2,
+      "ptsCreated": 4,
+      "finds": [
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "count": 2,
+          "pts": 6
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 1,
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+      "name": "Daniel Foster",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 2,
+      "assistedMakes": 2,
+      "assists": 1,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": [
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 2,
+          "pts": 5
+        }
+      ]
+    },
+    {
+      "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+      "name": "Dash Daniels",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 2,
+      "assistedMakes": 1,
+      "assists": 1,
+      "ptsCreated": 3,
+      "finds": [
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 1,
+          "pts": 3
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+      "name": "Dylan Windler",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 3,
+      "assistedMakes": 2,
+      "assists": 1,
+      "ptsCreated": 2,
+      "finds": [
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "count": 1,
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+      "name": "Elijah Pepper",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 6,
+      "assistedMakes": 4,
+      "assists": 3,
+      "ptsCreated": 7,
+      "finds": [
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+      "name": "Jaron Rillie",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 2,
+      "assistedMakes": 1,
+      "assists": 3,
+      "ptsCreated": 8,
+      "finds": [
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "count": 1,
+          "pts": 3
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+      "name": "Jesse Wagstaff",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 0,
+      "assistedMakes": 0,
+      "assists": 3,
+      "ptsCreated": 6,
+      "finds": [
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": []
+    },
+    {
+      "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+      "name": "Jordan Hunter",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 0,
+      "assistedMakes": 0,
+      "assists": 0,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": []
+    },
+    {
+      "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+      "name": "Kristian Doolittle",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 6,
+      "assistedMakes": 4,
+      "assists": 5,
+      "ptsCreated": 12,
+      "finds": [
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "2c0893be-410d-11f0-87e6-975350631782",
+      "name": "Nathan Sobey",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 11,
+      "assistedMakes": 6,
+      "assists": 9,
+      "ptsCreated": 21,
+      "finds": [
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "count": 2,
+          "pts": 6
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+      "name": "Tanner Krebs",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 2,
+      "assistedMakes": 2,
+      "assists": 1,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": [
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 1,
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+      "name": "Will Cherry",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 3,
+      "assistedMakes": 2,
+      "assists": 11,
+      "ptsCreated": 17,
+      "finds": [
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "count": 2,
+          "pts": 6
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "count": 2,
+          "pts": 4
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 2,
+          "pts": 6
+        }
+      ]
+    },
+    {
+      "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+      "name": "Yannis Morin",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "madeFg": 2,
+      "assistedMakes": 1,
+      "assists": 3,
+      "ptsCreated": 7,
+      "finds": [
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    }
+  ],
+  "onOff": [
+    {
+      "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+      "name": "Akech Aliir",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 9.9,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 0.3,
+          "offMin": 9.6,
+          "onPoss": 0,
+          "offPoss": 32,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 1.6,
+          "offMin": 8.4,
+          "onPoss": 5,
+          "offPoss": 27,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 3.9,
+          "offMin": 6.1,
+          "onPoss": 13,
+          "offPoss": 19,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 4.2,
+          "offMin": 5.7,
+          "onPoss": 15,
+          "offPoss": 17,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 6.6,
+          "offMin": 3.3,
+          "onPoss": 20,
+          "offPoss": 12,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 9.2,
+          "offMin": 0.8,
+          "onPoss": 29,
+          "offPoss": 3,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 8.9,
+          "offMin": 1,
+          "onPoss": 30,
+          "offPoss": 2,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 2.4,
+          "offMin": 7.6,
+          "onPoss": 7,
+          "offPoss": 25,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 2.7,
+          "offMin": 7.2,
+          "onPoss": 9,
+          "offPoss": 23,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+      "name": "Angus Brandt",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 9.9,
+      "teammates": [
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 9.9,
+          "offMin": 0,
+          "onPoss": 32,
+          "offPoss": 0,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 9.9,
+          "offMin": 0,
+          "onPoss": 32,
+          "offPoss": 0,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 9.9,
+          "offMin": 0,
+          "onPoss": 32,
+          "offPoss": 0,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 9.9,
+          "offMin": 0,
+          "onPoss": 32,
+          "offPoss": 0,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 0,
+          "offPoss": 32,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 0,
+          "offPoss": 32,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 0,
+          "offPoss": 32,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 0,
+          "offPoss": 32,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+      "name": "Angus Glover",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 19.3,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 9.6,
+          "offMin": 9.7,
+          "onPoss": 30,
+          "offPoss": 32,
+          "onPts": 5,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 8,
+          "offMin": 11.2,
+          "onPoss": 25,
+          "offPoss": 37,
+          "onPts": 4,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 10.4,
+          "offMin": 8.9,
+          "onPoss": 34,
+          "offPoss": 28,
+          "onPts": 6,
+          "offPts": 4,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 5.7,
+          "offMin": 13.5,
+          "onPoss": 20,
+          "offPoss": 42,
+          "onPts": 5,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 14.1,
+          "offMin": 5.1,
+          "onPoss": 45,
+          "offPoss": 17,
+          "onPts": 6,
+          "offPts": 4,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 12,
+          "offMin": 7.2,
+          "onPoss": 40,
+          "offPoss": 22,
+          "onPts": 5,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 2.8,
+          "offMin": 16.5,
+          "onPoss": 8,
+          "offPoss": 54,
+          "onPts": 1,
+          "offPts": 9,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 8.9,
+          "offMin": 10.4,
+          "onPoss": 30,
+          "offPoss": 32,
+          "onPts": 5,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 5.5,
+          "offMin": 13.8,
+          "onPoss": 16,
+          "offPoss": 46,
+          "onPts": 3,
+          "offPts": 7,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+      "name": "Anthony Dell'Orso",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 12.5,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 0,
+          "offMin": 12.5,
+          "onPoss": 0,
+          "offPoss": 38,
+          "onPts": 0,
+          "offPts": 13,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 6.8,
+          "offMin": 5.6,
+          "onPoss": 23,
+          "offPoss": 15,
+          "onPts": 4,
+          "offPts": 9,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 3,
+          "offMin": 9.4,
+          "onPoss": 10,
+          "offPoss": 28,
+          "onPts": 1,
+          "offPts": 12,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 3.7,
+          "offMin": 8.7,
+          "onPoss": 11,
+          "offPoss": 27,
+          "onPts": 3,
+          "offPts": 10,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 7.6,
+          "offMin": 4.9,
+          "onPoss": 22,
+          "offPoss": 16,
+          "onPts": 9,
+          "offPts": 4,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 10.8,
+          "offMin": 1.7,
+          "onPoss": 34,
+          "offPoss": 4,
+          "onPts": 13,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 11.1,
+          "offMin": 1.4,
+          "onPoss": 32,
+          "offPoss": 6,
+          "onPts": 12,
+          "offPts": 1,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 6.8,
+          "offMin": 5.7,
+          "onPoss": 20,
+          "offPoss": 18,
+          "onPts": 10,
+          "offPts": 3,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+      "name": "Brandon Knight",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 24,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 9.9,
+          "offMin": 14.1,
+          "onPoss": 32,
+          "offPoss": 48,
+          "onPts": 0,
+          "offPts": 18,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 21.4,
+          "offMin": 2.6,
+          "onPoss": 72,
+          "offPoss": 8,
+          "onPts": 18,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 13.5,
+          "offMin": 10.5,
+          "onPoss": 42,
+          "offPoss": 38,
+          "onPts": 1,
+          "offPts": 17,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 23.6,
+          "offMin": 0.5,
+          "onPoss": 78,
+          "offPoss": 2,
+          "onPts": 18,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 6.9,
+          "offMin": 17.2,
+          "onPoss": 26,
+          "offPoss": 54,
+          "onPts": 12,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 10.9,
+          "offMin": 13.2,
+          "onPoss": 36,
+          "offPoss": 44,
+          "onPts": 17,
+          "offPts": 1,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 6.9,
+          "offMin": 17.1,
+          "onPoss": 24,
+          "offPoss": 56,
+          "onPts": 6,
+          "offPts": 12,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 2
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 3,
+          "offMin": 21,
+          "onPoss": 10,
+          "offPoss": 70,
+          "onPts": 0,
+          "offPts": 18,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 3
+        }
+      ]
+    },
+    {
+      "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+      "name": "Cameron Huefner",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 18.1,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 9.9,
+          "offMin": 8.1,
+          "onPoss": 32,
+          "offPoss": 25,
+          "onPts": 2,
+          "offPts": 6,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 15.9,
+          "offMin": 2.2,
+          "onPoss": 53,
+          "offPoss": 4,
+          "onPts": 4,
+          "offPts": 4,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 13.5,
+          "offMin": 4.6,
+          "onPoss": 42,
+          "offPoss": 15,
+          "onPts": 6,
+          "offPts": 2,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 16.4,
+          "offMin": 1.7,
+          "onPoss": 50,
+          "offPoss": 7,
+          "onPts": 8,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 5.4,
+          "offMin": 12.7,
+          "onPoss": 17,
+          "offPoss": 40,
+          "onPts": 2,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 6.2,
+          "offMin": 11.8,
+          "onPoss": 19,
+          "offPoss": 38,
+          "onPts": 6,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 1.2,
+          "offMin": 16.9,
+          "onPoss": 4,
+          "offPoss": 53,
+          "onPts": 0,
+          "offPts": 8,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 3.7,
+          "offMin": 14.3,
+          "onPoss": 11,
+          "offPoss": 46,
+          "onPts": 4,
+          "offPts": 4,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+      "name": "D'Shawn Schwartz",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 25.6,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 15.8,
+          "offMin": 9.8,
+          "onPoss": 51,
+          "offPoss": 36,
+          "onPts": 6,
+          "offPts": 7,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 18.2,
+          "offMin": 7.4,
+          "onPoss": 62,
+          "offPoss": 25,
+          "onPts": 9,
+          "offPts": 4,
+          "onReb": 6,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 13.3,
+          "offMin": 12.2,
+          "onPoss": 49,
+          "offPoss": 38,
+          "onPts": 5,
+          "offPts": 8,
+          "onReb": 4,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 23.2,
+          "offMin": 2.4,
+          "onPoss": 79,
+          "offPoss": 8,
+          "onPts": 13,
+          "offPts": 0,
+          "onReb": 6,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 15,
+          "offMin": 10.6,
+          "onPoss": 52,
+          "offPoss": 35,
+          "onPts": 11,
+          "offPts": 2,
+          "onReb": 4,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 10.4,
+          "offMin": 15.1,
+          "onPoss": 34,
+          "offPoss": 53,
+          "onPts": 4,
+          "offPts": 9,
+          "onReb": 1,
+          "offReb": 5,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 0.5,
+          "offMin": 25.1,
+          "onPoss": 1,
+          "offPoss": 86,
+          "onPts": 0,
+          "offPts": 13,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 3.9,
+          "offMin": 21.7,
+          "onPoss": 13,
+          "offPoss": 74,
+          "onPts": 4,
+          "offPts": 9,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 2.1,
+          "offMin": 23.5,
+          "onPoss": 7,
+          "offPoss": 80,
+          "onPts": 0,
+          "offPts": 13,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 2
+        }
+      ]
+    },
+    {
+      "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+      "name": "Daniel Foster",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 10.7,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 8,
+          "offMin": 2.7,
+          "onPoss": 23,
+          "offPoss": 9,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 8,
+          "offMin": 2.7,
+          "onPoss": 23,
+          "offPoss": 9,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 2.1,
+          "offMin": 8.6,
+          "onPoss": 7,
+          "offPoss": 25,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 2.2,
+          "offMin": 8.5,
+          "onPoss": 6,
+          "offPoss": 26,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 7.1,
+          "offMin": 3.6,
+          "onPoss": 21,
+          "offPoss": 11,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 7.3,
+          "offMin": 3.4,
+          "onPoss": 23,
+          "offPoss": 9,
+          "onPts": 3,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 5.5,
+          "offMin": 5.2,
+          "onPoss": 16,
+          "offPoss": 16,
+          "onPts": 2,
+          "offPts": 3,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 0,
+          "offMin": 10.7,
+          "onPoss": 0,
+          "offPoss": 32,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 2.7,
+          "offMin": 8,
+          "onPoss": 9,
+          "offPoss": 23,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+      "name": "Dash Daniels",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 28.1,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 21.4,
+          "offMin": 6.7,
+          "onPoss": 65,
+          "offPoss": 27,
+          "onPts": 9,
+          "offPts": 1,
+          "onReb": 4,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 18.2,
+          "offMin": 9.9,
+          "onPoss": 62,
+          "offPoss": 30,
+          "onPts": 7,
+          "offPts": 3,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 14.6,
+          "offMin": 13.5,
+          "onPoss": 52,
+          "offPoss": 40,
+          "onPts": 5,
+          "offPts": 5,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 25,
+          "offMin": 3.1,
+          "onPoss": 82,
+          "offPoss": 10,
+          "onPts": 9,
+          "offPts": 1,
+          "onReb": 5,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 14.5,
+          "offMin": 13.6,
+          "onPoss": 49,
+          "offPoss": 43,
+          "onPts": 6,
+          "offPts": 4,
+          "onReb": 4,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 8,
+          "offMin": 20.1,
+          "onPoss": 25,
+          "offPoss": 67,
+          "onPts": 1,
+          "offPts": 9,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 1.3,
+          "offMin": 26.8,
+          "onPoss": 5,
+          "offPoss": 87,
+          "onPts": 0,
+          "offPts": 10,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 1.6,
+          "offMin": 26.5,
+          "onPoss": 5,
+          "offPoss": 87,
+          "onPts": 0,
+          "offPts": 10,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 8,
+          "offMin": 20.1,
+          "onPoss": 23,
+          "offPoss": 69,
+          "onPts": 3,
+          "offPts": 7,
+          "onReb": 3,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+      "name": "Dylan Windler",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 35.2,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 9.9,
+          "offMin": 25.2,
+          "onPoss": 32,
+          "offPoss": 83,
+          "onPts": 3,
+          "offPts": 8,
+          "onReb": 6,
+          "offReb": 4,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 29.4,
+          "offMin": 5.8,
+          "onPoss": 100,
+          "offPoss": 15,
+          "onPts": 11,
+          "offPts": 0,
+          "onReb": 8,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 23.6,
+          "offMin": 11.6,
+          "onPoss": 78,
+          "offPoss": 37,
+          "onPts": 3,
+          "offPts": 8,
+          "onReb": 9,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 16.4,
+          "offMin": 18.8,
+          "onPoss": 50,
+          "offPoss": 65,
+          "onPts": 5,
+          "offPts": 6,
+          "onReb": 7,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 18,
+          "offMin": 17.1,
+          "onPoss": 61,
+          "offPoss": 54,
+          "onPts": 8,
+          "offPts": 3,
+          "onReb": 2,
+          "offReb": 8,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 22.4,
+          "offMin": 12.8,
+          "onPoss": 73,
+          "offPoss": 42,
+          "onPts": 8,
+          "offPts": 3,
+          "onReb": 3,
+          "offReb": 7,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 13.3,
+          "offMin": 21.8,
+          "onPoss": 44,
+          "offPoss": 71,
+          "onPts": 6,
+          "offPts": 5,
+          "onReb": 3,
+          "offReb": 7,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 7.6,
+          "offMin": 27.5,
+          "onPoss": 22,
+          "offPoss": 93,
+          "onPts": 0,
+          "offPts": 11,
+          "onReb": 2,
+          "offReb": 8,
+          "onAst": 1,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+      "name": "Elijah Pepper",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 26.8,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 0,
+          "offMin": 26.8,
+          "onPoss": 0,
+          "offPoss": 87,
+          "onPts": 0,
+          "offPts": 18,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 22,
+          "offMin": 4.8,
+          "onPoss": 76,
+          "offPoss": 11,
+          "onPts": 16,
+          "offPts": 2,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 10.9,
+          "offMin": 16,
+          "onPoss": 36,
+          "offPoss": 51,
+          "onPts": 5,
+          "offPts": 13,
+          "onReb": 4,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 2
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 6.2,
+          "offMin": 20.6,
+          "onPoss": 19,
+          "offPoss": 68,
+          "onPts": 0,
+          "offPts": 18,
+          "onReb": 1,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 22.4,
+          "offMin": 4.5,
+          "onPoss": 73,
+          "offPoss": 14,
+          "onPts": 14,
+          "offPts": 4,
+          "onReb": 6,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 20.7,
+          "offMin": 6.2,
+          "onPoss": 69,
+          "offPoss": 18,
+          "onPts": 18,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 14.1,
+          "offMin": 12.8,
+          "onPoss": 43,
+          "offPoss": 44,
+          "onPts": 8,
+          "offPts": 10,
+          "onReb": 4,
+          "offReb": 2,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 11.1,
+          "offMin": 15.8,
+          "onPoss": 32,
+          "offPoss": 55,
+          "onPts": 11,
+          "offPts": 7,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+      "name": "Jaron Rillie",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 22.8,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 0,
+          "offMin": 22.8,
+          "onPoss": 0,
+          "offPoss": 77,
+          "onPts": 0,
+          "offPts": 4,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 18.7,
+          "offMin": 4.1,
+          "onPoss": 66,
+          "offPoss": 11,
+          "onPts": 4,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 6.9,
+          "offMin": 16,
+          "onPoss": 26,
+          "offPoss": 51,
+          "onPts": 0,
+          "offPts": 4,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 2
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 5.4,
+          "offMin": 17.4,
+          "onPoss": 17,
+          "offPoss": 60,
+          "onPts": 0,
+          "offPts": 4,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 18,
+          "offMin": 4.8,
+          "onPoss": 61,
+          "offPoss": 16,
+          "onPts": 2,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 20.7,
+          "offMin": 2.2,
+          "onPoss": 69,
+          "offPoss": 8,
+          "onPts": 4,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 10.9,
+          "offMin": 11.9,
+          "onPoss": 35,
+          "offPoss": 42,
+          "onPts": 4,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 10.8,
+          "offMin": 12.1,
+          "onPoss": 34,
+          "offPoss": 43,
+          "onPts": 2,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 2
+        }
+      ]
+    },
+    {
+      "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+      "name": "Jesse Wagstaff",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 16.5,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 0,
+          "offMin": 16.5,
+          "onPoss": 0,
+          "offPoss": 53,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 12.8,
+          "offMin": 3.7,
+          "onPoss": 42,
+          "offPoss": 11,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 6.9,
+          "offMin": 9.6,
+          "onPoss": 24,
+          "offPoss": 29,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 1.2,
+          "offMin": 15.3,
+          "onPoss": 4,
+          "offPoss": 49,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 13.3,
+          "offMin": 3.2,
+          "onPoss": 44,
+          "offPoss": 9,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 10.9,
+          "offMin": 5.6,
+          "onPoss": 35,
+          "offPoss": 18,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 14.1,
+          "offMin": 2.4,
+          "onPoss": 43,
+          "offPoss": 10,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 6.8,
+          "offMin": 9.8,
+          "onPoss": 20,
+          "offPoss": 33,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 2,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+      "name": "Jordan Hunter",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 2.9,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 0,
+          "offMin": 2.9,
+          "onPoss": 0,
+          "offPoss": 8,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 1.3,
+          "offMin": 1.6,
+          "onPoss": 5,
+          "offPoss": 3,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 0.5,
+          "offMin": 2.4,
+          "onPoss": 1,
+          "offPoss": 7,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 0.1,
+          "offMin": 2.8,
+          "onPoss": 0,
+          "offPoss": 8,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 1.6,
+          "offMin": 1.3,
+          "onPoss": 3,
+          "offPoss": 5,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 2.9,
+          "offMin": 0,
+          "onPoss": 8,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 2.8,
+          "offMin": 0.1,
+          "onPoss": 8,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 2.4,
+          "offMin": 0.5,
+          "onPoss": 7,
+          "offPoss": 1,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 0,
+          "offMin": 2.9,
+          "onPoss": 0,
+          "offPoss": 8,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+      "name": "Kristian Doolittle",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 34.2,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 9.9,
+          "offMin": 24.3,
+          "onPoss": 32,
+          "offPoss": 84,
+          "onPts": 7,
+          "offPts": 11,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 1,
+          "offAst": 4
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 21.4,
+          "offMin": 12.8,
+          "onPoss": 72,
+          "offPoss": 44,
+          "onPts": 13,
+          "offPts": 5,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 3,
+          "offAst": 2
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 15.9,
+          "offMin": 18.4,
+          "onPoss": 53,
+          "offPoss": 63,
+          "onPts": 11,
+          "offPts": 7,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 3
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 29.4,
+          "offMin": 4.9,
+          "onPoss": 100,
+          "offPoss": 16,
+          "onPts": 16,
+          "offPts": 2,
+          "onReb": 4,
+          "offReb": 1,
+          "onAst": 5,
+          "offAst": 0
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 18.7,
+          "offMin": 15.6,
+          "onPoss": 66,
+          "offPoss": 50,
+          "onPts": 8,
+          "offPts": 10,
+          "onReb": 4,
+          "offReb": 1,
+          "onAst": 3,
+          "offAst": 2
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 22,
+          "offMin": 12.2,
+          "onPoss": 76,
+          "offPoss": 40,
+          "onPts": 7,
+          "offPts": 11,
+          "onReb": 4,
+          "offReb": 1,
+          "onAst": 4,
+          "offAst": 1
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 12.8,
+          "offMin": 21.4,
+          "onPoss": 42,
+          "offPoss": 74,
+          "onPts": 6,
+          "offPts": 12,
+          "onReb": 3,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 4
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 6.8,
+          "offMin": 27.4,
+          "onPoss": 23,
+          "offPoss": 93,
+          "onPts": 4,
+          "offPts": 14,
+          "onReb": 1,
+          "offReb": 4,
+          "onAst": 1,
+          "offAst": 4
+        }
+      ]
+    },
+    {
+      "personId": "2c0893be-410d-11f0-87e6-975350631782",
+      "name": "Nathan Sobey",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 34.8,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 22.9,
+          "offMin": 11.9,
+          "onPoss": 72,
+          "offPoss": 42,
+          "onPts": 19,
+          "offPts": 10,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 7,
+          "offAst": 2
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 25,
+          "offMin": 9.8,
+          "onPoss": 82,
+          "offPoss": 32,
+          "onPts": 23,
+          "offPts": 6,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 7,
+          "offAst": 2
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 23.2,
+          "offMin": 11.6,
+          "onPoss": 79,
+          "offPoss": 35,
+          "onPts": 19,
+          "offPts": 10,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 6
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 16.8,
+          "offMin": 18,
+          "onPoss": 62,
+          "offPoss": 52,
+          "onPts": 15,
+          "offPts": 14,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 2,
+          "offAst": 7
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 21.9,
+          "offMin": 12.9,
+          "onPoss": 72,
+          "offPoss": 42,
+          "onPts": 21,
+          "offPts": 8,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 7,
+          "offAst": 2
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 14.1,
+          "offMin": 20.7,
+          "onPoss": 45,
+          "offPoss": 69,
+          "onPts": 9,
+          "offPts": 20,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 3,
+          "offAst": 6
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 1.6,
+          "offMin": 33.2,
+          "onPoss": 3,
+          "offPoss": 111,
+          "onPts": 0,
+          "offPts": 29,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 9
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 6.6,
+          "offMin": 28.2,
+          "onPoss": 20,
+          "offPoss": 94,
+          "onPts": 4,
+          "offPts": 25,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 7
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 7.1,
+          "offMin": 27.7,
+          "onPoss": 21,
+          "offPoss": 93,
+          "onPts": 6,
+          "offPts": 23,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 5,
+          "offAst": 4
+        }
+      ]
+    },
+    {
+      "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+      "name": "Tanner Krebs",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 18.7,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 9.1,
+          "offMin": 9.6,
+          "onPoss": 30,
+          "offPoss": 37,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 14.6,
+          "offMin": 4.1,
+          "onPoss": 52,
+          "offPoss": 15,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 13.3,
+          "offMin": 5.4,
+          "onPoss": 49,
+          "offPoss": 18,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 16.8,
+          "offMin": 1.9,
+          "onPoss": 62,
+          "offPoss": 5,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 8.9,
+          "offMin": 9.8,
+          "onPoss": 34,
+          "offPoss": 33,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 5.7,
+          "offMin": 13,
+          "onPoss": 20,
+          "offPoss": 47,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 0.1,
+          "offMin": 18.6,
+          "onPoss": 0,
+          "offPoss": 67,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 4.2,
+          "offMin": 14.5,
+          "onPoss": 15,
+          "offPoss": 52,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 2.2,
+          "offMin": 16.5,
+          "onPoss": 6,
+          "offPoss": 61,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+      "name": "Will Cherry",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 25.6,
+      "teammates": [
+        {
+          "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+          "name": "Yannis Morin",
+          "onMin": 10.9,
+          "offMin": 14.8,
+          "onPoss": 33,
+          "offPoss": 52,
+          "onPts": 6,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 6,
+          "offAst": 5
+        },
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 14.5,
+          "offMin": 11.1,
+          "onPoss": 49,
+          "offPoss": 36,
+          "onPts": 6,
+          "offPts": 2,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 5,
+          "offAst": 6
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 15,
+          "offMin": 10.6,
+          "onPoss": 52,
+          "offPoss": 33,
+          "onPts": 0,
+          "offPts": 8,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 8,
+          "offAst": 3
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 8.9,
+          "offMin": 16.7,
+          "onPoss": 34,
+          "offPoss": 51,
+          "onPts": 2,
+          "offPts": 6,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 10
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 21.9,
+          "offMin": 3.7,
+          "onPoss": 72,
+          "offPoss": 13,
+          "onPts": 8,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 8,
+          "offAst": 3
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 12,
+          "offMin": 13.6,
+          "onPoss": 40,
+          "offPoss": 45,
+          "onPts": 2,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 7,
+          "offAst": 4
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 2.9,
+          "offMin": 22.7,
+          "onPoss": 8,
+          "offPoss": 77,
+          "onPts": 0,
+          "offPts": 8,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 10
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 9.2,
+          "offMin": 16.5,
+          "onPoss": 29,
+          "offPoss": 56,
+          "onPts": 2,
+          "offPts": 6,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 5,
+          "offAst": 6
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 7.3,
+          "offMin": 18.3,
+          "onPoss": 23,
+          "offPoss": 62,
+          "onPts": 6,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 3,
+          "offAst": 8
+        }
+      ]
+    },
+    {
+      "personId": "90ee8d03-9b71-11f1-a704-695bae3d3f74",
+      "name": "Yannis Morin",
+      "teamCode": "SEM",
+      "teamName": "South East Melbourne Phoenix",
+      "minutes": 24.5,
+      "teammates": [
+        {
+          "personId": "eb6922f2-530f-11f0-9b9d-930015120978",
+          "name": "Dash Daniels",
+          "onMin": 21.4,
+          "offMin": 3.1,
+          "onPoss": 65,
+          "offPoss": 11,
+          "onPts": 4,
+          "offPts": 1,
+          "onReb": 10,
+          "offReb": 1,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "da7c4287-893b-11f1-98c2-01a009893656",
+          "name": "D'Shawn Schwartz",
+          "onMin": 15.8,
+          "offMin": 8.7,
+          "onPoss": 51,
+          "offPoss": 25,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 8,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "5085c036-410d-11f0-8c88-9dbbf7342624",
+          "name": "Tanner Krebs",
+          "onMin": 9.1,
+          "offMin": 15.4,
+          "onPoss": 30,
+          "offPoss": 46,
+          "onPts": 4,
+          "offPts": 1,
+          "onReb": 6,
+          "offReb": 5,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "2c0893be-410d-11f0-87e6-975350631782",
+          "name": "Nathan Sobey",
+          "onMin": 22.9,
+          "offMin": 1.5,
+          "onPoss": 72,
+          "offPoss": 4,
+          "onPts": 5,
+          "offPts": 0,
+          "onReb": 11,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "a9456918-e894-11f1-91f2-65d8a88a9143",
+          "name": "Will Cherry",
+          "onMin": 10.9,
+          "offMin": 13.6,
+          "onPoss": 33,
+          "offPoss": 43,
+          "onPts": 1,
+          "offPts": 4,
+          "onReb": 4,
+          "offReb": 7,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "4fdd111f-410d-11f0-893b-9dbbf7342624",
+          "name": "Angus Glover",
+          "onMin": 9.6,
+          "offMin": 14.9,
+          "onPoss": 30,
+          "offPoss": 46,
+          "onPts": 1,
+          "offPts": 4,
+          "onReb": 3,
+          "offReb": 8,
+          "onAst": 1,
+          "offAst": 2
+        },
+        {
+          "personId": "508a1e1d-410d-11f0-977a-9dbbf7342624",
+          "name": "Jordan Hunter",
+          "onMin": 0,
+          "offMin": 24.5,
+          "onPoss": 0,
+          "offPoss": 76,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 11,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "7594c57d-410d-11f0-842a-2902fc2f936f",
+          "name": "Akech Aliir",
+          "onMin": 0.3,
+          "offMin": 24.1,
+          "onPoss": 0,
+          "offPoss": 76,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 0,
+          "offReb": 11,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "51da7e91-530d-11f0-9ca1-f7426b1db1b4",
+          "name": "Daniel Foster",
+          "onMin": 8,
+          "offMin": 16.5,
+          "onPoss": 23,
+          "offPoss": 53,
+          "onPts": 0,
+          "offPts": 5,
+          "onReb": 2,
+          "offReb": 9,
+          "onAst": 0,
+          "offAst": 3
+        }
+      ]
+    }
+  ],
+  "fetchedAt": "2026-12-21T05:09:02.688Z"
+}

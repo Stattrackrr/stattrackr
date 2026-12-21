@@ -1,9 +1,9 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-11-24T23:00:49.779Z",
+  "generatedAt": "2026-12-21T05:06:09.109Z",
   "source": "rosetta.nbl.com.au",
-  "playerCount": 161,
+  "playerCount": 164,
   "players": [
     {
       "playerId": "92012cd9-65dd-47f1-a51e-a6b5169bf359",
@@ -504,6 +504,16 @@
       "position": "F",
       "jersey": "10",
       "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/13429ee31d6543ba9101d3a7bd5261da?size=800&format=webp"
+    },
+    {
+      "playerId": "874f02e8-a2f5-4d37-8296-f2946dfc939b",
+      "name": "Ian Clark",
+      "team": "Melbourne United",
+      "teamCode": "MEL",
+      "teamId": "41c8f340-4d0a-4d68-a3c7-1b31f643f803",
+      "position": "G",
+      "jersey": null,
+      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/eb119c34551740c090e3ee986860de87?size=800&format=webp"
     },
     {
       "playerId": "0994d5da-21ea-4720-8dad-71020a214700",
@@ -1021,7 +1031,7 @@
       "team": "Cairns Taipans",
       "teamCode": "CNS",
       "teamId": "6bf2a6e3-2626-491d-962b-48805205c06e",
-      "position": "G",
+      "position": "F",
       "jersey": "33",
       "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/6d522db6a7a748f18947f33fd6cb13e4?size=800&format=webp"
     },
@@ -1088,12 +1098,22 @@
     {
       "playerId": "b3b5ecb0-ba46-4821-9e2b-6e4180a30f95",
       "name": "Mawot Mag",
+      "team": "Sydney Kings",
+      "teamCode": "SYD",
+      "teamId": "39fc4268-0cdf-455f-9ca1-12e344064000",
+      "position": "G",
+      "jersey": "0",
+      "imageUrl": null
+    },
+    {
+      "playerId": "b3b5ecb0-ba46-4821-9e2b-6e4180a30f95",
+      "name": "Mawot Mag",
       "team": "Brisbane Bullets",
       "teamCode": "BRI",
       "teamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
       "position": "G",
       "jersey": "9",
-      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/411e288c948c427aa725c6851a0e2bb7?size=800&format=webp"
+      "imageUrl": null
     },
     {
       "playerId": "9b04b8b2-c234-4c8e-8653-d896d66267a9",
@@ -1253,7 +1273,7 @@
       "teamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
       "position": "G",
       "jersey": "19",
-      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/b8e6235a56aa463bb71d84e75ad65dfc?size=800&format=webp"
+      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/19204f4993094591a7da59c348449545?size=800&format=webp"
     },
     {
       "playerId": "006371b2-9a3f-4d04-8057-723db3ee6042",
@@ -1262,8 +1282,8 @@
       "teamCode": "ILL",
       "teamId": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
       "position": "G",
-      "jersey": null,
-      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/b8e6235a56aa463bb71d84e75ad65dfc?size=800&format=webp"
+      "jersey": "19",
+      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/19204f4993094591a7da59c348449545?size=800&format=webp"
     },
     {
       "playerId": "95352144-95bb-4154-963a-b3b90dd915a4",
@@ -1544,6 +1564,16 @@
       "position": "G",
       "jersey": "9",
       "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/e876d884dda0496ab0c8ce6773f01fe7?size=800&format=webp"
+    },
+    {
+      "playerId": "71a7a93d-ea57-4650-bbbf-1b4a74ee5c39",
+      "name": "Will Cherry",
+      "team": "South East Melbourne Phoenix",
+      "teamCode": "SEM",
+      "teamId": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
+      "position": "G",
+      "jersey": "29",
+      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/847495d98806468ba3f3ebfd468c385f?size=800&format=webp"
     },
     {
       "playerId": "bbb4fedd-9398-4242-8b15-4cc02dc1bd7e",

@@ -1,11 +1,20 @@
 {
-  "generatedAt": "2026-11-24T23:01:54.861Z",
+  "generatedAt": "2026-12-21T05:07:22.447Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
-  "sourceUpdatedText": "Friday, November 20, 9pm AEDT",
-  "injuryCount": 22,
+  "sourceUpdatedText": "Sunday, December 20, 4pm AEDT",
+  "injuryCount": 24,
   "injuries": [
+    {
+      "team": "Adelaide 36ers",
+      "player": "Flynn Cameron",
+      "injury": "Head",
+      "returning": "TBC",
+      "status": "Out",
+      "note": "Ruled out of Adelaide’s game against the Brisbane Bullets on Saturday 19 December with concussion, the 36ers announced on 18 December 2026.",
+      "listedByNbl": true
+    },
     {
       "team": "Adelaide 36ers",
       "player": "Isaac Humphries (retired)",
@@ -17,8 +26,26 @@
     },
     {
       "team": "Adelaide 36ers",
-      "player": "Bul Kuol",
-      "injury": "ACL",
+      "player": "Matt Kenyon",
+      "injury": "Back",
+      "returning": "TBC",
+      "status": "Out",
+      "note": "Ruled out of Adelaide’s game against the Brisbane Bullets on Saturday 19 December with a back injury, the 36ers announced on 18 December 2026.",
+      "listedByNbl": true
+    },
+    {
+      "team": "Adelaide 36ers",
+      "player": "Keanu Rasmussen",
+      "injury": "Hamstring",
+      "returning": "TBC",
+      "status": "Out",
+      "note": "Ruled out of Adelaide’s game against the Brisbane Bullets on Saturday 19 December with a hamstring injury, the 36ers announced on 18 December 2026.",
+      "listedByNbl": true
+    },
+    {
+      "team": "Brisbane Bullets",
+      "player": "Jacob Holt",
+      "injury": "Hip",
       "returning": "TBC",
       "status": "Out",
       "listedByNbl": true
@@ -34,15 +61,6 @@
     },
     {
       "team": "Cairns Taipans",
-      "player": "Sunday Dech",
-      "injury": "Hamstring",
-      "returning": "TBC",
-      "status": "Out",
-      "note": "Out of both Round 8 games, the Taipans confirmed on 4 November 2026 (Fox Sports, @NBLPleb).",
-      "listedByNbl": true
-    },
-    {
-      "team": "Cairns Taipans",
       "player": "Jaylin Galloway",
       "injury": "Back",
       "returning": "Round 14",
@@ -51,9 +69,18 @@
       "listedByNbl": true
     },
     {
+      "team": "Cairns Taipans",
+      "player": "Luke Paul",
+      "injury": "Quad",
+      "returning": "TBC",
+      "status": "Out",
+      "note": "Ruled out of Cairns’ game against the Sydney Kings at AIS Arena in Canberra on Thursday 17 December, NBL.com.au reported on 16 December 2026.",
+      "listedByNbl": true
+    },
+    {
       "team": "Illawarra Hawks",
-      "player": "William \"Davo\" Hickey",
-      "injury": "Illness",
+      "player": "Makur Maker",
+      "injury": "Hamstring",
       "returning": "Test",
       "status": "Out",
       "listedByNbl": true
@@ -69,11 +96,10 @@
     },
     {
       "team": "Melbourne United",
-      "player": "Cole Anthony",
-      "injury": "Suspended",
-      "returning": "Round 11",
+      "player": "Chris Goulding",
+      "injury": "Calf",
+      "returning": "Round 18",
       "status": "Out",
-      "note": "Suspended for one match and fined $10,000 by the NBL on 19 November 2026 for breaching its Code of Conduct in the game against South East Melbourne on 14 November. The NBL lists his return as Round 11.",
       "listedByNbl": true
     },
     {
@@ -87,15 +113,6 @@
     },
     {
       "team": "New Zealand Breakers",
-      "player": "Preston Le Gassick",
-      "injury": "Neck and shoulder",
-      "returning": "TBC",
-      "status": "Out",
-      "note": "New Zealand Breakers general manager Dillon Boucher said on 3 October 2026 that Le Gassick is managing a nerve impingement in his neck and shoulder, and that his return-to-play timeline is not yet certain, reported by Jai at Fox Sports (@NBLPleb). The NBL had listed him with an ankle injury before removing him from its list in the 26 September refresh. He has not played in NBL27.",
-      "listedByNbl": true
-    },
-    {
-      "team": "New Zealand Breakers",
       "player": "Parker Jackson-Cartwright",
       "injury": "Tibia (stress fracture)",
       "returning": "Season",
@@ -105,17 +122,8 @@
     },
     {
       "team": "New Zealand Breakers",
-      "player": "Josiah-Jordan James",
-      "injury": "Hamstring",
-      "returning": "TBC",
-      "status": "Out",
-      "note": "The Breakers say James has a torn left hamstring, reported by Olgun Uluc on 16 September 2026. On 3 October general manager Dillon Boucher said James is three weeks post-injury and will be assessed at the four-to-six-week mark of his rehabilitation, reported by Jai at Fox Sports (@NBLPleb). Mojave King has joined as injury cover, and Boucher said the club will keep monitoring the import market.",
-      "listedByNbl": true
-    },
-    {
-      "team": "Perth Wildcats",
-      "player": "Anthony Dell'Orso",
-      "injury": "Ankle",
+      "player": "Kouat Noi",
+      "injury": "Knee",
       "returning": "TBC",
       "status": "Out",
       "listedByNbl": true
@@ -124,9 +132,9 @@
       "team": "Perth Wildcats",
       "player": "Jo Lual-Acuil Jr",
       "injury": "Calf",
-      "returning": "Round 11",
+      "returning": "TBC",
       "status": "Out",
-      "note": "Perth said on 21 October that he has had a setback with the injury and will be re-evaluated after the November FIBA break. The NBL listed his return as Round 11 on 22 October. The club had ruled him out on 1 October with a calf injury and a review in about three weeks. Development player Tana Kopa replaced him on the roster. He left Perth’s 97-93 win over the New Zealand Breakers on 26 September after 7 minutes and 38 seconds, first reported by basketball.com.au that night.",
+      "note": "Perth said on 21 October that he has had a setback with the injury and will be re-evaluated after the November FIBA break. The NBL listed his return as Round 11 on 22 October. The club had ruled him out on 1 October with a calf injury and a review in about three weeks. Development player Tana Kopa replaced him on the roster. He left Perth’s 97-93 win over the New Zealand Breakers on 26 September after 7 minutes and 38 seconds, first reported by basketball.com.au that night. The NBL’s list of 4 December has his return as TBC.",
       "listedByNbl": true
     },
     {
@@ -147,12 +155,28 @@
       "listedByNbl": true
     },
     {
+      "team": "Perth Wildcats",
+      "player": "Dylan Windler",
+      "injury": "Concussion",
+      "returning": "Round 15",
+      "status": "Out",
+      "listedByNbl": true
+    },
+    {
       "team": "Sydney Kings",
-      "player": "Kendric Davis",
-      "injury": "Quad",
+      "player": "Matthew Dellavedova",
+      "injury": "Foot",
       "returning": "TBC",
       "status": "Out",
-      "note": "Ruled out of Sydney’s game against the Brisbane Bullets on Sunday 22 November 2026 with a quad injury, the club confirmed, reported by Jai at Fox Sports (@NBLPleb). The Kings have ruled him out of that game only and have not given a return date.",
+      "note": "Has a partial tear of the plantar fascia in his left foot, sources told ESPN’s Olgun Uluc. He was hurt against the Brisbane Bullets on Sunday 22 November 2026 and an MRI confirmed the tear. The Sydney Kings said on Friday 27 November that he will be evaluated next week, when his return timeline will be set. He missed six games with a calf injury earlier in the season before returning on 8 November. The NBL’s list of 4 December has his return as Round 15. The NBL’s list of 20 December has his return as TBC.",
+      "listedByNbl": true
+    },
+    {
+      "team": "Sydney Kings",
+      "player": "Will Johnston",
+      "injury": "Ankle",
+      "returning": "TBC",
+      "status": "Out",
       "listedByNbl": true
     },
     {
@@ -164,21 +188,20 @@
       "listedByNbl": true
     },
     {
-      "team": "Tasmania JackJumpers",
-      "player": "Majok Deng",
-      "injury": "Lower leg",
-      "returning": "Mid-December",
+      "team": "Sydney Kings",
+      "player": "Makuach Maluach",
+      "injury": "Ankle",
+      "returning": "TBC",
       "status": "Out",
-      "note": "Fractured fibula. The NBL said on 30 October 2026 he will miss a further six weeks, and its list of that date has him back in Round 13.",
       "listedByNbl": true
     },
     {
       "team": "Tasmania JackJumpers",
-      "player": "Ben Gold",
-      "injury": "Foot",
-      "returning": "Round 11",
+      "player": "Majok Deng",
+      "injury": "Lower leg",
+      "returning": "TBC",
       "status": "Out",
-      "note": "Head coach Scott Roth said after Tasmania’s loss to the Sydney Kings on Friday 30 October 2026 that Gold has been dealing with a foot problem, has not practised in about two weeks and will be shut down “for a while”. The NBL’s list of 8 November carries him as a heel injury, with a Round 11 return.",
+      "note": "Fractured fibula. The NBL said on 30 October 2026 he will miss a further six weeks, and its list of that date has him back in Round 13. The NBL’s list of 16 December has his return as TBC.",
       "listedByNbl": true
     },
     {
@@ -188,15 +211,6 @@
       "returning": "TBC",
       "status": "Out",
       "note": "Tasmania have confirmed the knee injury is an ACL, and have signed Nick Stoddart as a Nominated Replacement Player to cover him for the Blitz and the start of the season.",
-      "listedByNbl": true
-    },
-    {
-      "team": "Tasmania JackJumpers",
-      "player": "Nick Marshall",
-      "injury": "Ankle",
-      "returning": "Round 11",
-      "status": "Out",
-      "note": "Tasmania have confirmed he will miss Rounds 9 and 10 and be reassessed during the FIBA break, Fox Sports reported on 10 November 2026. Their next game after the break is at Adelaide on 5 December.",
       "listedByNbl": true
     }
   ]

@@ -4,130 +4,130 @@
   "years": [
     2026
   ],
-  "gamesUsed": 16,
+  "gamesUsed": 21,
   "fixturesFetched": 0,
-  "fixturesCached": 16,
-  "shotCount": 1152,
+  "fixturesCached": 21,
+  "shotCount": 1522,
   "zones": [
     {
       "zone": "restricted",
       "label": "Restricted",
-      "fga": 371,
-      "fgm": 236,
-      "fgPct": 63.61185983827493,
-      "share": 32.20486111111111
+      "fga": 494,
+      "fgm": 331,
+      "fgPct": 67.00404858299595,
+      "share": 32.45729303547964
     },
     {
       "zone": "paint",
       "label": "Paint",
-      "fga": 245,
-      "fgm": 122,
-      "fgPct": 49.795918367346935,
-      "share": 21.26736111111111
+      "fga": 341,
+      "fgm": 166,
+      "fgPct": 48.68035190615836,
+      "share": 22.404730617608408
     },
     {
       "zone": "midRange",
       "label": "Mid-Range",
-      "fga": 64,
-      "fgm": 31,
-      "fgPct": 48.4375,
-      "share": 5.555555555555555
+      "fga": 88,
+      "fgm": 39,
+      "fgPct": 44.31818181818182,
+      "share": 5.781865965834428
     },
     {
       "zone": "leftCorner3",
       "label": "Left Corner 3",
-      "fga": 120,
-      "fgm": 41,
-      "fgPct": 34.166666666666664,
-      "share": 10.416666666666668
+      "fga": 149,
+      "fgm": 52,
+      "fgPct": 34.899328859060404,
+      "share": 9.789750328515112
     },
     {
       "zone": "rightCorner3",
       "label": "Right Corner 3",
-      "fga": 151,
-      "fgm": 61,
-      "fgPct": 40.397350993377486,
-      "share": 13.10763888888889
+      "fga": 197,
+      "fgm": 75,
+      "fgPct": 38.07106598984771,
+      "share": 12.943495400788436
     },
     {
       "zone": "aboveBreak3",
       "label": "Above Break 3",
-      "fga": 201,
-      "fgm": 58,
-      "fgPct": 28.855721393034827,
-      "share": 17.447916666666664
+      "fga": 253,
+      "fgm": 79,
+      "fgPct": 31.225296442687743,
+      "share": 16.62286465177398
     }
   ],
   "ranks": [
     {
       "zone": "restricted",
       "label": "Restricted",
-      "fga": 371,
-      "fgm": 236,
-      "fgPct": 63.61185983827493,
-      "share": 32.20486111111111,
-      "rank": 3,
+      "fga": 494,
+      "fgm": 331,
+      "fgPct": 67.00404858299595,
+      "share": 32.45729303547964,
+      "rank": 6,
       "teamsCompared": 10
     },
     {
       "zone": "paint",
       "label": "Paint",
-      "fga": 245,
-      "fgm": 122,
-      "fgPct": 49.795918367346935,
-      "share": 21.26736111111111,
-      "rank": 8,
+      "fga": 341,
+      "fgm": 166,
+      "fgPct": 48.68035190615836,
+      "share": 22.404730617608408,
+      "rank": 7,
       "teamsCompared": 10
     },
     {
       "zone": "midRange",
       "label": "Mid-Range",
-      "fga": 64,
-      "fgm": 31,
-      "fgPct": 48.4375,
-      "share": 5.555555555555555,
+      "fga": 88,
+      "fgm": 39,
+      "fgPct": 44.31818181818182,
+      "share": 5.781865965834428,
       "rank": 9,
       "teamsCompared": 10
     },
     {
       "zone": "leftCorner3",
       "label": "Left Corner 3",
-      "fga": 120,
-      "fgm": 41,
-      "fgPct": 34.166666666666664,
-      "share": 10.416666666666668,
-      "rank": 2,
+      "fga": 149,
+      "fgm": 52,
+      "fgPct": 34.899328859060404,
+      "share": 9.789750328515112,
+      "rank": 5,
       "teamsCompared": 10
     },
     {
       "zone": "rightCorner3",
       "label": "Right Corner 3",
-      "fga": 151,
-      "fgm": 61,
-      "fgPct": 40.397350993377486,
-      "share": 13.10763888888889,
-      "rank": 7,
+      "fga": 197,
+      "fgm": 75,
+      "fgPct": 38.07106598984771,
+      "share": 12.943495400788436,
+      "rank": 6,
       "teamsCompared": 10
     },
     {
       "zone": "aboveBreak3",
       "label": "Above Break 3",
-      "fga": 201,
-      "fgm": 58,
-      "fgPct": 28.855721393034827,
-      "share": 17.447916666666664,
-      "rank": 1,
+      "fga": 253,
+      "fgm": 79,
+      "fgPct": 31.225296442687743,
+      "share": 16.62286465177398,
+      "rank": 4,
       "teamsCompared": 10
     }
   ],
-  "pointsAllowed": 1525,
+  "pointsAllowed": 2043,
   "ftDefense": {
-    "ftm": 267,
-    "fta": 368,
-    "ftPct": 72.55434782608695,
-    "games": 16,
-    "rank": 4,
+    "ftm": 353,
+    "fta": 492,
+    "ftPct": 71.7479674796748,
+    "games": 21,
+    "rank": 2,
     "teamsCompared": 10
   },
-  "generatedAt": "2026-11-24T23:01:55.928Z"
+  "generatedAt": "2026-12-21T05:08:43.886Z"
 }

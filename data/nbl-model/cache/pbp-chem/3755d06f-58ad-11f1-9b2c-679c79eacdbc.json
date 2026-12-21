@@ -1,0 +1,3767 @@
+{
+  "fixtureId": "3755d06f-58ad-11f1-9b2c-679c79eacdbc",
+  "homeTeam": "Perth Wildcats",
+  "awayTeam": "Melbourne United",
+  "homeTeamCode": "PER",
+  "awayTeamCode": "MEL",
+  "lineupValid": true,
+  "players": [
+    {
+      "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+      "name": "Alex Higgins-Titsha",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 0,
+      "assistedMakes": 0,
+      "assists": 0,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": []
+    },
+    {
+      "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+      "name": "Angus Brandt",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 1,
+      "assistedMakes": 1,
+      "assists": 0,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": [
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+      "name": "Anthony Dell'Orso",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 8,
+      "assistedMakes": 4,
+      "assists": 2,
+      "ptsCreated": 4,
+      "finds": [
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+      "name": "Austin Shelley",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 0,
+      "assistedMakes": 0,
+      "assists": 0,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": []
+    },
+    {
+      "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+      "name": "Brandon Knight",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 3,
+      "assistedMakes": 0,
+      "assists": 6,
+      "ptsCreated": 12,
+      "finds": [
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": []
+    },
+    {
+      "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+      "name": "Cameron Huefner",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 3,
+      "assistedMakes": 2,
+      "assists": 1,
+      "ptsCreated": 3,
+      "finds": [
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 3
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+      "name": "Cole Anthony",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 11,
+      "assistedMakes": 5,
+      "assists": 6,
+      "ptsCreated": 11,
+      "finds": [
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "count": 2,
+          "pts": 4
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "count": 2,
+          "pts": 4
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "count": 1,
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+      "name": "Dylan Windler",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 1,
+      "assistedMakes": 1,
+      "assists": 0,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": [
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 1,
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+      "name": "Elijah Pepper",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 6,
+      "assistedMakes": 4,
+      "assists": 2,
+      "ptsCreated": 5,
+      "finds": [
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 2,
+          "pts": 6
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "count": 2,
+          "pts": 5
+        }
+      ]
+    },
+    {
+      "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+      "name": "Fabijan Krslovic",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 1,
+      "assistedMakes": 1,
+      "assists": 2,
+      "ptsCreated": 5,
+      "finds": [
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+      "name": "Jaron Rillie",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 3,
+      "assistedMakes": 2,
+      "assists": 4,
+      "ptsCreated": 7,
+      "finds": [
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+      "name": "Jesse Wagstaff",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 3,
+      "assistedMakes": 2,
+      "assists": 1,
+      "ptsCreated": 2,
+      "finds": [
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+      "name": "Joe Ingles",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 7,
+      "assistedMakes": 5,
+      "assists": 6,
+      "ptsCreated": 13,
+      "finds": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "count": 4,
+          "pts": 8
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "count": 2,
+          "pts": 5
+        },
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "count": 1,
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+      "name": "Josh Oduro",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 11,
+      "assistedMakes": 8,
+      "assists": 1,
+      "ptsCreated": 3,
+      "finds": [
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "count": 1,
+          "pts": 3
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "count": 4,
+          "pts": 8
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "count": 2,
+          "pts": 4
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+      "name": "Kristian Doolittle",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "madeFg": 10,
+      "assistedMakes": 3,
+      "assists": 5,
+      "ptsCreated": 12,
+      "finds": [
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 2,
+          "pts": 6
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+      "name": "Kyle Bowen",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 2,
+      "assistedMakes": 2,
+      "assists": 3,
+      "ptsCreated": 9,
+      "finds": [
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "count": 1,
+          "pts": 3
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+      "name": "Luke Travers",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 6,
+      "assistedMakes": 2,
+      "assists": 8,
+      "ptsCreated": 18,
+      "finds": [
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "count": 2,
+          "pts": 4
+        },
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "count": 2,
+          "pts": 4
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "count": 1,
+          "pts": 2
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "count": 2,
+          "pts": 4
+        }
+      ]
+    },
+    {
+      "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+      "name": "Malith Machar",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 0,
+      "assistedMakes": 0,
+      "assists": 0,
+      "ptsCreated": 0,
+      "finds": [],
+      "foundBy": []
+    },
+    {
+      "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+      "name": "Sam Waardenburg",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 2,
+      "assistedMakes": 2,
+      "assists": 2,
+      "ptsCreated": 5,
+      "finds": [
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "count": 2,
+          "pts": 5
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+      "name": "Shea Ili",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 2,
+      "assistedMakes": 1,
+      "assists": 2,
+      "ptsCreated": 5,
+      "finds": [
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "count": 1,
+          "pts": 2
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "count": 1,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+      "name": "Tom Wilson",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "madeFg": 4,
+      "assistedMakes": 4,
+      "assists": 1,
+      "ptsCreated": 3,
+      "finds": [
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "count": 1,
+          "pts": 3
+        }
+      ],
+      "foundBy": [
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "count": 1,
+          "pts": 3
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "count": 1,
+          "pts": 3
+        }
+      ]
+    }
+  ],
+  "onOff": [
+    {
+      "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+      "name": "Alex Higgins-Titsha",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 2.4,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 0,
+          "offMin": 2.4,
+          "onPoss": 0,
+          "offPoss": 7,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 2.4,
+          "offMin": 0,
+          "onPoss": 7,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 0,
+          "offMin": 2.4,
+          "onPoss": 0,
+          "offPoss": 7,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 0,
+          "offMin": 2.4,
+          "onPoss": 0,
+          "offPoss": 7,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 2.4,
+          "offMin": 0,
+          "onPoss": 7,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 0,
+          "offMin": 2.4,
+          "onPoss": 0,
+          "offPoss": 7,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 2.4,
+          "offMin": 0,
+          "onPoss": 7,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 0,
+          "offMin": 2.4,
+          "onPoss": 0,
+          "offPoss": 7,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 2.4,
+          "offMin": 0,
+          "onPoss": 7,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+      "name": "Angus Brandt",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 7.3,
+      "teammates": [
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 5.1,
+          "offMin": 2.2,
+          "onPoss": 17,
+          "offPoss": 9,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 5.1,
+          "offMin": 2.2,
+          "onPoss": 17,
+          "offPoss": 9,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 2.2,
+          "offMin": 5.1,
+          "onPoss": 7,
+          "offPoss": 19,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 2.2,
+          "offMin": 5.1,
+          "onPoss": 9,
+          "offPoss": 17,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 0,
+          "offMin": 7.3,
+          "onPoss": 0,
+          "offPoss": 26,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 7.3,
+          "offMin": 0,
+          "onPoss": 26,
+          "offPoss": 0,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 2.2,
+          "offMin": 5.1,
+          "onPoss": 9,
+          "offPoss": 17,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 5.1,
+          "offMin": 2.2,
+          "onPoss": 19,
+          "offPoss": 7,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 0,
+          "offMin": 7.3,
+          "onPoss": 0,
+          "offPoss": 26,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+      "name": "Anthony Dell'Orso",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 25.4,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 2.2,
+          "offMin": 23.2,
+          "onPoss": 9,
+          "offPoss": 91,
+          "onPts": 4,
+          "offPts": 17,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 14.9,
+          "offMin": 10.5,
+          "onPoss": 64,
+          "offPoss": 36,
+          "onPts": 9,
+          "offPts": 12,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 11.6,
+          "offMin": 13.8,
+          "onPoss": 41,
+          "offPoss": 59,
+          "onPts": 13,
+          "offPts": 8,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 1.3,
+          "offMin": 24.1,
+          "onPoss": 4,
+          "offPoss": 96,
+          "onPts": 0,
+          "offPts": 21,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 12.8,
+          "offMin": 12.5,
+          "onPoss": 48,
+          "offPoss": 52,
+          "onPts": 12,
+          "offPts": 9,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 13.5,
+          "offMin": 11.9,
+          "onPoss": 56,
+          "offPoss": 44,
+          "onPts": 8,
+          "offPts": 13,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 23.5,
+          "offMin": 1.9,
+          "onPoss": 94,
+          "offPoss": 6,
+          "onPts": 17,
+          "offPts": 4,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 21.8,
+          "offMin": 3.6,
+          "onPoss": 84,
+          "offPoss": 16,
+          "onPts": 21,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 0,
+          "offMin": 25.4,
+          "onPoss": 0,
+          "offPoss": 100,
+          "onPts": 0,
+          "offPts": 21,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 2
+        }
+      ]
+    },
+    {
+      "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+      "name": "Austin Shelley",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 0,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 0,
+          "offMin": 0,
+          "onPoss": 0,
+          "offPoss": 0,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+      "name": "Brandon Knight",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 30.9,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 5.1,
+          "offMin": 25.8,
+          "onPoss": 17,
+          "offPoss": 102,
+          "onPts": 0,
+          "offPts": 11,
+          "onReb": 1,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 4
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 15.4,
+          "offMin": 15.5,
+          "onPoss": 58,
+          "offPoss": 61,
+          "onPts": 6,
+          "offPts": 5,
+          "onReb": 3,
+          "offReb": 1,
+          "onAst": 3,
+          "offAst": 3
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 4.5,
+          "offMin": 26.4,
+          "onPoss": 15,
+          "offPoss": 104,
+          "onPts": 3,
+          "offPts": 8,
+          "onReb": 1,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 5
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 11.7,
+          "offMin": 19.2,
+          "onPoss": 43,
+          "offPoss": 76,
+          "onPts": 5,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 4,
+          "onAst": 2,
+          "offAst": 4
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 14.9,
+          "offMin": 15.9,
+          "onPoss": 62,
+          "offPoss": 57,
+          "onPts": 2,
+          "offPts": 9,
+          "onReb": 1,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 4
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 30.9,
+          "offMin": 0,
+          "onPoss": 119,
+          "offPoss": 0,
+          "onPts": 11,
+          "offPts": 0,
+          "onReb": 4,
+          "offReb": 0,
+          "onAst": 6,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 14.9,
+          "offMin": 16,
+          "onPoss": 64,
+          "offPoss": 55,
+          "onPts": 6,
+          "offPts": 5,
+          "onReb": 3,
+          "offReb": 1,
+          "onAst": 3,
+          "offAst": 3
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 23.8,
+          "offMin": 7,
+          "onPoss": 91,
+          "offPoss": 28,
+          "onPts": 8,
+          "offPts": 3,
+          "onReb": 3,
+          "offReb": 1,
+          "onAst": 4,
+          "offAst": 2
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 2.4,
+          "offMin": 28.5,
+          "onPoss": 7,
+          "offPoss": 112,
+          "onPts": 3,
+          "offPts": 8,
+          "onReb": 0,
+          "offReb": 4,
+          "onAst": 1,
+          "offAst": 5
+        }
+      ]
+    },
+    {
+      "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+      "name": "Cameron Huefner",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 25.2,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 5.1,
+          "offMin": 20.1,
+          "onPoss": 17,
+          "offPoss": 75,
+          "onPts": 0,
+          "offPts": 10,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 15.4,
+          "offMin": 9.8,
+          "onPoss": 58,
+          "offPoss": 34,
+          "onPts": 8,
+          "offPts": 2,
+          "onReb": 5,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 6.9,
+          "offMin": 18.3,
+          "onPoss": 23,
+          "offPoss": 69,
+          "onPts": 0,
+          "offPts": 10,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 13.7,
+          "offMin": 11.5,
+          "onPoss": 50,
+          "offPoss": 42,
+          "onPts": 2,
+          "offPts": 8,
+          "onReb": 1,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 7.2,
+          "offMin": 18,
+          "onPoss": 27,
+          "offPoss": 65,
+          "onPts": 5,
+          "offPts": 5,
+          "onReb": 1,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 23.3,
+          "offMin": 1.9,
+          "onPoss": 86,
+          "offPoss": 6,
+          "onPts": 8,
+          "offPts": 2,
+          "onReb": 6,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 11.6,
+          "offMin": 13.6,
+          "onPoss": 41,
+          "offPoss": 51,
+          "onPts": 7,
+          "offPts": 3,
+          "onReb": 2,
+          "offReb": 4,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 17.6,
+          "offMin": 7.6,
+          "onPoss": 66,
+          "offPoss": 26,
+          "onPts": 10,
+          "offPts": 0,
+          "onReb": 6,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 0,
+          "offMin": 25.2,
+          "onPoss": 0,
+          "offPoss": 92,
+          "onPts": 0,
+          "offPts": 10,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+      "name": "Cole Anthony",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 28.1,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 20.5,
+          "offMin": 7.6,
+          "onPoss": 74,
+          "offPoss": 28,
+          "onPts": 18,
+          "offPts": 14,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 5,
+          "offAst": 1
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 6.3,
+          "offMin": 21.8,
+          "onPoss": 25,
+          "offPoss": 77,
+          "onPts": 7,
+          "offPts": 25,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 5
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 11.2,
+          "offMin": 16.9,
+          "onPoss": 40,
+          "offPoss": 62,
+          "onPts": 11,
+          "offPts": 21,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 5
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 2.4,
+          "offMin": 25.7,
+          "onPoss": 7,
+          "offPoss": 95,
+          "onPts": 6,
+          "offPts": 26,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 5
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 17.4,
+          "offMin": 10.6,
+          "onPoss": 69,
+          "offPoss": 33,
+          "onPts": 18,
+          "offPts": 14,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 4,
+          "offAst": 2
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 18.9,
+          "offMin": 9.2,
+          "onPoss": 66,
+          "offPoss": 36,
+          "onPts": 19,
+          "offPts": 13,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 5,
+          "offAst": 1
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 9.9,
+          "offMin": 18.2,
+          "onPoss": 34,
+          "offPoss": 68,
+          "onPts": 14,
+          "offPts": 18,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 4
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 21.7,
+          "offMin": 6.4,
+          "onPoss": 79,
+          "offPoss": 23,
+          "onPts": 23,
+          "offPts": 9,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 4,
+          "offAst": 2
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 3.9,
+          "offMin": 24.2,
+          "onPoss": 14,
+          "offPoss": 88,
+          "onPts": 12,
+          "offPts": 20,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 5
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 28.1,
+          "onPoss": 0,
+          "offPoss": 102,
+          "onPts": 0,
+          "offPts": 32,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 6
+        }
+      ]
+    },
+    {
+      "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+      "name": "Dylan Windler",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 6.9,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 2.2,
+          "offMin": 4.8,
+          "onPoss": 7,
+          "offPoss": 16,
+          "onPts": 3,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 4.5,
+          "offMin": 2.4,
+          "onPoss": 15,
+          "offPoss": 8,
+          "onPts": 3,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 6.9,
+          "offMin": 0,
+          "onPoss": 23,
+          "offPoss": 0,
+          "onPts": 3,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 2.4,
+          "offMin": 4.5,
+          "onPoss": 8,
+          "offPoss": 15,
+          "onPts": 0,
+          "offPts": 3,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 2.4,
+          "offMin": 4.5,
+          "onPoss": 8,
+          "offPoss": 15,
+          "onPts": 0,
+          "offPts": 3,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 6.9,
+          "offMin": 0,
+          "onPoss": 23,
+          "offPoss": 0,
+          "onPts": 3,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 1.3,
+          "offMin": 5.6,
+          "onPoss": 4,
+          "offPoss": 19,
+          "onPts": 0,
+          "offPts": 3,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 1.1,
+          "offMin": 5.8,
+          "onPoss": 4,
+          "offPoss": 19,
+          "onPts": 0,
+          "offPts": 3,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 0,
+          "offMin": 6.9,
+          "onPoss": 0,
+          "offPoss": 23,
+          "onPts": 0,
+          "offPts": 3,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+      "name": "Elijah Pepper",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 35.4,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 5.1,
+          "offMin": 30.2,
+          "onPoss": 19,
+          "offPoss": 113,
+          "onPts": 0,
+          "offPts": 20,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 23.8,
+          "offMin": 11.5,
+          "onPoss": 91,
+          "offPoss": 41,
+          "onPts": 8,
+          "offPts": 12,
+          "onReb": 4,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 17.6,
+          "offMin": 17.7,
+          "onPoss": 66,
+          "offPoss": 66,
+          "onPts": 15,
+          "offPts": 5,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 1.1,
+          "offMin": 34.3,
+          "onPoss": 4,
+          "offPoss": 128,
+          "onPts": 0,
+          "offPts": 20,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 19.6,
+          "offMin": 15.8,
+          "onPoss": 67,
+          "offPoss": 65,
+          "onPts": 17,
+          "offPts": 3,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 16.6,
+          "offMin": 18.7,
+          "onPoss": 64,
+          "offPoss": 68,
+          "onPts": 11,
+          "offPts": 9,
+          "onReb": 3,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 33.5,
+          "offMin": 1.9,
+          "onPoss": 126,
+          "offPoss": 6,
+          "onPts": 20,
+          "offPts": 0,
+          "onReb": 5,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 21.8,
+          "offMin": 13.6,
+          "onPoss": 84,
+          "offPoss": 48,
+          "onPts": 9,
+          "offPts": 11,
+          "onReb": 4,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 2.4,
+          "offMin": 33,
+          "onPoss": 7,
+          "offPoss": 125,
+          "onPts": 0,
+          "offPts": 20,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 2
+        }
+      ]
+    },
+    {
+      "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+      "name": "Fabijan Krslovic",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 4.5,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 0,
+          "offMin": 4.5,
+          "onPoss": 0,
+          "offPoss": 16,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 2.3,
+          "offMin": 2.2,
+          "onPoss": 8,
+          "offPoss": 8,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 2.2,
+          "offMin": 2.4,
+          "onPoss": 7,
+          "offPoss": 9,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 0,
+          "offMin": 4.5,
+          "onPoss": 1,
+          "offPoss": 15,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 3.5,
+          "offMin": 1,
+          "onPoss": 12,
+          "offPoss": 4,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 0.8,
+          "offMin": 3.7,
+          "onPoss": 3,
+          "offPoss": 13,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 3.9,
+          "offMin": 0.6,
+          "onPoss": 14,
+          "offPoss": 2,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 0.8,
+          "offMin": 3.7,
+          "onPoss": 3,
+          "offPoss": 13,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 4.5,
+          "offMin": 0,
+          "onPoss": 16,
+          "offPoss": 0,
+          "onPts": 2,
+          "offPts": 0,
+          "onReb": 1,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 4.5,
+          "onPoss": 0,
+          "offPoss": 16,
+          "onPts": 0,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 2
+        }
+      ]
+    },
+    {
+      "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+      "name": "Jaron Rillie",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 25.6,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 2.2,
+          "offMin": 23.4,
+          "onPoss": 9,
+          "offPoss": 83,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 3
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 11.7,
+          "offMin": 13.9,
+          "onPoss": 43,
+          "offPoss": 49,
+          "onPts": 4,
+          "offPts": 2,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 4
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 13.7,
+          "offMin": 11.9,
+          "onPoss": 50,
+          "offPoss": 42,
+          "onPts": 2,
+          "offPts": 4,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 1
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 2.4,
+          "offMin": 23.2,
+          "onPoss": 8,
+          "offPoss": 84,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 4
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 14,
+          "offMin": 11.6,
+          "onPoss": 50,
+          "offPoss": 42,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 2
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 23.7,
+          "offMin": 1.9,
+          "onPoss": 86,
+          "offPoss": 6,
+          "onPts": 4,
+          "offPts": 2,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 4,
+          "offAst": 0
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 12.8,
+          "offMin": 12.8,
+          "onPoss": 48,
+          "offPoss": 44,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 2,
+          "offAst": 2
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 19.6,
+          "offMin": 6,
+          "onPoss": 67,
+          "offPoss": 25,
+          "onPts": 2,
+          "offPts": 4,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 4,
+          "offAst": 0
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 2.4,
+          "offMin": 23.2,
+          "onPoss": 7,
+          "offPoss": 85,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 4
+        }
+      ]
+    },
+    {
+      "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+      "name": "Jesse Wagstaff",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 22.2,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 0,
+          "offMin": 22.2,
+          "onPoss": 0,
+          "offPoss": 87,
+          "onPts": 0,
+          "offPts": 10,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 14.9,
+          "offMin": 7.3,
+          "onPoss": 62,
+          "offPoss": 25,
+          "onPts": 3,
+          "offPts": 7,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 7.2,
+          "offMin": 15.1,
+          "onPoss": 27,
+          "offPoss": 60,
+          "onPts": 4,
+          "offPts": 6,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 2.4,
+          "offMin": 19.8,
+          "onPoss": 8,
+          "offPoss": 79,
+          "onPts": 2,
+          "offPts": 8,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 14,
+          "offMin": 8.2,
+          "onPoss": 50,
+          "offPoss": 37,
+          "onPts": 8,
+          "offPts": 2,
+          "onReb": 5,
+          "offReb": 1,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+          "name": "Kristian Doolittle",
+          "onMin": 20.4,
+          "offMin": 1.9,
+          "onPoss": 81,
+          "offPoss": 6,
+          "onPts": 8,
+          "offPts": 2,
+          "onReb": 6,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 13.5,
+          "offMin": 8.8,
+          "onPoss": 56,
+          "offPoss": 31,
+          "onPts": 7,
+          "offPts": 3,
+          "onReb": 2,
+          "offReb": 4,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 16.6,
+          "offMin": 5.6,
+          "onPoss": 64,
+          "offPoss": 23,
+          "onPts": 8,
+          "offPts": 2,
+          "onReb": 2,
+          "offReb": 4,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 0,
+          "offMin": 22.2,
+          "onPoss": 0,
+          "offPoss": 87,
+          "onPts": 0,
+          "offPts": 10,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+      "name": "Joe Ingles",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 31,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 22.8,
+          "offMin": 8.2,
+          "onPoss": 90,
+          "offPoss": 30,
+          "onPts": 16,
+          "offPts": 2,
+          "onReb": 5,
+          "offReb": 1,
+          "onAst": 6,
+          "offAst": 0
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 8.6,
+          "offMin": 22.4,
+          "onPoss": 34,
+          "offPoss": 86,
+          "onPts": 2,
+          "offPts": 16,
+          "onReb": 1,
+          "offReb": 5,
+          "onAst": 1,
+          "offAst": 5
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 18.2,
+          "offMin": 12.7,
+          "onPoss": 72,
+          "offPoss": 48,
+          "onPts": 12,
+          "offPts": 6,
+          "onReb": 5,
+          "offReb": 1,
+          "onAst": 3,
+          "offAst": 3
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 0,
+          "offMin": 30.9,
+          "onPoss": 1,
+          "offPoss": 119,
+          "onPts": 0,
+          "offPts": 18,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 6
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 22.7,
+          "offMin": 8.3,
+          "onPoss": 94,
+          "offPoss": 26,
+          "onPts": 13,
+          "offPts": 5,
+          "onReb": 4,
+          "offReb": 2,
+          "onAst": 4,
+          "offAst": 2
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 19.5,
+          "offMin": 11.4,
+          "onPoss": 75,
+          "offPoss": 45,
+          "onPts": 16,
+          "offPts": 2,
+          "onReb": 5,
+          "offReb": 1,
+          "onAst": 5,
+          "offAst": 1
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 21.7,
+          "offMin": 9.2,
+          "onPoss": 79,
+          "offPoss": 41,
+          "onPts": 10,
+          "offPts": 8,
+          "onReb": 3,
+          "offReb": 3,
+          "onAst": 3,
+          "offAst": 3
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 5.7,
+          "offMin": 25.2,
+          "onPoss": 19,
+          "offPoss": 101,
+          "onPts": 3,
+          "offPts": 15,
+          "onReb": 1,
+          "offReb": 5,
+          "onAst": 2,
+          "offAst": 4
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 4.5,
+          "offMin": 26.5,
+          "onPoss": 16,
+          "offPoss": 104,
+          "onPts": 0,
+          "offPts": 18,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 6
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 30.9,
+          "onPoss": 0,
+          "offPoss": 120,
+          "onPts": 0,
+          "offPts": 18,
+          "onReb": 0,
+          "offReb": 6,
+          "onAst": 0,
+          "offAst": 6
+        }
+      ]
+    },
+    {
+      "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+      "name": "Josh Oduro",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 36.7,
+      "teammates": [
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 10.4,
+          "offMin": 26.2,
+          "onPoss": 35,
+          "offPoss": 103,
+          "onPts": 6,
+          "offPts": 19,
+          "onReb": 4,
+          "offReb": 12,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 22.1,
+          "offMin": 14.6,
+          "onPoss": 84,
+          "offPoss": 54,
+          "onPts": 14,
+          "offPts": 11,
+          "onReb": 11,
+          "offReb": 5,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 9.9,
+          "offMin": 26.8,
+          "onPoss": 32,
+          "offPoss": 106,
+          "onPts": 0,
+          "offPts": 25,
+          "onReb": 3,
+          "offReb": 13,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 27,
+          "offMin": 9.7,
+          "onPoss": 109,
+          "offPoss": 29,
+          "onPts": 21,
+          "offPts": 4,
+          "onReb": 13,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 24.8,
+          "offMin": 11.8,
+          "onPoss": 97,
+          "offPoss": 41,
+          "onPts": 19,
+          "offPts": 6,
+          "onReb": 12,
+          "offReb": 4,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 20.5,
+          "offMin": 16.2,
+          "onPoss": 74,
+          "offPoss": 64,
+          "onPts": 13,
+          "offPts": 12,
+          "onReb": 6,
+          "offReb": 10,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 9.1,
+          "offMin": 27.5,
+          "onPoss": 31,
+          "offPoss": 107,
+          "onPts": 4,
+          "offPts": 21,
+          "onReb": 3,
+          "offReb": 13,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 22.8,
+          "offMin": 13.9,
+          "onPoss": 90,
+          "offPoss": 48,
+          "onPts": 23,
+          "offPts": 2,
+          "onReb": 12,
+          "offReb": 4,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 0,
+          "offMin": 36.7,
+          "onPoss": 0,
+          "offPoss": 138,
+          "onPts": 0,
+          "offPts": 25,
+          "onReb": 0,
+          "offReb": 16,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 36.7,
+          "onPoss": 0,
+          "offPoss": 138,
+          "onPts": 0,
+          "offPts": 25,
+          "onReb": 0,
+          "offReb": 16,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    },
+    {
+      "personId": "75f4d047-410d-11f0-92f1-2902fc2f936f",
+      "name": "Kristian Doolittle",
+      "teamCode": "PER",
+      "teamName": "Perth Wildcats",
+      "minutes": 42.9,
+      "teammates": [
+        {
+          "personId": "2c284d9b-410d-11f0-adf3-975350631782",
+          "name": "Angus Brandt",
+          "onMin": 7.3,
+          "offMin": 35.7,
+          "onPoss": 26,
+          "offPoss": 136,
+          "onPts": 2,
+          "offPts": 28,
+          "onReb": 2,
+          "offReb": 7,
+          "onAst": 0,
+          "offAst": 5
+        },
+        {
+          "personId": "a00f4f8c-b251-11f1-b4b9-31c76f623538",
+          "name": "Brandon Knight",
+          "onMin": 30.9,
+          "offMin": 12.1,
+          "onPoss": 119,
+          "offPoss": 43,
+          "onPts": 23,
+          "offPts": 7,
+          "onReb": 6,
+          "offReb": 3,
+          "onAst": 3,
+          "offAst": 2
+        },
+        {
+          "personId": "29f9e9a8-530e-11f0-a8c0-5be4c4667c94",
+          "name": "Cameron Huefner",
+          "onMin": 23.3,
+          "offMin": 19.6,
+          "onPoss": 86,
+          "offPoss": 76,
+          "onPts": 11,
+          "offPts": 19,
+          "onReb": 2,
+          "offReb": 7,
+          "onAst": 3,
+          "offAst": 2
+        },
+        {
+          "personId": "7693dd9b-410d-11f0-8a74-2902fc2f936f",
+          "name": "Dylan Windler",
+          "onMin": 6.9,
+          "offMin": 36,
+          "onPoss": 23,
+          "offPoss": 139,
+          "onPts": 4,
+          "offPts": 26,
+          "onReb": 1,
+          "offReb": 8,
+          "onAst": 0,
+          "offAst": 5
+        },
+        {
+          "personId": "f6574bd8-814f-11f0-9264-8be23e86e08f",
+          "name": "Jaron Rillie",
+          "onMin": 23.7,
+          "offMin": 19.2,
+          "onPoss": 86,
+          "offPoss": 76,
+          "onPts": 17,
+          "offPts": 13,
+          "onReb": 8,
+          "offReb": 1,
+          "onAst": 3,
+          "offAst": 2
+        },
+        {
+          "personId": "cb25127e-410c-11f0-85e6-83bd190b7a87",
+          "name": "Jesse Wagstaff",
+          "onMin": 20.4,
+          "offMin": 22.6,
+          "onPoss": 81,
+          "offPoss": 81,
+          "onPts": 16,
+          "offPts": 14,
+          "onReb": 7,
+          "offReb": 2,
+          "onAst": 3,
+          "offAst": 2
+        },
+        {
+          "personId": "07da01f9-95e4-11f1-b6a0-1bf0b0404eee",
+          "name": "Anthony Dell'Orso",
+          "onMin": 23.5,
+          "offMin": 19.5,
+          "onPoss": 94,
+          "offPoss": 68,
+          "onPts": 19,
+          "offPts": 11,
+          "onReb": 5,
+          "offReb": 4,
+          "onAst": 4,
+          "offAst": 1
+        },
+        {
+          "personId": "7619d3ea-410d-11f0-9235-2902fc2f936f",
+          "name": "Elijah Pepper",
+          "onMin": 33.5,
+          "offMin": 9.5,
+          "onPoss": 126,
+          "offPoss": 36,
+          "onPts": 23,
+          "offPts": 7,
+          "onReb": 5,
+          "offReb": 4,
+          "onAst": 4,
+          "offAst": 1
+        },
+        {
+          "personId": "763e9009-410d-11f0-a7ce-2902fc2f936f",
+          "name": "Alex Higgins-Titsha",
+          "onMin": 2.4,
+          "offMin": 40.6,
+          "onPoss": 7,
+          "offPoss": 155,
+          "onPts": 5,
+          "offPts": 25,
+          "onReb": 0,
+          "offReb": 9,
+          "onAst": 0,
+          "offAst": 5
+        }
+      ]
+    },
+    {
+      "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+      "name": "Kyle Bowen",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 9.9,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 9.1,
+          "offMin": 0.8,
+          "onPoss": 31,
+          "offPoss": 3,
+          "onPts": 4,
+          "offPts": 2,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 0,
+          "offPoss": 34,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 0,
+          "offPoss": 34,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 2.4,
+          "offMin": 7.5,
+          "onPoss": 7,
+          "offPoss": 27,
+          "onPts": 2,
+          "offPts": 4,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 2
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 1.8,
+          "offMin": 8.1,
+          "onPoss": 8,
+          "offPoss": 26,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 9.9,
+          "offMin": 0,
+          "onPoss": 34,
+          "offPoss": 0,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 9.9,
+          "offMin": 0,
+          "onPoss": 34,
+          "offPoss": 0,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 3,
+          "offAst": 0
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 5.7,
+          "offMin": 4.2,
+          "onPoss": 19,
+          "offPoss": 15,
+          "onPts": 4,
+          "offPts": 2,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 1
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 0.8,
+          "offMin": 9.1,
+          "onPoss": 3,
+          "offPoss": 31,
+          "onPts": 2,
+          "offPts": 4,
+          "onReb": 1,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 3
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 0,
+          "offPoss": 34,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 3
+        }
+      ]
+    },
+    {
+      "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+      "name": "Luke Travers",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 34.2,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 27,
+          "offMin": 7.2,
+          "onPoss": 109,
+          "offPoss": 26,
+          "onPts": 14,
+          "offPts": 0,
+          "onReb": 10,
+          "offReb": 3,
+          "onAst": 5,
+          "offAst": 3
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 15.9,
+          "offMin": 18.3,
+          "onPoss": 56,
+          "offPoss": 79,
+          "onPts": 3,
+          "offPts": 11,
+          "onReb": 6,
+          "offReb": 7,
+          "onAst": 3,
+          "offAst": 5
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 25.4,
+          "offMin": 8.8,
+          "onPoss": 98,
+          "offPoss": 37,
+          "onPts": 11,
+          "offPts": 3,
+          "onReb": 9,
+          "offReb": 4,
+          "onAst": 6,
+          "offAst": 2
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 7.5,
+          "offMin": 26.7,
+          "onPoss": 26,
+          "offPoss": 109,
+          "onPts": 6,
+          "offPts": 8,
+          "onReb": 1,
+          "offReb": 12,
+          "onAst": 1,
+          "offAst": 7
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 15.5,
+          "offMin": 18.7,
+          "onPoss": 68,
+          "offPoss": 67,
+          "onPts": 11,
+          "offPts": 3,
+          "onReb": 7,
+          "offReb": 6,
+          "onAst": 4,
+          "offAst": 4
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 17.4,
+          "offMin": 16.7,
+          "onPoss": 69,
+          "offPoss": 66,
+          "onPts": 5,
+          "offPts": 9,
+          "onReb": 7,
+          "offReb": 6,
+          "onAst": 5,
+          "offAst": 3
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 1.8,
+          "offMin": 32.4,
+          "onPoss": 8,
+          "offPoss": 127,
+          "onPts": 0,
+          "offPts": 14,
+          "onReb": 1,
+          "offReb": 12,
+          "onAst": 0,
+          "offAst": 8
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 22.7,
+          "offMin": 11.5,
+          "onPoss": 94,
+          "offPoss": 41,
+          "onPts": 6,
+          "offPts": 8,
+          "onReb": 10,
+          "offReb": 3,
+          "onAst": 7,
+          "offAst": 1
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 3.5,
+          "offMin": 30.7,
+          "onPoss": 12,
+          "offPoss": 123,
+          "onPts": 0,
+          "offPts": 14,
+          "onReb": 1,
+          "offReb": 12,
+          "onAst": 1,
+          "offAst": 7
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 34.2,
+          "onPoss": 0,
+          "offPoss": 135,
+          "onPts": 0,
+          "offPts": 14,
+          "onReb": 0,
+          "offReb": 13,
+          "onAst": 0,
+          "offAst": 8
+        }
+      ]
+    },
+    {
+      "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+      "name": "Malith Machar",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 9.9,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 9.9,
+          "offMin": 0,
+          "onPoss": 32,
+          "offPoss": 1,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 6.2,
+          "offMin": 3.7,
+          "onPoss": 19,
+          "offPoss": 14,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 7.5,
+          "offMin": 2.4,
+          "onPoss": 25,
+          "offPoss": 8,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 7.5,
+          "offMin": 2.4,
+          "onPoss": 26,
+          "offPoss": 7,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 3.7,
+          "offMin": 6.2,
+          "onPoss": 14,
+          "offPoss": 19,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 2.4,
+          "offMin": 7.5,
+          "onPoss": 7,
+          "offPoss": 26,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 2.4,
+          "offMin": 7.5,
+          "onPoss": 7,
+          "offPoss": 26,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 1,
+          "offPoss": 32,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 1,
+          "offPoss": 32,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 9.9,
+          "onPoss": 0,
+          "offPoss": 33,
+          "onPts": 0,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 0
+        }
+      ]
+    },
+    {
+      "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+      "name": "Sam Waardenburg",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 27.9,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 22.1,
+          "offMin": 5.8,
+          "onPoss": 84,
+          "offPoss": 21,
+          "onPts": 7,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 14.5,
+          "offMin": 13.4,
+          "onPoss": 51,
+          "offPoss": 54,
+          "onPts": 3,
+          "offPts": 4,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 7.5,
+          "offMin": 20.4,
+          "onPoss": 25,
+          "offPoss": 80,
+          "onPts": 0,
+          "offPts": 7,
+          "onReb": 2,
+          "offReb": 1,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 25.4,
+          "offMin": 2.6,
+          "onPoss": 98,
+          "offPoss": 7,
+          "onPts": 7,
+          "offPts": 0,
+          "onReb": 3,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 10.6,
+          "offMin": 17.3,
+          "onPoss": 43,
+          "offPoss": 62,
+          "onPts": 4,
+          "offPts": 3,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 11.2,
+          "offMin": 16.7,
+          "onPoss": 40,
+          "offPoss": 65,
+          "onPts": 0,
+          "offPts": 7,
+          "onReb": 1,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 0,
+          "offMin": 27.9,
+          "onPoss": 0,
+          "offPoss": 105,
+          "onPts": 0,
+          "offPts": 7,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 18.2,
+          "offMin": 9.7,
+          "onPoss": 72,
+          "offPoss": 33,
+          "onPts": 7,
+          "offPts": 0,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 2.2,
+          "offMin": 25.8,
+          "onPoss": 7,
+          "offPoss": 98,
+          "onPts": 0,
+          "offPts": 7,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 27.9,
+          "onPoss": 0,
+          "offPoss": 105,
+          "onPts": 0,
+          "offPts": 7,
+          "onReb": 0,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 2
+        }
+      ]
+    },
+    {
+      "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+      "name": "Shea Ili",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 16,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 10.4,
+          "offMin": 5.6,
+          "onPoss": 35,
+          "offPoss": 22,
+          "onPts": 2,
+          "offPts": 4,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 14.5,
+          "offMin": 1.5,
+          "onPoss": 51,
+          "offPoss": 6,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 6.2,
+          "offMin": 9.9,
+          "onPoss": 19,
+          "offPoss": 38,
+          "onPts": 2,
+          "offPts": 4,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 15.9,
+          "offMin": 0.2,
+          "onPoss": 56,
+          "offPoss": 1,
+          "onPts": 6,
+          "offPts": 0,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 2,
+          "offAst": 0
+        },
+        {
+          "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+          "name": "Tom Wilson",
+          "onMin": 0,
+          "offMin": 16,
+          "onPoss": 0,
+          "offPoss": 57,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 6.3,
+          "offMin": 9.7,
+          "onPoss": 25,
+          "offPoss": 32,
+          "onPts": 4,
+          "offPts": 2,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 0,
+          "offMin": 16,
+          "onPoss": 0,
+          "offPoss": 57,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 8.6,
+          "offMin": 7.4,
+          "onPoss": 34,
+          "offPoss": 23,
+          "onPts": 4,
+          "offPts": 2,
+          "onReb": 2,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 1
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 2.3,
+          "offMin": 13.7,
+          "onPoss": 8,
+          "offPoss": 49,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 2
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 16,
+          "onPoss": 0,
+          "offPoss": 57,
+          "onPts": 0,
+          "offPts": 6,
+          "onReb": 0,
+          "offReb": 2,
+          "onAst": 0,
+          "offAst": 2
+        }
+      ]
+    },
+    {
+      "personId": "45fa69e6-410d-11f0-9e4d-27e2b3b3df3f",
+      "name": "Tom Wilson",
+      "teamCode": "MEL",
+      "teamName": "Melbourne United",
+      "minutes": 26,
+      "teammates": [
+        {
+          "personId": "32546154-8ba9-11f1-b556-fd74b92fc3f0",
+          "name": "Josh Oduro",
+          "onMin": 24.8,
+          "offMin": 1.2,
+          "onPoss": 97,
+          "offPoss": 3,
+          "onPts": 13,
+          "offPts": 0,
+          "onReb": 5,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "2c113c45-410d-11f0-b2cc-975350631782",
+          "name": "Shea Ili",
+          "onMin": 0,
+          "offMin": 26,
+          "onPoss": 0,
+          "offPoss": 100,
+          "onPts": 0,
+          "offPts": 13,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "4ffc9a37-410d-11f0-9ecf-9dbbf7342624",
+          "name": "Sam Waardenburg",
+          "onMin": 10.6,
+          "offMin": 15.3,
+          "onPoss": 43,
+          "offPoss": 57,
+          "onPts": 4,
+          "offPts": 9,
+          "onReb": 1,
+          "offReb": 4,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "6bd99e72-410d-11f0-a767-9dbbf7342624",
+          "name": "Malith Machar",
+          "onMin": 3.7,
+          "offMin": 22.2,
+          "onPoss": 14,
+          "offPoss": 86,
+          "onPts": 3,
+          "offPts": 10,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "511ee5ca-410d-11f0-94cf-9dbbf7342624",
+          "name": "Luke Travers",
+          "onMin": 15.5,
+          "offMin": 10.5,
+          "onPoss": 68,
+          "offPoss": 32,
+          "onPts": 7,
+          "offPts": 6,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "31e82976-9511-11f1-9cd2-1beb336ac7cf",
+          "name": "Cole Anthony",
+          "onMin": 18.9,
+          "offMin": 7,
+          "onPoss": 66,
+          "offPoss": 34,
+          "onPts": 9,
+          "offPts": 4,
+          "onReb": 5,
+          "offReb": 0,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "504cbdb1-410d-11f0-bcfd-9dbbf7342624",
+          "name": "Kyle Bowen",
+          "onMin": 9.9,
+          "offMin": 16.1,
+          "onPoss": 34,
+          "offPoss": 66,
+          "onPts": 6,
+          "offPts": 7,
+          "onReb": 3,
+          "offReb": 2,
+          "onAst": 1,
+          "offAst": 0
+        },
+        {
+          "personId": "1fe0ad8a-410d-11f0-8cb0-dd70d1fc0253",
+          "name": "Joe Ingles",
+          "onMin": 19.5,
+          "offMin": 6.4,
+          "onPoss": 75,
+          "offPoss": 25,
+          "onPts": 10,
+          "offPts": 3,
+          "onReb": 2,
+          "offReb": 3,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "50aedc0e-410d-11f0-94c9-9dbbf7342624",
+          "name": "Fabijan Krslovic",
+          "onMin": 0.8,
+          "offMin": 25.2,
+          "onPoss": 3,
+          "offPoss": 97,
+          "onPts": 0,
+          "offPts": 13,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 1
+        },
+        {
+          "personId": "77ae4eb1-410d-11f0-b973-2902fc2f936f",
+          "name": "Austin Shelley",
+          "onMin": 0,
+          "offMin": 26,
+          "onPoss": 0,
+          "offPoss": 100,
+          "onPts": 0,
+          "offPts": 13,
+          "onReb": 0,
+          "offReb": 5,
+          "onAst": 0,
+          "offAst": 1
+        }
+      ]
+    }
+  ],
+  "fetchedAt": "2026-12-21T05:09:02.524Z"
+}

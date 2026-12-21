@@ -72,6 +72,39 @@ function scoreForPeriod(rows: SrPeriodScore[] | undefined, periodId: number): nu
   return hit ? toNum(hit.score) : null;
 }
 
+type SrPeriodRow = {
+  periodId?: number | null;
+  teamScore?: Record<string, unknown> | null;
+};
+
+function teamScoresFromPeriodData(periodData: unknown): Record<string, SrPeriodScore[]> | null {
+  if (!periodData) return null;
+
+  // Current SportRadar feed: periodData is an array of quarters with teamScore maps.
+  if (Array.isArray(periodData)) {
+    const teamScores: Record<string, SrPeriodScore[]> = {};
+    for (const period of periodData as SrPeriodRow[]) {
+      const periodId = Number(period?.periodId);
+      const scores = period?.teamScore;
+      if (!Number.isFinite(periodId) || !scores || typeof scores !== 'object') continue;
+      for (const [teamId, score] of Object.entries(scores)) {
+        if (!teamScores[teamId]) teamScores[teamId] = [];
+        teamScores[teamId].push({ periodId, score: score as string | number | null });
+      }
+    }
+    return Object.keys(teamScores).length ? teamScores : null;
+  }
+
+  // Older feed: periodData.teamScores[competitorId] = [{ periodId, score }]
+  if (typeof periodData === 'object') {
+    const teamScores = (periodData as { teamScores?: Record<string, SrPeriodScore[]> }).teamScores;
+    if (teamScores && typeof teamScores === 'object' && !Array.isArray(teamScores)) {
+      return teamScores;
+    }
+  }
+  return null;
+}
+
 function periodMapFromPayload(json: unknown): {
   competitors: SrCompetitor[];
   teamScores: Record<string, SrPeriodScore[]>;
@@ -81,10 +114,7 @@ function periodMapFromPayload(json: unknown): {
 
   const banner = data.banner as { fixture?: Record<string, unknown> } | undefined;
   const fixture = (data.fixture as Record<string, unknown> | undefined) || banner?.fixture;
-  const periodData =
-    (data.periodData as { teamScores?: Record<string, SrPeriodScore[]> } | undefined) ||
-    (fixture?.periodData as { teamScores?: Record<string, SrPeriodScore[]> } | undefined) ||
-    (banner?.fixture?.periodData as { teamScores?: Record<string, SrPeriodScore[]> } | undefined);
+  const periodData = data.periodData ?? fixture?.periodData ?? banner?.fixture?.periodData;
 
   const competitors = (
     (fixture?.competitors as SrCompetitor[] | undefined) ||
@@ -92,8 +122,8 @@ function periodMapFromPayload(json: unknown): {
     []
   ).filter(Boolean);
 
-  const teamScores = periodData?.teamScores;
-  if (!teamScores || typeof teamScores !== 'object') return null;
+  const teamScores = teamScoresFromPeriodData(periodData);
+  if (!teamScores) return null;
   return { competitors, teamScores };
 }
 
