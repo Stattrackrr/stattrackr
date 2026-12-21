@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-21T05:13:35.509Z",
+  "generatedAt": "2026-12-21T21:39:46.298Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
   "sourceUpdatedText": "Sunday, December 20, 4pm AEDT",
-  "injuryCount": 24,
+  "injuryCount": 25,
   "injuries": [
     {
       "team": "Adelaide 36ers",
@@ -211,6 +211,14 @@
       "returning": "TBC",
       "status": "Out",
       "note": "Tasmania have confirmed the knee injury is an ACL, and have signed Nick Stoddart as a Nominated Replacement Player to cover him for the Blitz and the start of the season.",
+      "listedByNbl": true
+    },
+    {
+      "team": "Tasmania JackJumpers",
+      "player": "David Johnson",
+      "injury": "Concussion",
+      "returning": "Round 14",
+      "status": "Out",
       "listedByNbl": true
     }
   ]

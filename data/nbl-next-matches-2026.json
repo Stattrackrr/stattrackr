@@ -1,52 +1,10 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-21T05:13:12.249Z",
+  "generatedAt": "2026-12-21T21:39:21.344Z",
   "source": "rosetta.nbl.com.au",
   "teamCount": 10,
   "teams": [
-    {
-      "id": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
-      "name": "Tasmania JackJumpers",
-      "team_code": "TAS",
-      "nextMatches": [
-        {
-          "id": "3a717c03-b3d4-4bdc-b982-47842fa36362",
-          "match_slug": "tasmania-jackjumpers-v-adelaide-36ers-men-21-12-2026",
-          "match_title": "Tasmania JackJumpers v Adelaide 36ers men 21-12-2026",
-          "match_ticket_url": "https://premier.ticketek.com.au/shows/show.aspx?sh=JACKJUMP27",
-          "external_id": "37596f75-58ad-11f1-af00-fdfc50d4d18e",
-          "start_time_datetime": "2026-12-21T08:30:00.000Z",
-          "is_home": true,
-          "opponent_id": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
-          "opponent_name": "Adelaide 36ers",
-          "opponent_logo": "https://cdn.nbl.com.au/app_assets/ADL.png",
-          "venue": "MyState Bank Arena",
-          "opponent_logo_blurhash": "L268Q{xv00NI%OfRoIt600Rj~qoe"
-        }
-      ]
-    },
-    {
-      "id": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
-      "name": "Adelaide 36ers",
-      "team_code": "ADL",
-      "nextMatches": [
-        {
-          "id": "3a717c03-b3d4-4bdc-b982-47842fa36362",
-          "match_slug": "tasmania-jackjumpers-v-adelaide-36ers-men-21-12-2026",
-          "match_title": "Tasmania JackJumpers v Adelaide 36ers men 21-12-2026",
-          "match_ticket_url": "https://premier.ticketek.com.au/shows/show.aspx?sh=ADL36ERS27",
-          "external_id": "37596f75-58ad-11f1-af00-fdfc50d4d18e",
-          "start_time_datetime": "2026-12-21T08:30:00.000Z",
-          "is_home": false,
-          "opponent_id": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
-          "opponent_name": "Tasmania JackJumpers",
-          "opponent_logo": "https://cdn.nbl.com.au/app_assets/TAS.png",
-          "venue": "MyState Bank Arena",
-          "opponent_logo_blurhash": "L25$batj01ah1hWW^Moe00V[.kSz"
-        }
-      ]
-    },
     {
       "id": "bbae77db-317d-4c17-aa04-75d53d20ad15",
       "name": "NZ Breakers",
@@ -132,6 +90,27 @@
       ]
     },
     {
+      "id": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
+      "name": "Adelaide 36ers",
+      "team_code": "ADL",
+      "nextMatches": [
+        {
+          "id": "7a5c9f67-d937-4620-ba93-bbf1c0fe088b",
+          "match_slug": "adelaide-36ers-v-perth-wildcats-men-24-12-2026",
+          "match_title": "Adelaide 36ers v Perth Wildcats men 24-12-2026",
+          "match_ticket_url": "https://premier.ticketek.com.au/shows/show.aspx?sh=ADL36ERS27",
+          "external_id": "377fd891-58ad-11f1-a6fa-c1b6941c6419",
+          "start_time_datetime": "2026-12-24T08:00:00.000Z",
+          "is_home": true,
+          "opponent_id": "bc5327d5-322e-4796-b103-4c3b63869edb",
+          "opponent_name": "Perth Wildcats",
+          "opponent_logo": "https://nxs.nbl.com.au/assets/b6393791-e4fa-4e34-a861-1c6096ab168e.png",
+          "venue": "Adelaide Entertainment Centre",
+          "opponent_logo_blurhash": "LDH_Pv_N1b?HHrkCTJD%1v?HD456"
+        }
+      ]
+    },
+    {
       "id": "bc5327d5-322e-4796-b103-4c3b63869edb",
       "name": "Perth Wildcats",
       "team_code": "PER",
@@ -191,6 +170,27 @@
           "opponent_logo": "https://cdn.nbl.com.au/app_assets/SYD.png",
           "venue": "Afterpay Arena",
           "opponent_logo_blurhash": "LUI:9xoN9+xZoOj@obWX0ufR$wR:"
+        }
+      ]
+    },
+    {
+      "id": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
+      "name": "Tasmania JackJumpers",
+      "team_code": "TAS",
+      "nextMatches": [
+        {
+          "id": "2f297cda-9d2e-47cf-b141-e66964a4a477",
+          "match_slug": "tasmania-jackjumpers-v-south-east-melbourne-phoenix-men-26-12-2026",
+          "match_title": "Tasmania JackJumpers v South East Melbourne Phoenix men 26-12-2026",
+          "match_ticket_url": "https://premier.ticketek.com.au/shows/show.aspx?sh=JACKJUMP27",
+          "external_id": "3763a871-58ad-11f1-bb01-15ea51636534",
+          "start_time_datetime": "2026-12-26T08:30:00.000Z",
+          "is_home": true,
+          "opponent_id": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
+          "opponent_name": "South East Melbourne Phoenix",
+          "opponent_logo": "https://cdn.nbl.com.au/app_assets/SEM.png",
+          "venue": "MyState Bank Arena",
+          "opponent_logo_blurhash": "LABY*iy8YtcBgxi}tMpDP$RBy6yP"
         }
       ]
     },

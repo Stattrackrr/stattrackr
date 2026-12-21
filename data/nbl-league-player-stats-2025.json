@@ -1,7 +1,7 @@
 {
   "year": 2025,
   "seasonLabel": "NBL26",
-  "generatedAt": "2026-11-24T22:59:26.118Z",
+  "generatedAt": "2026-12-21T21:38:31.602Z",
   "source": "rosetta.nbl.com.au",
   "playerCount": 195,
   "withSeasonStats": 189,
@@ -3419,7 +3419,7 @@
       "teamId": "6bf2a6e3-2626-491d-962b-48805205c06e",
       "position": "G",
       "jersey": "3",
-      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/411e288c948c427aa725c6851a0e2bb7?size=800&format=webp",
+      "imageUrl": null,
       "games": 16,
       "gamesStarted": 1,
       "minutes": 11.45,

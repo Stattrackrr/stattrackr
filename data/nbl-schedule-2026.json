@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-21T05:13:11.333Z",
+  "generatedAt": "2026-12-21T21:39:20.548Z",
   "source": "rosetta.nbl.com.au",
   "gameCount": 165,
   "games": [
@@ -1283,7 +1283,7 @@
       "externalId": "37596f75-58ad-11f1-af00-fdfc50d4d18e",
       "startTime": "2026-12-21T08:30:00.000Z",
       "round": "13",
-      "status": "scheduled",
+      "status": "complete",
       "homeTeam": "Tasmania JackJumpers",
       "homeTeamCode": "TAS",
       "homeTeamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
@@ -1292,8 +1292,8 @@
       "awayTeamCode": "ADL",
       "awayTeamId": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
       "awayLogo": "https://cdn.nbl.com.au/app_assets/ADL.png",
-      "homeScore": null,
-      "awayScore": null,
+      "homeScore": 83,
+      "awayScore": 94,
       "venue": "MyState Bank Arena",
       "matchSlug": "tasmania-jackjumpers-v-adelaide-36ers-men-21-12-2026"
     },
