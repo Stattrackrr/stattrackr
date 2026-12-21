@@ -139,15 +139,17 @@ export function writeNblPeriodScoreCache(
 }
 
 export function nblScheduleGameIsComplete(game: NblScheduleGame): boolean {
+  if (game.homeScore == null || game.awayScore == null) return false;
   const home = Number(game.homeScore);
   const away = Number(game.awayScore);
   if (!Number.isFinite(home) || !Number.isFinite(away)) return false;
   const status = String(game.status || '').toLowerCase();
-  if (status && status !== 'complete' && status !== 'completed' && status !== 'final') {
-    // Some snapshots omit status but still have scores.
-    if (status === 'scheduled' || status === 'upcoming') return false;
+  if (!status) return true;
+  if (status === 'complete' || status === 'completed' || status === 'final' || status === 'closed') {
+    return true;
   }
-  return true;
+  // Cancelled / postponed / scheduled games can have null scores coerced earlier.
+  return false;
 }
 
 function teamsMatch(a: string | null | undefined, b: string | null | undefined): boolean {

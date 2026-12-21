@@ -88,6 +88,9 @@ jobs:
       - name: Warm SportRadar lineups (NBL27)
         run: npm run warm:nbl:lineups -- --years=2026 --concurrency=2
 
+      - name: Verify every completed NBL27 game is cached
+        run: npm run verify:nbl:game-coverage -- --year=2026
+
       - name: Snapshot odds-api.net NBL player lines
         env:
           ODDS_API_NET_KEY: ${{ secrets.ODDS_API_NET_KEY }}
