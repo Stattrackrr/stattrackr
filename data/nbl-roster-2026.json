@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-21T21:39:29.186Z",
+  "generatedAt": "2026-12-23T19:34:32.974Z",
   "source": "rosetta.nbl.com.au",
   "playerCount": 164,
   "players": [
@@ -512,7 +512,7 @@
       "teamCode": "MEL",
       "teamId": "41c8f340-4d0a-4d68-a3c7-1b31f643f803",
       "position": "G",
-      "jersey": null,
+      "jersey": "22",
       "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/eb119c34551740c090e3ee986860de87?size=800&format=webp"
     },
     {

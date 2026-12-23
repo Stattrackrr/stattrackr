@@ -5,10 +5,10 @@
   "years": [
     2026
   ],
-  "gamesUsed": 19,
+  "gamesUsed": 20,
   "fixturesFetched": 0,
-  "fixturesCached": 19,
-  "shotCount": 83,
+  "fixturesCached": 20,
+  "shotCount": 86,
   "zones": [
     {
       "zone": "restricted",
@@ -16,15 +16,15 @@
       "fga": 20,
       "fgm": 13,
       "fgPct": 65,
-      "share": 24.096385542168676
+      "share": 23.25581395348837
     },
     {
       "zone": "paint",
       "label": "Paint",
-      "fga": 24,
+      "fga": 25,
       "fgm": 8,
-      "fgPct": 33.33333333333333,
-      "share": 28.915662650602407
+      "fgPct": 32,
+      "share": 29.069767441860467
     },
     {
       "zone": "midRange",
@@ -32,7 +32,7 @@
       "fga": 1,
       "fgm": 0,
       "fgPct": 0,
-      "share": 1.2048192771084338
+      "share": 1.1627906976744187
     },
     {
       "zone": "leftCorner3",
@@ -40,23 +40,23 @@
       "fga": 10,
       "fgm": 4,
       "fgPct": 40,
-      "share": 12.048192771084338
+      "share": 11.627906976744185
     },
     {
       "zone": "rightCorner3",
       "label": "Right Corner 3",
-      "fga": 16,
+      "fga": 17,
       "fgm": 6,
-      "fgPct": 37.5,
-      "share": 19.27710843373494
+      "fgPct": 35.294117647058826,
+      "share": 19.767441860465116
     },
     {
       "zone": "aboveBreak3",
       "label": "Above Break 3",
-      "fga": 12,
-      "fgm": 3,
-      "fgPct": 25,
-      "share": 14.457831325301203
+      "fga": 13,
+      "fgm": 4,
+      "fgPct": 30.76923076923077,
+      "share": 15.11627906976744
     }
   ],
   "points": [
@@ -557,7 +557,25 @@
       9.05,
       1,
       1
+    ],
+    [
+      8.48,
+      8.91,
+      1,
+      1
+    ],
+    [
+      7.19,
+      3.02,
+      0,
+      0
+    ],
+    [
+      12.51,
+      7.17,
+      0,
+      1
     ]
   ],
-  "generatedAt": "2026-12-21T21:39:47.802Z"
+  "generatedAt": "2026-12-23T19:34:54.774Z"
 }

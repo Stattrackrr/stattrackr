@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-21T21:39:46.298Z",
+  "generatedAt": "2026-12-23T19:34:53.277Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
-  "sourceUpdatedText": "Sunday, December 20, 4pm AEDT",
-  "injuryCount": 25,
+  "sourceUpdatedText": "Wednesday, December 23, 5pm AEDT",
+  "injuryCount": 27,
   "injuries": [
     {
       "team": "Adelaide 36ers",
@@ -63,18 +63,17 @@
       "team": "Cairns Taipans",
       "player": "Jaylin Galloway",
       "injury": "Back",
-      "returning": "Round 14",
+      "returning": "Round 14 (Game 2)",
       "status": "Out",
-      "note": "Low-grade spinal compression fracture. The club said on 4 November 2026 he is due back 23 December, with Luca Yates his replacement.",
+      "note": "Low-grade spinal compression fracture. The club said on 4 November 2026 he is due back 23 December, with Luca Yates his replacement. The NBL’s list of 23 December has his return as Round 14 (Game 2), Cairns’ game against Brisbane on 27 December. Coach Adam Forde said Galloway was “100 per cent” a chance to return in that game, basketball.com.au reported on 24 December. Forde also said Cairns could “potentially look to pull the trigger” on their vacant import spot.",
       "listedByNbl": true
     },
     {
       "team": "Cairns Taipans",
-      "player": "Luke Paul",
-      "injury": "Quad",
+      "player": "Malique Lewis",
+      "injury": "Ankle",
       "returning": "TBC",
       "status": "Out",
-      "note": "Ruled out of Cairns’ game against the Sydney Kings at AIS Arena in Canberra on Thursday 17 December, NBL.com.au reported on 16 December 2026.",
       "listedByNbl": true
     },
     {
@@ -92,6 +91,15 @@
       "returning": "Season",
       "status": "Out for the season",
       "note": "Illawarra announced on 9 October 2026 that he will have season-ending foot surgery, NBL.com.au reported.",
+      "listedByNbl": true
+    },
+    {
+      "team": "Melbourne United",
+      "player": "Cole Anthony",
+      "injury": "Heel",
+      "returning": "Test",
+      "status": "Out",
+      "note": "Ruled out of Melbourne United’s game against the Cairns Taipans at John Cain Arena on Wednesday 23 December 2026 with a heel injury, the club confirmed, Fox Sports reported the same day. The NBL’s list of 23 December has him as a test.",
       "listedByNbl": true
     },
     {
@@ -125,6 +133,14 @@
       "player": "Kouat Noi",
       "injury": "Knee",
       "returning": "TBC",
+      "status": "Out",
+      "listedByNbl": true
+    },
+    {
+      "team": "New Zealand Breakers",
+      "player": "Anzac Rissetto",
+      "injury": "Concussion",
+      "returning": "Round 14",
       "status": "Out",
       "listedByNbl": true
     },
@@ -217,7 +233,7 @@
       "team": "Tasmania JackJumpers",
       "player": "David Johnson",
       "injury": "Concussion",
-      "returning": "Round 14",
+      "returning": "Test",
       "status": "Out",
       "listedByNbl": true
     }

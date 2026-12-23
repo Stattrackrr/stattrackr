@@ -4,7 +4,7 @@
   "homeTeam": "Adelaide 36ers",
   "awayTeam": "Perth Wildcats",
   "commenceTime": "2026-12-24T08:00:00.000Z",
-  "capturedAt": "2026-12-23T16:52:18.970Z",
+  "capturedAt": "2026-12-23T19:35:04.222Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -27,7 +27,7 @@
     "Betr",
     "Betfair_sportsbook_uk"
   ],
-  "lineCount": 2926,
+  "lineCount": 2928,
   "lines": [
     {
       "player": "Anthony Dell'Orso",
@@ -38065,6 +38065,32 @@
       "over": "+3500",
       "under": "N/A",
       "overDecimal": 36,
+      "underDecimal": null
+    },
+    {
+      "player": "Anthony Dell'Orso",
+      "playerKey": "anthony dell orso",
+      "book": "Ladbrokes",
+      "stat": "pra",
+      "kind": "milestone",
+      "line": 24.5,
+      "label": "25+",
+      "over": "+290",
+      "under": "N/A",
+      "overDecimal": 3.9,
+      "underDecimal": null
+    },
+    {
+      "player": "Kristian Doolittle",
+      "playerKey": "kristian doolittle",
+      "book": "Ladbrokes",
+      "stat": "pra",
+      "kind": "milestone",
+      "line": 49.5,
+      "label": "50+",
+      "over": "+1800",
+      "under": "N/A",
+      "overDecimal": 19,
       "underDecimal": null
     }
   ]

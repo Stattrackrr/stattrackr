@@ -1,8 +1,8 @@
 {
   "year": 2026,
-  "generatedAt": "2026-12-21T21:39:45.569Z",
+  "generatedAt": "2026-12-23T19:34:51.328Z",
   "source": "embed-api.eui.connect.sportradar.com",
-  "gameCount": 97,
+  "gameCount": 99,
   "games": {
     "36e225dc-58ad-11f1-b0d4-e94b8c35b649": {
       "home_q1": 32,
@@ -973,6 +973,26 @@
       "visitor_q2": 19,
       "visitor_q3": 30,
       "visitor_q4": 19
+    },
+    "3759b81c-58ad-11f1-a957-a93048d70593": {
+      "home_q1": 21,
+      "home_q2": 20,
+      "home_q3": 24,
+      "home_q4": 26,
+      "visitor_q1": 17,
+      "visitor_q2": 26,
+      "visitor_q3": 25,
+      "visitor_q4": 31
+    },
+    "375b49f9-58ad-11f1-94c1-5dfcf5a874c7": {
+      "home_q1": 22,
+      "home_q2": 26,
+      "home_q3": 26,
+      "home_q4": 24,
+      "visitor_q1": 25,
+      "visitor_q2": 22,
+      "visitor_q3": 25,
+      "visitor_q4": 14
     }
   }
 }
