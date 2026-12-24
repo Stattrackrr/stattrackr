@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-23T19:34:23.538Z",
+  "generatedAt": "2026-12-24T19:31:39.916Z",
   "source": "rosetta.nbl.com.au",
   "gameCount": 165,
   "games": [
@@ -1226,7 +1226,7 @@
       "externalId": "377fd891-58ad-11f1-a6fa-c1b6941c6419",
       "startTime": "2026-12-24T08:00:00.000Z",
       "round": "14",
-      "status": "scheduled",
+      "status": "complete",
       "homeTeam": "Adelaide 36ers",
       "homeTeamCode": "ADL",
       "homeTeamId": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
@@ -1235,8 +1235,8 @@
       "awayTeamCode": "PER",
       "awayTeamId": "bc5327d5-322e-4796-b103-4c3b63869edb",
       "awayLogo": "https://nxs.nbl.com.au/assets/b6393791-e4fa-4e34-a861-1c6096ab168e.png",
-      "homeScore": null,
-      "awayScore": null,
+      "homeScore": 103,
+      "awayScore": 96,
       "venue": "Adelaide Entertainment Centre",
       "matchSlug": "adelaide-36ers-v-perth-wildcats-men-24-12-2026"
     },

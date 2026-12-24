@@ -86,7 +86,7 @@
       "fgm": 33,
       "fgPct": 37.93103448275862,
       "share": 5.902306648575306,
-      "rank": 4,
+      "rank": 5,
       "teamsCompared": 10
     },
     {
@@ -106,7 +106,7 @@
       "fgm": 79,
       "fgPct": 38.91625615763547,
       "share": 13.772048846675714,
-      "rank": 8,
+      "rank": 7,
       "teamsCompared": 10
     },
     {
@@ -129,5 +129,5 @@
     "rank": 6,
     "teamsCompared": 10
   },
-  "generatedAt": "2026-12-23T19:34:54.928Z"
+  "generatedAt": "2026-12-24T19:32:30.394Z"
 }

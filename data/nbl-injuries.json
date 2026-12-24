@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-23T19:34:53.277Z",
+  "generatedAt": "2026-12-24T19:32:28.891Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
   "sourceUpdatedText": "Wednesday, December 23, 5pm AEDT",
-  "injuryCount": 27,
+  "injuryCount": 26,
   "injuries": [
     {
       "team": "Adelaide 36ers",
@@ -71,17 +71,10 @@
     {
       "team": "Cairns Taipans",
       "player": "Malique Lewis",
-      "injury": "Ankle",
-      "returning": "TBC",
-      "status": "Out",
-      "listedByNbl": true
-    },
-    {
-      "team": "Illawarra Hawks",
-      "player": "Makur Maker",
-      "injury": "Hamstring",
-      "returning": "Test",
-      "status": "Out",
+      "injury": "Foot (Lisfranc fracture)",
+      "returning": "Season",
+      "status": "Out for the season",
+      "note": "The Taipans ruled him out for the rest of NBL27 on 24 December 2026. Scans showed a Lisfranc ligament fracture in his left foot, suffered in the 113-108 win over Perth on 20 December, and the club says it will likely require surgery. Cairns still have a third import spot available, Fox Sports reported.",
       "listedByNbl": true
     },
     {
