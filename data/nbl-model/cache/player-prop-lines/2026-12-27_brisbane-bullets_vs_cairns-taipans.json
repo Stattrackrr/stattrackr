@@ -1,0 +1,133 @@
+{
+  "gameId": "2195541178",
+  "gameKey": "2026-12-27_brisbane-bullets_vs_cairns-taipans",
+  "homeTeam": "Brisbane Bullets",
+  "awayTeam": "Cairns Taipans",
+  "commenceTime": "2026-12-27T06:00:00.000Z",
+  "capturedAt": "2026-12-24T02:00:36.034Z",
+  "closing": false,
+  "source": "odds-api-net",
+  "books": [
+    "Palmerbet"
+  ],
+  "lineCount": 9,
+  "lines": [
+    {
+      "player": "Arnas Velicka",
+      "playerKey": "arnas velicka",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-5000",
+      "under": "N/A",
+      "overDecimal": 1.02,
+      "underDecimal": null
+    },
+    {
+      "player": "Jaylin Galloway",
+      "playerKey": "jaylin galloway",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-2500",
+      "under": "N/A",
+      "overDecimal": 1.04,
+      "underDecimal": null
+    },
+    {
+      "player": "Jaylin Williams",
+      "playerKey": "jaylin williams",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-2500",
+      "under": "N/A",
+      "overDecimal": 1.04,
+      "underDecimal": null
+    },
+    {
+      "player": "Jaylon Brown",
+      "playerKey": "jaylon brown",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-10000",
+      "under": "N/A",
+      "overDecimal": 1.01,
+      "underDecimal": null
+    },
+    {
+      "player": "Jonah Bolden",
+      "playerKey": "jonah bolden",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-909",
+      "under": "N/A",
+      "overDecimal": 1.11,
+      "underDecimal": null
+    },
+    {
+      "player": "Lat Mayen",
+      "playerKey": "lat mayen",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-250",
+      "under": "N/A",
+      "overDecimal": 1.4,
+      "underDecimal": null
+    },
+    {
+      "player": "Reyne Smith",
+      "playerKey": "reyne smith",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-5000",
+      "under": "N/A",
+      "overDecimal": 1.02,
+      "underDecimal": null
+    },
+    {
+      "player": "Sam Mcdaniel",
+      "playerKey": "sam mcdaniel",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-120",
+      "under": "N/A",
+      "overDecimal": 1.83,
+      "underDecimal": null
+    },
+    {
+      "player": "Shaun Bruce",
+      "playerKey": "shaun bruce",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-278",
+      "under": "N/A",
+      "overDecimal": 1.36,
+      "underDecimal": null
+    }
+  ]
+}
