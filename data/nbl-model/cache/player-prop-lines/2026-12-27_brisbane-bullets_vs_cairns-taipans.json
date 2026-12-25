@@ -4,7 +4,7 @@
   "homeTeam": "Brisbane Bullets",
   "awayTeam": "Cairns Taipans",
   "commenceTime": "2026-12-27T06:00:00.000Z",
-  "capturedAt": "2026-12-25T01:16:28.972Z",
+  "capturedAt": "2026-12-25T07:44:59.805Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -21,7 +21,7 @@
     "TABtouch",
     "Unibet"
   ],
-  "lineCount": 2101,
+  "lineCount": 2102,
   "lines": [
     {
       "player": "Arnas Velicka",
@@ -27334,6 +27334,19 @@
       "over": "+1600",
       "under": "N/A",
       "overDecimal": 17,
+      "underDecimal": null
+    },
+    {
+      "player": "Jaylin Williams",
+      "playerKey": "jaylin williams",
+      "book": "PlayUp",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 7.5,
+      "label": "8+",
+      "over": "+700",
+      "under": "N/A",
+      "overDecimal": 8,
       "underDecimal": null
     }
   ]
