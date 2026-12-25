@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-24T19:31:39.916Z",
+  "generatedAt": "2026-12-25T19:18:27.067Z",
   "source": "rosetta.nbl.com.au",
   "gameCount": 165,
   "games": [
@@ -1207,7 +1207,7 @@
       "externalId": "3761c65a-58ad-11f1-85ee-9bf90a853321",
       "startTime": "2026-12-25T08:30:00.000Z",
       "round": "14",
-      "status": "scheduled",
+      "status": "complete",
       "homeTeam": "Sydney Kings",
       "homeTeamCode": "SYD",
       "homeTeamId": "39fc4268-0cdf-455f-9ca1-12e344064000",
@@ -1216,8 +1216,8 @@
       "awayTeamCode": "ILL",
       "awayTeamId": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
       "awayLogo": "https://cdn.nbl.com.au/app_assets/ILL.png",
-      "homeScore": null,
-      "awayScore": null,
+      "homeScore": 97,
+      "awayScore": 98,
       "venue": "Afterpay Arena",
       "matchSlug": "sydney-kings-v-illawarra-hawks-men-25-12-2026"
     },

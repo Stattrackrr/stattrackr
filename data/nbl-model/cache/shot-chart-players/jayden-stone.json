@@ -5,10 +5,10 @@
   "years": [
     2026
   ],
-  "gamesUsed": 15,
+  "gamesUsed": 16,
   "fixturesFetched": 0,
-  "fixturesCached": 15,
-  "shotCount": 62,
+  "fixturesCached": 16,
+  "shotCount": 67,
   "zones": [
     {
       "zone": "restricted",
@@ -16,7 +16,7 @@
       "fga": 10,
       "fgm": 10,
       "fgPct": 100,
-      "share": 16.129032258064516
+      "share": 14.925373134328357
     },
     {
       "zone": "paint",
@@ -24,23 +24,23 @@
       "fga": 7,
       "fgm": 3,
       "fgPct": 42.857142857142854,
-      "share": 11.29032258064516
+      "share": 10.44776119402985
     },
     {
       "zone": "midRange",
       "label": "Mid-Range",
-      "fga": 3,
+      "fga": 4,
       "fgm": 1,
-      "fgPct": 33.33333333333333,
-      "share": 4.838709677419355
+      "fgPct": 25,
+      "share": 5.970149253731343
     },
     {
       "zone": "leftCorner3",
       "label": "Left Corner 3",
-      "fga": 8,
-      "fgm": 2,
-      "fgPct": 25,
-      "share": 12.903225806451612
+      "fga": 11,
+      "fgm": 3,
+      "fgPct": 27.27272727272727,
+      "share": 16.417910447761194
     },
     {
       "zone": "rightCorner3",
@@ -48,15 +48,15 @@
       "fga": 18,
       "fgm": 4,
       "fgPct": 22.22222222222222,
-      "share": 29.03225806451613
+      "share": 26.865671641791046
     },
     {
       "zone": "aboveBreak3",
       "label": "Above Break 3",
-      "fga": 16,
-      "fgm": 4,
-      "fgPct": 25,
-      "share": 25.806451612903224
+      "fga": 17,
+      "fgm": 5,
+      "fgPct": 29.411764705882355,
+      "share": 25.37313432835821
     }
   ],
   "points": [
@@ -391,6 +391,36 @@
       0
     ],
     [
+      3.82,
+      5.08,
+      0,
+      0
+    ],
+    [
+      0.62,
+      1.74,
+      0,
+      1
+    ],
+    [
+      0.64,
+      1.69,
+      0,
+      1
+    ],
+    [
+      0.43,
+      2.29,
+      1,
+      1
+    ],
+    [
+      11.89,
+      7.92,
+      1,
+      1
+    ],
+    [
       3.42,
       8,
       0,
@@ -433,5 +463,5 @@
       1
     ]
   ],
-  "generatedAt": "2026-12-24T19:32:30.245Z"
+  "generatedAt": "2026-12-25T19:19:17.055Z"
 }

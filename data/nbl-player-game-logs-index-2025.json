@@ -1,10 +1,10 @@
 {
   "year": 2025,
   "seasonLabel": "NBL26",
-  "generatedAt": "2026-12-24T19:30:09.705Z",
+  "generatedAt": "2026-12-25T19:17:07.468Z",
   "source": "rosetta.nbl.com.au",
   "playerCount": 195,
-  "gameRows": 4364,
+  "gameRows": 4363,
   "players": [
     {
       "playerId": "bdad9a20-d7a4-471d-928f-91b4f2930c21",
@@ -1403,7 +1403,7 @@
       "name": "Todd Blanchfield",
       "team": "Illawarra Hawks",
       "teamCode": "ILL",
-      "gameCount": 32,
+      "gameCount": 31,
       "cacheFile": "nbl-model/cache/player-logs/f1f3155a-4ff7-445f-9c59-f0f9a9be8a8c-2025.json"
     },
     {
