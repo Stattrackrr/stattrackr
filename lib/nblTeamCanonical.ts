@@ -101,7 +101,8 @@ export function getNblClubById(id: string | null | undefined) {
 
 export function resolveNblClub(input: string | null | undefined): (typeof NBL_CLUBS)[number] | null {
   if (!input) return null;
-  const key = normalizeTeamKey(input);
+  // Books and odds feeds sometimes prefix the nickname ("The Hawks").
+  const key = normalizeTeamKey(input.trim().replace(/^the\s+/i, ''));
   const direct = NAME_TO_CLUB.get(key);
   if (direct) return direct;
   const byCode = getNblClubByCode(input);
