@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T19:19:15.667Z",
+  "generatedAt": "2026-12-26T18:02:24.582Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
@@ -206,6 +206,14 @@
     },
     {
       "team": "Tasmania JackJumpers",
+      "player": "Taran Armstrong",
+      "injury": "Ankle",
+      "returning": "Round 17",
+      "status": "Out",
+      "listedByNbl": true
+    },
+    {
+      "team": "Tasmania JackJumpers",
       "player": "Majok Deng",
       "injury": "Lower leg",
       "returning": "TBC",
@@ -220,14 +228,6 @@
       "returning": "TBC",
       "status": "Out",
       "note": "Tasmania have confirmed the knee injury is an ACL, and have signed Nick Stoddart as a Nominated Replacement Player to cover him for the Blitz and the start of the season.",
-      "listedByNbl": true
-    },
-    {
-      "team": "Tasmania JackJumpers",
-      "player": "David Johnson",
-      "injury": "Concussion",
-      "returning": "Test",
-      "status": "Out",
       "listedByNbl": true
     }
   ]

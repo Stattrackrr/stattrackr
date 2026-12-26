@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-25T19:18:51.894Z",
+  "generatedAt": "2026-12-26T18:02:07.330Z",
   "source": "rosetta.nbl.com.au",
   "teams": [
     {
@@ -46,26 +46,6 @@
     },
     {
       "pos": 3,
-      "team": "Tasmania JackJumpers",
-      "teamCode": "TAS",
-      "teamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
-      "teamLogo": "https://cdn.nbl.com.au/app_assets/TAS.png",
-      "played": 18,
-      "win": 11,
-      "loss": 7,
-      "points_for": 1681,
-      "points_against": 1642,
-      "points_percentage": 1.0238,
-      "win_percentage": 0.6111,
-      "last_5": "WLWWWLWWLWWLWWWLLL",
-      "streak": 0,
-      "home_wins": 6,
-      "home_losses": 3,
-      "away_wins": 5,
-      "away_losses": 4
-    },
-    {
-      "pos": 4,
       "team": "Cairns Taipans",
       "teamCode": "CNS",
       "teamId": "6bf2a6e3-2626-491d-962b-48805205c06e",
@@ -83,6 +63,26 @@
       "home_losses": 4,
       "away_wins": 6,
       "away_losses": 5
+    },
+    {
+      "pos": 4,
+      "team": "Tasmania JackJumpers",
+      "teamCode": "TAS",
+      "teamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
+      "teamLogo": "https://cdn.nbl.com.au/app_assets/TAS.png",
+      "played": 19,
+      "win": 11,
+      "loss": 8,
+      "points_for": 1773,
+      "points_against": 1740,
+      "points_percentage": 1.019,
+      "win_percentage": 0.5789,
+      "last_5": "WLWWWLWWLWWLWWWLLLL",
+      "streak": 0,
+      "home_wins": 6,
+      "home_losses": 4,
+      "away_wins": 5,
+      "away_losses": 4
     },
     {
       "pos": 5,
@@ -166,6 +166,26 @@
     },
     {
       "pos": 9,
+      "team": "South East Melbourne Phoenix",
+      "teamCode": "SEM",
+      "teamId": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
+      "teamLogo": "https://cdn.nbl.com.au/app_assets/SEM.png",
+      "played": 20,
+      "win": 7,
+      "loss": 13,
+      "points_for": 1911,
+      "points_against": 1930,
+      "points_percentage": 0.9902,
+      "win_percentage": 0.35,
+      "last_5": "WLLLWLLWWLLLLWLLWLLW",
+      "streak": 1,
+      "home_wins": 3,
+      "home_losses": 7,
+      "away_wins": 4,
+      "away_losses": 6
+    },
+    {
+      "pos": 10,
       "team": "NZ Breakers",
       "teamCode": "NZL",
       "teamId": "bbae77db-317d-4c17-aa04-75d53d20ad15",
@@ -183,26 +203,6 @@
       "home_losses": 4,
       "away_wins": 2,
       "away_losses": 9
-    },
-    {
-      "pos": 10,
-      "team": "South East Melbourne Phoenix",
-      "teamCode": "SEM",
-      "teamId": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
-      "teamLogo": "https://cdn.nbl.com.au/app_assets/SEM.png",
-      "played": 19,
-      "win": 6,
-      "loss": 13,
-      "points_for": 1813,
-      "points_against": 1838,
-      "points_percentage": 0.9864,
-      "win_percentage": 0.3158,
-      "last_5": "WLLLWLLWWLLLLWLLWLL",
-      "streak": 0,
-      "home_wins": 3,
-      "home_losses": 7,
-      "away_wins": 3,
-      "away_losses": 6
     }
   ]
 }
