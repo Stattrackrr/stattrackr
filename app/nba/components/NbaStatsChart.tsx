@@ -1856,23 +1856,18 @@ export function NbaStatsChart({
     // Match the tallest plotted bar so the ghost outline sits at peak chart height.
     const ghostValue = upcomingGhostBarValue(finiteVals, {
       isMoneyline,
-      fallback: 20,
+      // Every game at 0 (e.g. blocks): keep the axis tight instead of stretching it to 20.
+      fallback: 1,
     });
-    const maxOverlayAttempts = Math.max(
-      0,
-      ...ordered.map((row) => {
-        const stats = (row as { stats?: Record<string, unknown> }).stats;
-        if (!stats) return 0;
-        const fg3a = Number(stats.fg3a);
-        const rebChancesBar = Number(stats.rebChancesBar);
-        const astChancesBar = Number(stats.astChancesBar);
-        return Math.max(
-          Number.isFinite(fg3a) ? fg3a : 0,
-          Number.isFinite(rebChancesBar) ? rebChancesBar : 0,
-          Number.isFinite(astChancesBar) ? astChancesBar : 0
-        );
-      })
-    );
+    // Each stacked total peaks on its own stat: one shared peak put rebound chances on the assists axis.
+    const overlayPeak = (key: 'fg3a' | 'rebChancesBar' | 'astChancesBar') =>
+      Math.max(
+        0,
+        ...ordered.map((row) => {
+          const total = Number((row as { stats?: Record<string, unknown> }).stats?.[key]);
+          return Number.isFinite(total) ? total : 0;
+        })
+      ) || ghostValue;
     const upcomingContext: UpcomingGameBarContext = {
       opponent: opp,
       tipoff: tipIso,
@@ -1912,7 +1907,7 @@ export function NbaStatsChart({
         fgm: 0,
         fga: 0,
         fg3m: 0,
-        fg3a: maxOverlayAttempts || ghostValue,
+        fg3a: overlayPeak('fg3a'),
         ftm: 0,
         fta: 0,
         turnover: 0,
@@ -1921,9 +1916,9 @@ export function NbaStatsChart({
         fg3_pct: 0,
         ft_pct: 0,
         rebChances: null,
-        rebChancesBar: maxOverlayAttempts || ghostValue,
+        rebChancesBar: overlayPeak('rebChancesBar'),
         astChances: null,
-        astChancesBar: maxOverlayAttempts || ghostValue,
+        astChancesBar: overlayPeak('astChancesBar'),
       },
       gameId: 'upcoming-next',
       matchId: null,

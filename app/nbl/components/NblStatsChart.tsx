@@ -1764,7 +1764,8 @@ export function NblStatsChart({
     // Match the tallest plotted bar so the ghost outline sits at peak chart height.
     const ghostValue = upcomingGhostBarValue(finiteVals, {
       isMoneyline,
-      fallback: 20,
+      // Every game at 0 (e.g. blocks): keep the axis tight instead of stretching it to 20.
+      fallback: 1,
     });
     const maxOverlayAttempts = Math.max(
       0,
