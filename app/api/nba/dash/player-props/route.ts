@@ -18,10 +18,12 @@ export async function GET(request: NextRequest) {
     const cache = await getNbaOddsCache();
     const game = team ? findNbaOddsGame(cache?.games ?? [], team, opponent) : null;
     const byStat = game ? nbaPlayerPropsByStat(game, player) : {};
+    const sharpByStat = game?.sharpProps ? nbaPlayerPropsByStat({ ...game, playerProps: game.sharpProps }, player) : {};
     return NextResponse.json({
       success: true,
       data: byStat[stat] ?? [],
       byStat,
+      sharpByStat,
       homeTeam: game?.homeTeam ?? '',
       awayTeam: game?.awayTeam ?? '',
       gameId: game?.gameId ?? null,

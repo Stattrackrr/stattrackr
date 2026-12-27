@@ -5,6 +5,7 @@
  */
 
 import { GAME_LINE_BOOKS, nblGameBookRowsFromItems, parseNblOddsApiNetSideLine, type OddsApiItem } from '@/lib/nbl/oddsApiNet';
+import { sharpUsable } from '@/lib/sharpEv';
 import type { NbaBookRow, NbaPlayerPropsByBook, NbaPropEntry } from './oddsTypes';
 import { normalizeTeamKey, resolveNbaClubName } from './teams';
 
@@ -30,6 +31,9 @@ export const NBA_ODDS_NET_BOOKS: readonly string[] = [
   'pinnacle',
 ];
 const BOOKS = new Set(NBA_ODDS_NET_BOOKS);
+/** Fair-price reference only: comes back in the same request but is kept apart from the bettable books. */
+const REFERENCE_BOOK = 'prophetx';
+const REFERENCE_BOOKS = new Set([REFERENCE_BOOK]);
 /** Stored key when the bare name would read as a non-AU book. */
 const STORED_BOOK: Record<string, string> = { bet365: 'bet365_au' };
 const STORED_BOOKS = new Set(NBA_ODDS_NET_BOOKS.map((b) => STORED_BOOK[b] ?? b));
@@ -72,6 +76,8 @@ export type NbaOddsNetTarget = { gameId: string; homeTeam: string; awayTeam: str
 export type NbaOddsNetResult = {
   /** Games fetched successfully (an empty board means no listed props yet). */
   props: Map<string, NbaPlayerPropsByBook>;
+  /** Tight ProphetX props per fetched game (`NbaGameOdds.sharpProps`). */
+  sharpProps: Map<string, NbaPlayerPropsByBook>;
   /** AU game-line rows per fetched game, oriented to the target's home team. */
   gameLines: Map<string, NbaBookRow[]>;
   /** Each book's own last scrape per fetched game (ISO), keyed by the stored book name. */
@@ -142,7 +148,7 @@ function milestoneThreshold(value: number): number {
   return Number.isInteger(value) ? value : Math.round(value + 0.5);
 }
 
-export function nbaOddsNetEventProps(items: OddsNetItem[]): NbaPlayerPropsByBook {
+export function nbaOddsNetEventProps(items: OddsNetItem[], books: ReadonlySet<string> = BOOKS): NbaPlayerPropsByBook {
   type Row = { book: string; player: string; key: string; value: number; over?: number; under?: number };
   const rows = new Map<string, Row>();
   for (const item of items) {
@@ -150,7 +156,7 @@ export function nbaOddsNetEventProps(items: OddsNetItem[]): NbaPlayerPropsByBook
     const book = String(item.bookmaker || '').trim().toLowerCase();
     const key = METRIC_TO_KEY[String(item.metric || '').trim().toLowerCase()];
     const period = String(item.period || '').trim().toLowerCase();
-    if (!BOOKS.has(book) || !key || (period && period !== 'full time')) continue;
+    if (!books.has(book) || !key || (period && period !== 'full time')) continue;
     const player = prettyPlayer(item.player_name);
     const parsed = parseNblOddsApiNetSideLine(item);
     if (!/[a-z]/i.test(player) || !parsed || typeof item.odds !== 'number' || item.odds <= 1) continue;
@@ -163,6 +169,7 @@ export function nbaOddsNetEventProps(items: OddsNetItem[]): NbaPlayerPropsByBook
 
   const out: NbaPlayerPropsByBook = {};
   for (const row of rows.values()) {
+    if (REFERENCE_BOOKS.has(row.book) && !(row.over && row.under && sharpUsable(row.book, row.over, row.under))) continue;
     let entry: NbaPropEntry | null = null;
     if (row.over && row.under) {
       entry = { line: String(row.value), over: american(row.over), under: american(row.under) };
@@ -181,8 +188,13 @@ export function nbaOddsNetEventProps(items: OddsNetItem[]): NbaPlayerPropsByBook
   return out;
 }
 
+/** ProphetX lines priced both ways within its margin limit. */
+export function nbaOddsNetReferenceProps(items: OddsNetItem[]): NbaPlayerPropsByBook {
+  return nbaOddsNetEventProps(items, REFERENCE_BOOKS);
+}
+
 export async function fetchNbaOddsNetProps(targets: NbaOddsNetTarget[]): Promise<NbaOddsNetResult> {
-  const result: NbaOddsNetResult = { props: new Map(), gameLines: new Map(), bookTimes: new Map(), refreshSeconds: new Map(), failed: new Set(), requests: 0 };
+  const result: NbaOddsNetResult = { props: new Map(), sharpProps: new Map(), gameLines: new Map(), bookTimes: new Map(), refreshSeconds: new Map(), failed: new Set(), requests: 0 };
   const key = apiKey();
   if (!key || !targets.length) {
     for (const t of targets) result.failed.add(t.gameId);
@@ -223,7 +235,7 @@ export async function fetchNbaOddsNetProps(targets: NbaOddsNetTarget[]): Promise
     ? eventsPayload
     : eventsPayload.items ?? eventsPayload.events ?? eventsPayload.data ?? [];
 
-  const books = [...new Set([...NBA_ODDS_NET_BOOKS, ...Object.keys(NBA_GAME_LINE_BOOKS)])].join(',');
+  const books = [...new Set([...NBA_ODDS_NET_BOOKS, ...Object.keys(NBA_GAME_LINE_BOOKS), REFERENCE_BOOK])].join(',');
   for (const target of targets) {
     const home = teamKey(target.homeTeam);
     const away = teamKey(target.awayTeam);
@@ -261,6 +273,7 @@ export async function fetchNbaOddsNetProps(targets: NbaOddsNetTarget[]): Promise
       }
       items.push(...(snap.items ?? []));
       for (const [book, ms] of Object.entries(snap.bookmaker_as_of_ts_ms ?? {})) {
+        if (REFERENCE_BOOKS.has(book)) continue;
         const stored = STORED_BOOK[book] ?? book;
         if (Number.isFinite(ms) && ms > (times[stored] ?? 0)) times[stored] = ms;
       }
@@ -273,6 +286,7 @@ export async function fetchNbaOddsNetProps(targets: NbaOddsNetTarget[]): Promise
       continue;
     }
     result.props.set(target.gameId, nbaOddsNetEventProps(items));
+    result.sharpProps.set(target.gameId, nbaOddsNetReferenceProps(items));
     result.bookTimes.set(target.gameId, Object.fromEntries(Object.entries(times).map(([b, ms]) => [b, new Date(ms).toISOString()])));
     const lines = nblGameBookRowsFromItems(items, NBA_GAME_LINE_BOOKS) as NbaBookRow[];
     result.gameLines.set(target.gameId, swapped ? lines.map(swapNbaBookRowSides) : lines);

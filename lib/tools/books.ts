@@ -49,6 +49,7 @@ const DISPLAY: Record<string, string> = {
   allbets: 'AllBets',
   pinnacle: 'Pinnacle',
   betfair: 'Betfair',
+  prophetx: 'ProphetX',
 };
 
 /** Canonical lowercase slug used in scans. */

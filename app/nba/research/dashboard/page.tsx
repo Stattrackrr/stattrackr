@@ -487,6 +487,8 @@ export default function NbaDashboardPage() {
   const [isGameInProgress, setIsGameInProgress] = useState(false);
   const [nbaOddsBooks, setNbaOddsBooks] = useState<NbaBookRow[]>([]);
   const [nbaPlayerOddsByStat, setNbaPlayerOddsByStat] = useState<Record<string, NbaBookRow[]>>({});
+  /** Fair-price references for the EV badge; never listed as books. */
+  const [nbaSharpByStat, setNbaSharpByStat] = useState<Record<string, NbaBookRow[]>>({});
   const [nbaOddsLoading, setNbaOddsLoading] = useState(false);
   const [nbaOddsHomeTeam, setNbaOddsHomeTeam] = useState('');
   const [nbaOddsAwayTeam, setNbaOddsAwayTeam] = useState('');
@@ -1162,6 +1164,7 @@ export default function NbaDashboardPage() {
     nbaOddsBoardKeyRef.current = '';
     setNbaOddsBooks([]);
     setNbaPlayerOddsByStat({});
+    setNbaSharpByStat({});
     setNbaOddsHomeTeam('');
     setNbaOddsAwayTeam('');
     if (!hasIncomingNbaBookOrLineRef.current) {
@@ -1202,6 +1205,7 @@ export default function NbaDashboardPage() {
         nbaOddsBoardKeyRef.current = boardKey;
         if (wantsPlayerProps) {
           setNbaPlayerOddsByStat(byStat);
+          setNbaSharpByStat(data?.sharpByStat && typeof data.sharpByStat === 'object' ? data.sharpByStat : {});
           setNbaOddsBooks([]);
         } else {
           setNbaOddsBooks(books);
@@ -1516,10 +1520,10 @@ export default function NbaDashboardPage() {
     if (!nbaOddsMarket) return null;
     const books =
       nbaPropsMode === 'player'
-        ? evBooksFromLines(nbaDisplayOddsBooks, nbaBookLines)
+        ? evBooksFromLines([...nbaDisplayOddsBooks, ...(nbaSharpByStat[nbaOddsStat] ?? [])], nbaBookLines)
         : evBooksFromGame(nbaDisplayOddsBooks, nbaOddsMarket);
     return sharpEv(books, nbaResolvedLineValue);
-  }, [nbaOddsMarket, nbaPropsMode, nbaDisplayOddsBooks, nbaResolvedLineValue]);
+  }, [nbaOddsMarket, nbaPropsMode, nbaDisplayOddsBooks, nbaSharpByStat, nbaOddsStat, nbaResolvedLineValue]);
   const sharpEvBadge = (inline = false) =>
     isGameInProgress ? null : (
       <SharpEvBadge

@@ -364,6 +364,7 @@ export async function refreshNbaDashOdds(options?: { dryRun?: boolean }): Promis
     const freshNet = oddsNet?.props.get(game.gameId);
     const netProps = freshNet ?? pickBooks(prevProps, true);
     game.playerProps = mergeProps(bdlProps, netProps);
+    game.sharpProps = oddsNet?.sharpProps.get(game.gameId) ?? prev?.sharpProps;
     game.propBookTimes = {
       ...(rows ? bdlPropBookTimes(rows) : pickTimes(prev?.propBookTimes, false)),
       ...(freshNet ? (oddsNet?.bookTimes.get(game.gameId) ?? {}) : pickTimes(prev?.propBookTimes, true)),
@@ -453,6 +454,7 @@ async function layOddsNetOntoBoard(board: NbaOddsCache, oddsNet: NbaOddsNetResul
     const fresh = oddsNet.props.get(game.gameId);
     if (!fresh || oddsNet.failed.has(game.gameId)) continue;
     game.playerProps = mergeProps(pickBooks(game.playerProps, false), fresh);
+    game.sharpProps = oddsNet.sharpProps.get(game.gameId);
     game.propBookTimes = { ...pickTimes(game.propBookTimes, false), ...(oddsNet.bookTimes.get(game.gameId) ?? {}) };
     const auLines = oddsNet.gameLines.get(game.gameId);
     if (auLines) game.bookmakers = [...game.bookmakers.filter((b) => !isNbaOddsNetGameBook(b.name)), ...auLines];

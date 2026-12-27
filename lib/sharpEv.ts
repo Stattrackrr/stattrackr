@@ -1,5 +1,6 @@
 /**
- * Average EV of the Australian over/unders on screen against the sharp price (Pinnacle / Betfair).
+ * Average EV of the Australian over/unders on screen against the sharp price (Pinnacle / Betfair,
+ * plus ProphetX on NBA props).
  * Sharp margin is removed the same way as the EV tool. Two-way prices only: a "20+" milestone has no
  * under, so its margin can't be measured.
  */
@@ -35,8 +36,11 @@ export type SharpEv = {
 
 /** An "average" needs more than one book. */
 const MIN_BOOKS = 2;
-/** An exchange market wider than this is too thin to be a fair price (and Betfair's sportsbook has ~7%). */
-const MAX_BETFAIR_OVERROUND = 1.04;
+/**
+ * An exchange market wider than this is too thin to be a fair price (and Betfair's sportsbook has ~7%).
+ * ProphetX props within 5% sat about one point from Pinnacle; past 10% they drifted several.
+ */
+const MAX_EXCHANGE_OVERROUND: Record<string, number> = { betfair: 1.04, prophetx: 1.05 };
 /** Sharp and Australian books never disagree this much on a real market: sides swapped or a stale line. */
 const MAX_PROB_GAP = 0.15;
 
@@ -73,12 +77,15 @@ export function evBooksFromGame(books: GameRow[], market: SharpEvMarket): EvBook
   });
 }
 
-function sharpUsable(book: string, a: number, b: number): boolean {
-  if (!saneTwoWay(a, b)) return false;
-  return canonBook(book) !== 'betfair' || 1 / a + 1 / b <= MAX_BETFAIR_OVERROUND;
+/** Whether a sharp book's pair of decimal prices is tight enough to be a fair price. */
+export function sharpUsable(book: string, a: number, b: number): boolean {
+  return saneTwoWay(a, b) && 1 / a + 1 / b <= (MAX_EXCHANGE_OVERROUND[canonBook(book)] ?? Infinity);
 }
 
-const isUserBook = (name: string) => !isSharpBook(name) && (isSoftBook(name) || getBookmakerRegion(name) === 'au');
+/** ProphetX is a reference for this badge only, so it stays out of the tools' own sharp list. */
+const isReference = (name: string) => isSharpBook(name) || canonBook(name) === 'prophetx';
+
+const isUserBook = (name: string) => !isReference(name) && (isSoftBook(name) || getBookmakerRegion(name) === 'au');
 const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 function evAtLine(books: EvBook[], line: number | null): SharpEv | null {
@@ -87,7 +94,7 @@ function evAtLine(books: EvBook[], line: number | null): SharpEv | null {
   for (const book of books) {
     const row = book.lines.find((l) => l.line === line);
     if (!row) continue;
-    if (isSharpBook(book.name)) {
+    if (isReference(book.name)) {
       if (sharpUsable(book.name, row.a, row.b)) sharp.push({ name: displayBook(book.name), pair: [row.a, row.b] });
     } else if (isUserBook(book.name)) {
       const overround = 1 / row.a + 1 / row.b;
@@ -115,7 +122,7 @@ function evAtLine(books: EvBook[], line: number | null): SharpEv | null {
  */
 export function sharpEv(books: EvBook[], currentLine: number | null | undefined): SharpEv | null {
   const lines = new Set<number | null>();
-  for (const book of books) if (isSharpBook(book.name)) for (const l of book.lines) lines.add(l.line);
+  for (const book of books) if (isReference(book.name)) for (const l of book.lines) lines.add(l.line);
   const options = [...lines].map((line) => evAtLine(books, line)).filter((r): r is SharpEv => r != null);
   const distance = (r: SharpEv) => (currentLine == null || r.line == null ? 0 : Math.abs(r.line - currentLine));
   options.sort((x, y) => distance(x) - distance(y) || y.books - x.books);
