@@ -21,6 +21,8 @@ import { AflSupportingStats, type SupportingStatKind } from '@/app/afl/component
 import { AflRoleStatsCard } from '@/app/afl/components/AflRoleStatsCard';
 import { type AflBookRow, type AflPropLine, type AflPropOverOnly, type AflPropYesNo, getGoalsMarketLineOver, getGoalsMarketLines } from '@/app/afl/components/AflBestOddsTable';
 import { AflLineSelector } from '@/app/afl/components/AflLineSelector';
+import { SharpEvBadge } from '@/components/SharpEvBadge';
+import { evBooksFromGame, sharpEv } from '@/lib/sharpEv';
 import { isLineInputFocused } from '@/lib/bettingLineInput';
 import { calculateImpliedProbabilities } from '@/lib/impliedProbability';
 import { JOURNAL_ENABLED } from '@/lib/nbaConstants';
@@ -1658,6 +1660,32 @@ export default function AFLPage() {
   const effectivePlayerPropColumn = mainChartStat === 'disposals'
     ? selectedAflDisposalsColumn
     : (CHART_STAT_TO_PLAYER_PROP_COLUMN[mainChartStat] ?? null);
+
+  /** Betfair prices AFL game lines only; no sharp book in the AFL feed prices player props. */
+  const sharpEvMarket =
+    aflPropsMode !== 'team'
+      ? null
+      : mainChartStat === 'moneyline'
+        ? ('h2h' as const)
+        : mainChartStat === 'spread'
+          ? ('spread' as const)
+          : mainChartStat === 'total_points'
+            ? ('total' as const)
+            : null;
+  const sharpEvResult = useMemo(
+    () => (sharpEvMarket ? sharpEv(evBooksFromGame(aflOddsBooks, sharpEvMarket), aflGameLineValue) : null),
+    [sharpEvMarket, aflOddsBooks, aflGameLineValue]
+  );
+  const sharpEvBadge = (inline = false) =>
+    isGameInProgress ? null : (
+      <SharpEvBadge
+        result={sharpEvResult}
+        market={sharpEvMarket}
+        home={aflOddsHomeTeam ? getTeamAbbrev(aflOddsHomeTeam) : undefined}
+        away={aflOddsAwayTeam ? getTeamAbbrev(aflOddsAwayTeam) : undefined}
+        inline={inline}
+      />
+    );
 
   const dashboardImpliedOdds = useMemo(() => {
     const toLineNumber = (line: string | number | null | undefined): number | null => {
@@ -4623,6 +4651,7 @@ export default function AFLPage() {
                         )}
                       </div>
                       <div className="flex-1 min-w-0 flex justify-end">
+                        {sharpEvBadge()}
                         {aflPropsMode === 'player' && dashboardImpliedOdds && (
                           <div className="flex-shrink-0">
                             <ImpliedOddsWheel
@@ -4636,6 +4665,7 @@ export default function AFLPage() {
                     </div>
                     {/* Mobile: Row 1 = Back + Player name | Tipoff (top right); Row 2 = Team/position | Team vs Opponent */}
                     <div className="lg:hidden flex flex-col gap-0.5 relative">
+                      {sharpEvBadge(true)}
                       {/* Wheel is position:absolute so this block's height is only back + name — avoids a tall flex row (wheel ~85px) leaving empty space under the name */}
                       <div
                         className={`w-full min-w-0 ${aflPropsMode === 'player' && dashboardImpliedOdds ? 'pr-[5.75rem]' : ''}`}

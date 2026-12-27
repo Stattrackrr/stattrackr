@@ -34,6 +34,8 @@ import {
 import NbaTeamMatchupCard from '@/app/nba/components/NbaTeamMatchupCard';
 import { NbaPredictedLineupsCard } from '@/app/nba/components/NbaPredictedLineupsCard';
 import { NbaLineSelector } from '@/app/nba/components/NbaLineSelector';
+import { SharpEvBadge } from '@/components/SharpEvBadge';
+import { evBooksFromGame, evBooksFromLines, sharpEv } from '@/lib/sharpEv';
 import { isLineInputFocused } from '@/lib/bettingLineInput';
 import { NbaInjuriesCard } from '@/app/nba/components/NbaInjuriesCard';
 import { NbaLadderCard } from '@/app/nba/components/NbaLadderCard';
@@ -1510,6 +1512,25 @@ export default function NbaDashboardPage() {
     }
     return value;
   })();
+  const sharpEvResult = useMemo(() => {
+    if (!nbaOddsMarket) return null;
+    const books =
+      nbaPropsMode === 'player'
+        ? evBooksFromLines(nbaDisplayOddsBooks, nbaBookLines)
+        : evBooksFromGame(nbaDisplayOddsBooks, nbaOddsMarket);
+    return sharpEv(books, nbaResolvedLineValue);
+  }, [nbaOddsMarket, nbaPropsMode, nbaDisplayOddsBooks, nbaResolvedLineValue]);
+  const sharpEvBadge = (inline = false) =>
+    isGameInProgress ? null : (
+      <SharpEvBadge
+        result={sharpEvResult}
+        market={nbaOddsMarket}
+        home={nbaOddsHomeTeam ? getNbaTeamAbbrev(nbaOddsHomeTeam) : undefined}
+        away={nbaOddsAwayTeam ? getNbaTeamAbbrev(nbaOddsAwayTeam) : undefined}
+        awayFirst={nbaTeamSpreadIsAway(nbaOddsHomeTeam, selectedTeam)}
+        inline={inline}
+      />
+    );
   const showNbaOddsChip =
     nbaPropsMode === 'player' ? !!selectedPlayer : hasTeamModeSelection;
   const nbaOddsChipLoading =
@@ -1703,11 +1724,12 @@ export default function NbaDashboardPage() {
                           </div>
                         )}
                       </div>
-                      <div />
+                      <div className="flex justify-end self-center">{sharpEvBadge()}</div>
                     </div>
 
                     {/* Mobile: name, then full team/position, then matchup on its own row */}
                     <div className="lg:hidden flex flex-col gap-0.5 relative">
+                      {sharpEvBadge(true)}
                       <div className="w-full min-w-0">
                         <div className="flex-shrink-0 min-w-0">
                           {selectedPlayer || (nbaPropsMode === 'team' && selectedTeam) ? (

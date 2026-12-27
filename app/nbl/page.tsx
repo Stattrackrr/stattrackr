@@ -31,6 +31,8 @@ import {
 import NblTeamMatchupCard from '@/app/nbl/components/NblTeamMatchupCard';
 import { NblTeamSelectionsCard } from '@/app/nbl/components/NblTeamSelectionsCard';
 import { NblLineSelector } from '@/app/nbl/components/NblLineSelector';
+import { SharpEvBadge } from '@/components/SharpEvBadge';
+import { evBooksFromGame, evBooksFromLines, sharpEv } from '@/lib/sharpEv';
 import { isLineInputFocused } from '@/lib/bettingLineInput';
 import { NblInjuriesCard } from '@/app/nbl/components/NblInjuriesCard';
 import { NblLadderCard } from '@/app/nbl/components/NblLadderCard';
@@ -469,6 +471,7 @@ export default function NblDashboardPage() {
   } | null>(null);
   const [isGameInProgress, setIsGameInProgress] = useState(false);
   const [nblOddsBooks, setNblOddsBooks] = useState<NblBookRow[]>([]);
+  const [nblSharpBooks, setNblSharpBooks] = useState<NblBookRow[]>([]);
   const [nblPlayerOddsByStat, setNblPlayerOddsByStat] = useState<Record<string, NblBookRow[]>>({});
   const [nblOddsLoading, setNblOddsLoading] = useState(false);
   const [nblOddsHomeTeam, setNblOddsHomeTeam] = useState('');
@@ -1138,6 +1141,7 @@ export default function NblDashboardPage() {
     }
     if (nblOddsBoardKeyRef.current === boardKey) return;
     nblOddsBoardKeyRef.current = '';
+    setNblSharpBooks([]);
     setNblOddsBooks([]);
     setNblPlayerOddsByStat({});
     setNblOddsHomeTeam('');
@@ -1183,6 +1187,7 @@ export default function NblDashboardPage() {
           setNblOddsBooks([]);
         } else {
           setNblOddsBooks(books);
+          setNblSharpBooks(Array.isArray(data?.sharp) ? (data.sharp as NblBookRow[]) : []);
           setNblPlayerOddsByStat({});
         }
         setNblOddsHomeTeam(home);
@@ -1483,6 +1488,25 @@ export default function NblDashboardPage() {
     }
     return value;
   })();
+  const sharpEvResult = useMemo(() => {
+    if (!nblOddsMarket) return null;
+    const books =
+      nblPropsMode === 'player'
+        ? evBooksFromLines(nblDisplayOddsBooks, nblBookLines)
+        : evBooksFromGame([...nblDisplayOddsBooks, ...nblSharpBooks], nblOddsMarket);
+    return sharpEv(books, nblResolvedLineValue);
+  }, [nblOddsMarket, nblPropsMode, nblDisplayOddsBooks, nblSharpBooks, nblResolvedLineValue]);
+  const sharpEvBadge = (inline = false) =>
+    isGameInProgress ? null : (
+      <SharpEvBadge
+        result={sharpEvResult}
+        market={nblOddsMarket}
+        home={nblOddsHomeTeam ? getNblTeamAbbrev(nblOddsHomeTeam) : undefined}
+        away={nblOddsAwayTeam ? getNblTeamAbbrev(nblOddsAwayTeam) : undefined}
+        awayFirst={nblTeamSpreadIsAway(nblOddsHomeTeam, selectedTeam)}
+        inline={inline}
+      />
+    );
   const showNblOddsChip =
     nblPropsMode === 'player' ? !!selectedPlayer : hasTeamModeSelection;
   const nblOddsChipLoading =
@@ -1682,11 +1706,12 @@ export default function NblDashboardPage() {
                           </div>
                         )}
                       </div>
-                      <div />
+                      <div className="flex justify-end self-center">{sharpEvBadge()}</div>
                     </div>
 
                     {/* Mobile: name, then full team/position, then matchup on its own row */}
                     <div className="lg:hidden flex flex-col gap-0.5 relative">
+                      {sharpEvBadge(true)}
                       <div className="w-full min-w-0">
                         <div className="flex-shrink-0 min-w-0">
                           {selectedPlayer || (nblPropsMode === 'team' && selectedTeam) ? (

@@ -48,6 +48,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: game.bookmakers ?? [],
+      sharp: game.sharpBooks ?? [],
       homeTeam: game.homeTeam,
       awayTeam: game.awayTeam,
       commenceTime: game.commenceTime,

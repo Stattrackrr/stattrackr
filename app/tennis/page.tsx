@@ -16,6 +16,8 @@ import TennisAdvancedAveragesCard from '@/app/tennis/components/TennisAdvancedAv
 import { TennisSimilarPlayersCard } from '@/app/tennis/components/TennisSimilarPlayersCard';
 import { TennisAskPanel } from '@/app/tennis/components/TennisAskPanel';
 import { TennisLineSelector } from '@/app/tennis/components/TennisLineSelector';
+import { SharpEvBadge } from '@/components/SharpEvBadge';
+import { evBooksFromGame, evBooksFromLines, sharpEv } from '@/lib/sharpEv';
 import { isLineInputFocused } from '@/lib/bettingLineInput';
 import {
   isTennisOuStat,
@@ -1521,6 +1523,33 @@ export default function TennisDashboardPage() {
     if (idx != null) setSelectedTennisBookIndex(idx);
   }, [mainChartStat, tennisOddsBooks]);
 
+  const sharpEvMarket =
+    mainChartStat === 'moneyline'
+      ? ('h2h' as const)
+      : mainChartStat === 'spread'
+        ? ('spread' as const)
+        : isTennisOuStat(mainChartStat)
+          ? ('total' as const)
+          : null;
+  const sharpEvResult = useMemo(() => {
+    if (!sharpEvMarket) return null;
+    if (sharpEvMarket === 'h2h') return sharpEv(evBooksFromGame(tennisOddsBooks, 'h2h'), null);
+    return sharpEv(
+      evBooksFromLines(tennisOddsBooks, (book) => tennisOuLinesForStat(book, mainChartStat, TENNIS_DASHBOARD_LINES)),
+      tennisGameLineValue
+    );
+  }, [sharpEvMarket, tennisOddsBooks, mainChartStat, tennisGameLineValue]);
+  const sharpEvBadge = (inline = false) =>
+    nextGameLive ? null : (
+      <SharpEvBadge
+        result={sharpEvResult}
+        market={sharpEvMarket}
+        home={(tennisOddsHomeTeam || selectedPlayer?.name || '').trim().split(/\s+/).pop()}
+        away={(tennisOddsAwayTeam || nextGameOpponent || '').trim().split(/\s+/).pop()}
+        inline={inline}
+      />
+    );
+
   const tennisStatLineCounts = useMemo(() => {
     const out: Record<string, number> = {};
     const ml = tennisOddsBooks.filter((book) => tennisH2hMeetsMinOdds(book.H2H)).length;
@@ -1805,11 +1834,12 @@ export default function TennisDashboardPage() {
                           </div>
                         )}
                       </div>
-                      <div className="flex-1 min-w-0 flex justify-end" />
+                      <div className="flex-1 min-w-0 flex justify-end">{sharpEvBadge()}</div>
                     </div>
 
                     {/* Mobile header */}
                     <div className="lg:hidden flex flex-col gap-0.5 relative">
+                      {sharpEvBadge(true)}
                       <div className="w-full min-w-0">
                         {selectedPlayer ? (
                           <button

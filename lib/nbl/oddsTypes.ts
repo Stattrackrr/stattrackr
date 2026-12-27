@@ -26,6 +26,8 @@ export interface NblGameOdds {
   awayTeam: string;
   commenceTime: string;
   bookmakers: NblBookRow[];
+  /** Pinnacle, kept apart so it is never listed, tracked or picked as a bettable book. */
+  sharpBooks?: NblBookRow[];
 }
 
 export interface NblOddsCache {

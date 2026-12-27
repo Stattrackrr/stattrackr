@@ -148,6 +148,8 @@ export const GAME_LINE_BOOKS: Record<string, string> = {
   picklebet: 'Picklebet',
   betdeluxe: 'BetDeluxe',
 };
+/** Reference price for the dashboard's EV; same request, so no extra credit. */
+const SHARP_LINE_BOOKS: Record<string, string> = { pinnacle: 'Pinnacle' };
 
 function eventsFrom(payload: unknown): OddsApiEvent[] {
   if (Array.isArray(payload)) return payload as OddsApiEvent[];
@@ -637,7 +639,7 @@ export async function fetchOddsApiNetNblGameLines(): Promise<NblGameOdds[] | nul
   if (!apiKey()) return null;
   const eventsPage = await fetchJson(`${BASE}/events?sport=basketball&league=NBL&limit=50`);
   if (!eventsPage) return null;
-  const books = Object.keys(GAME_LINE_BOOKS).join(',');
+  const books = Object.keys({ ...GAME_LINE_BOOKS, ...SHARP_LINE_BOOKS }).join(',');
   const games: NblGameOdds[] = [];
   for (const ev of eventsFrom(eventsPage)) {
     if (/final|closed|ended|cancel/i.test(String(ev.event_state || ''))) continue;
@@ -666,6 +668,7 @@ export async function fetchOddsApiNetNblGameLines(): Promise<NblGameOdds[] | nul
       awayTeam: away,
       commenceTime: commenceIso(ev),
       bookmakers: nblGameBookRowsFromItems(items),
+      sharpBooks: nblGameBookRowsFromItems(items, SHARP_LINE_BOOKS),
     });
   }
   return games;

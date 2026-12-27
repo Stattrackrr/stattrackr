@@ -55,6 +55,8 @@ import {
 } from '@/lib/soccer/propsSelectionPrefetch';
 import { prefetchSoccerDashboardFromProps } from '@/lib/soccerPropsNavigationPrefetch';
 import { NbaLineSelector } from '@/app/nba/components/NbaLineSelector';
+import { SharpEvBadge } from '@/components/SharpEvBadge';
+import { evBooksFromLines, sharpEv } from '@/lib/sharpEv';
 import {
   nbaBestLinePick,
   nbaBookLines,
@@ -533,6 +535,15 @@ export default function SoccerDashboardPage() {
     if (soccerLineValue == null && soccerAutoLinePick) return soccerAutoLinePick.bookIndex;
     return Math.min(selectedSoccerBookIndex, soccerDisplayOddsBooks.length - 1);
   })();
+
+  const sharpEvResult = useMemo(
+    () => sharpEv(evBooksFromLines(soccerDisplayOddsBooks, nbaBookLines), soccerEffectiveLine),
+    [soccerDisplayOddsBooks, soccerEffectiveLine]
+  );
+  const sharpEvBadge = (inline = false) =>
+    isGameInProgress ? null : (
+      <SharpEvBadge result={sharpEvResult} market={soccerOddsMarket} inline={inline} />
+    );
 
   const soccerStatLineCounts = useMemo(() => {
     const out: Record<string, number> = {};
@@ -2043,11 +2054,12 @@ export default function SoccerDashboardPage() {
                           </div>
                         )}
                       </div>
-                      <div />
+                      <div className="flex justify-end self-center">{sharpEvBadge()}</div>
                     </div>
 
                     {/* Mobile: name, then full team/position, then matchup on its own row */}
                     <div className="lg:hidden flex flex-col gap-0.5 relative">
+                      {sharpEvBadge(true)}
                       <div className="w-full min-w-0">
                         <div className="flex-shrink-0 min-w-0">
                           {selectedPlayer || (soccerPropsMode === 'team' && selectedTeam) ? (

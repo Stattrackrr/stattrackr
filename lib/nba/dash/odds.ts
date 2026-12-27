@@ -122,5 +122,7 @@ export function nbaGameBooks(game: NbaGameOdds): NbaBookRow[] {
     H2H: b.H2H,
     Spread: b.Spread,
     Total: b.Total,
+    ...(b.SpreadLines ? { SpreadLines: b.SpreadLines } : {}),
+    ...(b.TotalLines ? { TotalLines: b.TotalLines } : {}),
   }));
 }
