@@ -4,7 +4,7 @@
   "homeTeam": "Sydney Kings",
   "awayTeam": "Melbourne United",
   "commenceTime": "2026-12-29T08:30:00.000Z",
-  "capturedAt": "2026-12-27T19:24:39.230Z",
+  "capturedAt": "2026-12-27T23:07:23.392Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -26,7 +26,7 @@
     "Unibet",
     "BetMGM"
   ],
-  "lineCount": 3050,
+  "lineCount": 3051,
   "lines": [
     {
       "player": "Andrew Carr",
@@ -39676,6 +39676,19 @@
       "over": "+850",
       "under": "N/A",
       "overDecimal": 9.5,
+      "underDecimal": null
+    },
+    {
+      "player": "Torrey Craig",
+      "playerKey": "torrey craig",
+      "book": "Bet Right",
+      "stat": "threeMade",
+      "kind": "milestone",
+      "line": 3.5,
+      "label": "4+",
+      "over": "+375",
+      "under": "N/A",
+      "overDecimal": 4.75,
       "underDecimal": null
     }
   ]
