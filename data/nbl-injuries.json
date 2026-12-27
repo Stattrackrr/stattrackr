@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-26T18:02:24.582Z",
+  "generatedAt": "2026-12-27T18:28:21.826Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
   "sourceUpdatedText": "Wednesday, December 23, 5pm AEDT",
-  "injuryCount": 26,
+  "injuryCount": 24,
   "injuries": [
     {
       "team": "Adelaide 36ers",
@@ -48,24 +48,6 @@
       "injury": "Hip",
       "returning": "TBC",
       "status": "Out",
-      "listedByNbl": true
-    },
-    {
-      "team": "Cairns Taipans",
-      "player": "Walter Brown",
-      "injury": "Ankle",
-      "returning": "TBC",
-      "status": "Out",
-      "note": "Out of both Round 8 games, the Taipans confirmed on 4 November 2026 (Fox Sports, @NBLPleb). The NBL’s list of 16 November has an ankle injury, with his return to be confirmed.",
-      "listedByNbl": true
-    },
-    {
-      "team": "Cairns Taipans",
-      "player": "Jaylin Galloway",
-      "injury": "Back",
-      "returning": "Round 14 (Game 2)",
-      "status": "Out",
-      "note": "Low-grade spinal compression fracture. The club said on 4 November 2026 he is due back 23 December, with Luca Yates his replacement. The NBL’s list of 23 December has his return as Round 14 (Game 2), Cairns’ game against Brisbane on 27 December. Coach Adam Forde said Galloway was “100 per cent” a chance to return in that game, basketball.com.au reported on 24 December. Forde also said Cairns could “potentially look to pull the trigger” on their vacant import spot.",
       "listedByNbl": true
     },
     {
