@@ -63,7 +63,7 @@ export default function RootLayoutClient({ children }: { children: React.ReactNo
     trackMetaPageView();
   }, [pathname]);
 
-  // Never leave the Christmas body splash covering login / tools / etc.
+  // Never leave the body splash covering login / tools / etc.
   useEffect(() => {
     dismissBootSplashIfStranded(pathname);
   }, [pathname]);

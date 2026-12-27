@@ -92,7 +92,7 @@ function AuthCallbackContent() {
       setStatus("ok");
       router.replace(next);
     };
-    run();
+    run().catch(() => setStatus("error"));
   }, [router]);
 
   return (
