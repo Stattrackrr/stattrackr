@@ -329,30 +329,6 @@ html.dark body {
   }
 }
 
-@keyframes stSplashSnow {
-  0% {
-    transform: translate3d(0, -14vh, 0) rotate(0deg);
-    opacity: 0.65;
-  }
-  92% {
-    opacity: 0.65;
-  }
-  100% {
-    transform: translate3d(var(--st-snow-drift, 16px), 112vh, 0) rotate(220deg);
-    opacity: 0;
-  }
-}
-
-.st-splash-snow {
-  position: absolute;
-  top: -10%;
-  color: rgba(241, 245, 249, 0.82);
-  animation-name: stSplashSnow;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform, opacity;
-}
-
 .st-splash-enter {
   animation: stSplashEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -394,7 +370,6 @@ html.dark body {
   .st-splash-glow,
   .st-splash-title,
   .st-splash-dot,
-  .st-splash-snow,
   .st-ask-logo,
   .st-ask-logo-glow,
   .quiz-card-in,
@@ -440,12 +415,6 @@ html.dark body {
   overflow: hidden;
 }
 
-.st-boot-handoff__snow {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
 .st-boot-handoff__center {
   position: absolute;
   left: 50%;
@@ -462,12 +431,12 @@ html.dark body {
   position: absolute;
   left: 50%;
   top: 38%;
-  width: 9rem;
-  height: 9rem;
+  width: 18rem;
+  height: 18rem;
   border-radius: 9999px;
-  background: rgb(168 85 247 / 0.25);
-  filter: blur(48px);
+  background: radial-gradient(circle, rgb(168 85 247 / 0.32) 0%, rgb(168 85 247 / 0.1) 42%, transparent 70%);
   transform: translate(-50%, -50%);
+  animation: stSplashGlow 2.4s ease-in-out infinite;
 }
 
 .st-boot-handoff__logo {
@@ -493,7 +462,7 @@ html.dark body {
 
 .st-boot-handoff__progress {
   margin-top: 0.35rem;
-  width: 8.25rem;
+  width: 9.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -502,9 +471,9 @@ html.dark body {
 
 .st-boot-handoff__progress-track {
   width: 100%;
-  height: 7px;
+  height: 5px;
   border-radius: 9999px;
-  background: rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.1);
   overflow: hidden;
 }
 
@@ -526,8 +495,8 @@ html.dark body {
 
 .st-boot-handoff__logo {
   position: relative;
-  width: 5rem;
-  height: 5rem;
+  width: 6rem;
+  height: 6rem;
   overflow: visible;
 }
 
@@ -536,18 +505,11 @@ html.dark body {
   height: 100%;
   object-fit: contain;
   display: block;
+  /* On the img, not the wrapper: the wrapper owns the exit animation. */
+  animation: stSplashBreathe 2.4s ease-in-out infinite;
 }
 
 @keyframes stBootHandoffBackdrop {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes stBootHandoffSnow {
   from {
     opacity: 1;
   }
@@ -563,7 +525,7 @@ html.dark body {
   }
   to {
     /* Toward left-sidebar logo slot (~w-12 mark under top pad) */
-    transform: translate(calc(-50vw + 2.75rem), calc(-50vh + 3.25rem)) scale(0.55);
+    transform: translate(calc(-50vw + 2.75rem), calc(-50vh + 3.25rem)) scale(0.5);
     opacity: 0;
   }
 }
@@ -590,10 +552,6 @@ html.dark body {
   animation: stBootHandoffBackdrop 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.st-boot-handoff--enter .st-boot-handoff__snow {
-  animation: stBootHandoffSnow 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .st-boot-handoff--enter .st-boot-handoff__glow {
   animation: stBootHandoffTitle 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -615,7 +573,6 @@ html[data-boot-handoff="1"] [data-board-shell] {
 @media (prefers-reduced-motion: reduce) {
   .st-boot-handoff,
   .st-boot-handoff--enter,
-  .st-boot-handoff--enter .st-boot-handoff__snow,
   .st-boot-handoff--enter .st-boot-handoff__glow,
   .st-boot-handoff--enter .st-boot-handoff__logo,
   .st-boot-handoff--enter .st-boot-handoff__title,

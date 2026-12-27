@@ -59,41 +59,11 @@ function clearBootEnterFlags(): void {
   }
 }
 
-const SNOWFLAKES = [
-  { left: "6%", delay: "-2.4s", duration: "5.2s", size: 12, drift: -18 },
-  { left: "14%", delay: "-4.1s", duration: "6.1s", size: 9, drift: 14 },
-  { left: "22%", delay: "-1.1s", duration: "4.8s", size: 14, drift: -10 },
-  { left: "31%", delay: "-3.3s", duration: "5.8s", size: 10, drift: 22 },
-  { left: "40%", delay: "-0.8s", duration: "5.0s", size: 13, drift: -16 },
-  { left: "49%", delay: "-5.0s", duration: "6.4s", size: 8, drift: 12 },
-  { left: "58%", delay: "-2.0s", duration: "5.5s", size: 15, drift: -20 },
-  { left: "67%", delay: "-3.7s", duration: "4.9s", size: 10, drift: 18 },
-  { left: "76%", delay: "-1.5s", duration: "5.9s", size: 12, drift: -12 },
-  { left: "85%", delay: "-4.6s", duration: "5.3s", size: 9, drift: 16 },
-  { left: "93%", delay: "-2.8s", duration: "6.2s", size: 11, drift: -14 },
-  { left: "18%", delay: "-0.5s", duration: "5.1s", size: 8, drift: 20 },
-  { left: "52%", delay: "-3.1s", duration: "4.7s", size: 13, drift: -8 },
-  { left: "88%", delay: "-1.9s", duration: "5.6s", size: 10, drift: 11 },
-  { left: "10%", delay: "-4.0s", duration: "5.4s", size: 11, drift: 15 },
-  { left: "72%", delay: "-2.2s", duration: "5.0s", size: 9, drift: -17 },
-] as const;
-
-const SNOWFLAKE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" class="h-full w-full"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.5 6.5l15 11M4.5 17.5l15-11"/><path d="M12 5.2l-1.6-1.2M12 5.2l1.6-1.2M12 18.8l-1.6 1.2M12 18.8l1.6 1.2"/><path d="M6.2 7.6l-1.9.2M6.2 7.6l-.4 1.9M17.8 16.4l1.9-.2M17.8 16.4l.4-1.9"/><path d="M6.2 16.4l-1.9-.2M6.2 16.4l-.4-1.9M17.8 7.6l1.9.2M17.8 7.6l.4 1.9"/></g></svg>`;
-
-const SANTA_HAT_SVG = `<svg aria-hidden="true" viewBox="0 0 120 90" style="width:88%;height:auto;top:-34%;left:14%;position:absolute;z-index:10;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,0.4));overflow:visible"><defs><linearGradient id="st-boot-santa-red" x1="20%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#FF4D5E"/><stop offset="42%" stop-color="#E11D2E"/><stop offset="100%" stop-color="#9F1239"/></linearGradient><linearGradient id="st-boot-santa-shine" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><radialGradient id="st-boot-santa-fur" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="#F1F5F9"/><stop offset="100%" stop-color="#CBD5E1"/></radialGradient><radialGradient id="st-boot-santa-pom" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="60%" stop-color="#F8FAFC"/><stop offset="100%" stop-color="#E2E8F0"/></radialGradient></defs><ellipse cx="48" cy="72" rx="28" ry="6" fill="#000" opacity="0.22"/><path d="M22 62 C24 40 34 22 52 14 C62 10 72 12 78 20 C86 30 92 38 102 36 C96 44 86 48 78 50 C68 52 58 58 52 66 C42 70 30 70 22 62 Z" fill="url(#st-boot-santa-red)"/><path d="M34 56 C38 40 46 26 58 20 C66 18 72 22 74 28 C70 36 62 44 54 52 C46 58 38 60 34 56 Z" fill="url(#st-boot-santa-shine)"/><path d="M14 58 C22 48 36 44 52 46 C68 48 82 56 88 66 C80 74 64 78 48 76 C30 74 16 68 14 58 Z" fill="url(#st-boot-santa-fur)"/><path d="M20 58 C28 52 40 50 54 52 C66 54 78 60 84 66 C76 62 64 58 52 56 C38 54 26 56 20 58 Z" fill="#FFFFFF" opacity="0.65"/><circle cx="104" cy="34" r="11" fill="url(#st-boot-santa-pom)"/><circle cx="100" cy="30" r="3.2" fill="#FFFFFF" opacity="0.85"/></svg>`;
-
 function buildOverlayHtml(): string {
-  const snow = SNOWFLAKES.map(
-    (flake) =>
-      `<span class="st-splash-snow" style="left:${flake.left};width:${flake.size}px;height:${flake.size}px;animation-delay:${flake.delay};animation-duration:${flake.duration};--st-snow-drift:${flake.drift}px">${SNOWFLAKE_SVG}</span>`
-  ).join("");
-
-  return `<div class="st-boot-handoff__snow" aria-hidden="true">${snow}</div>
-<div class="st-boot-handoff__center">
+  return `<div class="st-boot-handoff__center">
   <div class="st-boot-handoff__glow" aria-hidden="true"></div>
   <div class="st-boot-handoff__logo">
-    ${SANTA_HAT_SVG}
-    <img src="/images/stattrackr-logo-512.webp" alt="" width="80" height="80" />
+    <img src="/images/stattrackr-logo-512.webp" alt="" width="96" height="96" />
   </div>
   <span class="st-boot-handoff__title">StatTrackr</span>
   <div class="st-boot-handoff__progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading">
@@ -271,7 +241,7 @@ export function ensureBodySplashOverlay(): HTMLElement {
 
 /**
  * Own the splash on document.body for the whole boot (auth → optional Pro soft-nav → props).
- * Idempotent: never rebuilds an existing overlay (that caused the double Christmas flash).
+ * Idempotent: never rebuilds an existing overlay (that caused the double splash flash).
  */
 export function markBootPropsEnter(): void {
   if (typeof window === "undefined") return;

@@ -51,6 +51,9 @@ import {
   Wrench,
 } from 'lucide-react';
 
+/** If the in-app move to /props hasn't happened by now, load it as a full page instead. */
+const PROPS_NAV_FALLBACK_MS = 6000;
+
 function getInitials(name: string): string {
   const letters = name.replace(/[^a-zA-Z]/g, '').slice(0, 2);
   return letters.toUpperCase() || '?';
@@ -413,6 +416,7 @@ export default function HomePage() {
   const authCheckIdRef = useRef(0);
   const redirectingRef = useRef(false);
   const bootReadyRef = useRef(false);
+  const propsNavFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const entryIntentHandled = useRef(false);
   const keepSurveyRef = useRef(false);
   const [entryPhase, setEntryPhase] = useState<'intro' | 'survey' | 'email' | 'plan' | 'offer'>('intro');
@@ -492,6 +496,10 @@ export default function HomePage() {
         // Never trap on splash — proceed even if the warm fails.
       }
       try {
+        propsNavFallbackRef.current = setTimeout(() => {
+          // Cleared on unmount, so still being here means the soft-nav stalled.
+          if (redirectingRef.current) window.location.assign(buildPropsHref());
+        }, PROPS_NAV_FALLBACK_MS);
         markBootPropsEnter(); // idempotent — same overlay, no rebuild
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -516,6 +524,18 @@ export default function HomePage() {
       }
     })();
   };
+
+  useEffect(() => {
+    // Back from Stripe can restore this page frozen mid-redirect (blank). Start it fresh.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && redirectingRef.current) window.location.reload();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      if (propsNavFallbackRef.current) clearTimeout(propsNavFallbackRef.current);
+    };
+  }, []);
 
   const handleLogout = async () => {
     authCheckIdRef.current += 1;
@@ -642,7 +662,7 @@ export default function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-  // Warm combined props as soon as the Christmas splash is up (overlaps auth).
+  // Warm combined props as soon as the splash is up (overlaps auth).
   useEffect(() => {
     if (!bootReady || isRedirectingPro) {
       kickCombinedPropsEarlyFetch();
@@ -822,7 +842,7 @@ export default function HomePage() {
   ];
 
   // Splash until auth finishes — then marketing, or redirect to props for Pro.
-  // Christmas UI lives on document.body so Pro soft-nav never remounts a second loader.
+  // The splash lives on document.body so Pro soft-nav never remounts a second loader.
   if (!bootReady || isRedirectingPro) {
     if (typeof window !== 'undefined') {
       markBootPropsEnter();

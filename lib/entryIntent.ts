@@ -84,6 +84,8 @@ const PRO_CHECKOUT_VALUES: Record<EntryBillingCycle, number> = {
   annual: 180,
 };
 
+/** Callers show a loading state while this runs, so it must always settle. */
+const CHECKOUT_TIMEOUT_MS = 15_000;
 const PROPS_HREF = '/props?sport=all';
 const HOME_HREF = '/home';
 
@@ -143,7 +145,10 @@ export async function createProCheckoutSession(
 ): Promise<ProCheckoutResult> {
   const code = accessToken ? referralCode?.trim() || readReferralCode() : null;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CHECKOUT_TIMEOUT_MS);
   const response = await fetch('/api/checkout', {
+    signal: controller.signal,
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -155,9 +160,14 @@ export async function createProCheckoutSession(
       ...(!accessToken && guestEmail ? { email: guestEmail } : {}),
       ...(readSurveyVisitorId() ? { surveyVisitorId: readSurveyVisitorId() } : {}),
     }),
+  }).catch((error) => {
+    clearTimeout(timer);
+    if (controller.signal.aborted) throw new Error('Checkout is taking too long. Please try again.');
+    throw error;
   });
 
   const data = await response.json().catch(() => ({}));
+  clearTimeout(timer);
 
   if (response.status === 409 && data.alreadySubscribed) {
     return { alreadySubscribed: true };

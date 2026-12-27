@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
+import { invalidateViewerProfileCache } from '@/lib/profileSubscriptionGate';
 
 // /pricing redirects server-side to /home (kept public for old referral links).
 // /welcome is where Stripe sends people who paid before having an account.
@@ -36,6 +37,8 @@ export default function SignedOutGate({ children }: { children: React.ReactNode 
       }
       if (event === 'INITIAL_SESSION' || event === 'SIGNED_OUT') {
         setSignedIn(false);
+        // /home sends a cached Pro straight back here, so a stale cache would loop forever.
+        invalidateViewerProfileCache();
         router.replace('/home');
       }
     });
