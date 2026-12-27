@@ -533,7 +533,7 @@ export default function LeftSidebar({
       </div>
 
       {/* Navigation links — Sports + Journal hidden on AFL dashboard only */}
-      <nav className="flex-1 p-3 text-black dark:text-white flex flex-col min-h-0">
+      <nav className="flex-1 p-3 text-black dark:text-white flex flex-col min-h-0 overflow-y-auto overscroll-contain fade-scrollbar custom-scrollbar">
         {!suppressDashboardNav ? (
           <div className="flex-shrink-0">
             {/* Sports Dropdown */}
@@ -565,7 +565,7 @@ export default function LeftSidebar({
               </div>
             ) : null}
 
-            <div className="mt-6 pt-3 border-t border-gray-200 dark:border-gray-700">
+            <div className="mt-6 pt-3 [@media(max-height:850px)]:mt-3 border-t border-gray-200 dark:border-gray-700">
               <button
                 type="button"
                 onClick={() => setShowMoreFeatures((open) => !open)}
@@ -742,17 +742,17 @@ export default function LeftSidebar({
         ) : null}
       </nav>
       
-      {/* Profile Summary */}
+      {/* Profile Summary. Short screens: the nav above scrolls, and the footer takes less of the height. */}
       {showProfileCard && (
-        <div className="px-3 pt-3">
+        <div className="relative flex-shrink-0 px-3 py-3 [@media(max-height:850px)]:border-t [@media(max-height:850px)]:border-gray-200 [@media(max-height:850px)]:py-2 dark:[@media(max-height:850px)]:border-gray-700">
           <button
             type="button"
             onClick={() => setShowProfileDropdown((prev) => !prev)}
-            className="w-full bg-white/85 dark:bg-gray-800/85 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 flex items-center gap-3 shadow-sm hover:border-purple-400 dark:hover:border-purple-500 transition-colors"
+            className="w-full bg-white/85 dark:bg-gray-800/85 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 [@media(max-height:850px)]:py-1.5 flex items-center gap-3 shadow-sm hover:border-purple-400 dark:hover:border-purple-500 transition-colors"
             aria-expanded={showProfileDropdown}
           >
             <div 
-              className="w-10 h-10 rounded-full overflow-hidden border border-gray-300 dark:border-gray-600 flex items-center justify-center text-sm font-semibold text-white"
+              className="w-10 h-10 [@media(max-height:850px)]:w-8 [@media(max-height:850px)]:h-8 rounded-full overflow-hidden border border-gray-300 dark:border-gray-600 flex items-center justify-center text-sm font-semibold text-white"
               style={avatarColor ? { backgroundColor: avatarColor } : { backgroundColor: 'rgb(243, 244, 246)' }}
             >
               {avatarUrl ? (
@@ -784,7 +784,7 @@ export default function LeftSidebar({
           </button>
           {/* Dropdown: Profile opens modal; View Tracking, Subscription, Sign Out */}
           {showProfileDropdown && (
-            <div className="mt-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg overflow-hidden">
+            <div className="mt-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg overflow-hidden [@media(max-height:850px)]:absolute [@media(max-height:850px)]:inset-x-3 [@media(max-height:850px)]:bottom-full [@media(max-height:850px)]:z-10 [@media(max-height:850px)]:mb-1 [@media(max-height:850px)]:mt-0">
               <button
                 type="button"
                 onClick={() => {
@@ -861,24 +861,6 @@ export default function LeftSidebar({
           )}
         </div>
       )}
-
-      {!suppressDashboardNav ? (
-        <div className="p-3 border-t border-gray-200/60 dark:border-gray-700/50 mt-auto">
-          <button
-            type="button"
-            onClick={() => router.push('/referral')}
-            className="w-full flex items-center gap-2 rounded-lg border border-gray-200/70 dark:border-gray-700/60 px-2.5 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          >
-            <svg className="w-4 h-4 text-gray-500 dark:text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span className="min-w-0 text-left">
-              <span className="block font-medium text-gray-900 dark:text-white">Refer a friend</span>
-              <span className="block text-xs text-gray-500 dark:text-gray-400">Share your link for subscription discounts</span>
-            </span>
-          </button>
-        </div>
-      ) : null}
 
       {/* Profile Modal - opens only when "Profile" is clicked in the dropdown */}
       {showProfileModal && mounted && createPortal(
@@ -1169,7 +1151,7 @@ export default function LeftSidebar({
       )}
  
       {/* Profile & Settings section at bottom */}
-      <div className="p-3 border-t border-gray-200 dark:border-gray-700 text-black dark:text-white pb-4">
+      <div className="flex-shrink-0 p-3 border-t border-gray-200 dark:border-gray-700 text-black dark:text-white pb-4 [@media(max-height:850px)]:py-1.5">
         <button 
           onClick={() => setShowSettings(true)}
           className="w-full px-3 py-2 text-left rounded-lg text-sm font-medium text-black dark:text-white hover:bg-gray-200 dark:hover:bg-gray-800 hover:text-black dark:hover:text-white transition-colors flex items-center gap-2"
