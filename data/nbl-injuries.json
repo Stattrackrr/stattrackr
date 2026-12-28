@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-27T18:28:21.826Z",
+  "generatedAt": "2026-12-28T23:21:02.971Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
-  "sourceUpdatedText": "Wednesday, December 23, 5pm AEDT",
-  "injuryCount": 24,
+  "sourceUpdatedText": "Saturday, December 26, 7am AEDT",
+  "injuryCount": 23,
   "injuries": [
     {
       "team": "Adelaide 36ers",
@@ -12,7 +12,7 @@
       "injury": "Head",
       "returning": "TBC",
       "status": "Out",
-      "note": "Ruled out of Adelaide’s game against the Brisbane Bullets on Saturday 19 December with concussion, the 36ers announced on 18 December 2026.",
+      "note": "Missed Adelaide’s 103-96 win over Perth on 24 December 2026 with concussion, as the 36ers had said the day before. Their next game is at Brisbane on 30 December.",
       "listedByNbl": true
     },
     {
@@ -30,7 +30,7 @@
       "injury": "Back",
       "returning": "TBC",
       "status": "Out",
-      "note": "Ruled out of Adelaide’s game against the Brisbane Bullets on Saturday 19 December with a back injury, the 36ers announced on 18 December 2026.",
+      "note": "Missed Adelaide’s 103-96 win over Perth on 24 December 2026 with a back injury, as the 36ers had said the day before. Their next game is at Brisbane on 30 December.",
       "listedByNbl": true
     },
     {
@@ -39,7 +39,7 @@
       "injury": "Hamstring",
       "returning": "TBC",
       "status": "Out",
-      "note": "Ruled out of Adelaide’s game against the Brisbane Bullets on Saturday 19 December with a hamstring injury, the 36ers announced on 18 December 2026.",
+      "note": "Missed Adelaide’s 103-96 win over Perth on 24 December 2026 with a hamstring injury, as the 36ers had said the day before. Their next game is at Brisbane on 30 December.",
       "listedByNbl": true
     },
     {
@@ -56,7 +56,7 @@
       "injury": "Foot (Lisfranc fracture)",
       "returning": "Season",
       "status": "Out for the season",
-      "note": "The Taipans ruled him out for the rest of NBL27 on 24 December 2026. Scans showed a Lisfranc ligament fracture in his left foot, suffered in the 113-108 win over Perth on 20 December, and the club says it will likely require surgery. Cairns still have a third import spot available, Fox Sports reported.",
+      "note": "The Taipans ruled him out for the rest of NBL27 on 24 December 2026. Scans showed a Lisfranc ligament fracture in his left foot, suffered in the 113-108 win over Perth on 20 December, and the club says it will likely require surgery. Derek Cooke Jr has signed as his injury replacement player for the rest of the season, the club announced on 26 December.",
       "listedByNbl": true
     },
     {
@@ -66,15 +66,6 @@
       "returning": "Season",
       "status": "Out for the season",
       "note": "Illawarra announced on 9 October 2026 that he will have season-ending foot surgery, NBL.com.au reported.",
-      "listedByNbl": true
-    },
-    {
-      "team": "Melbourne United",
-      "player": "Cole Anthony",
-      "injury": "Heel",
-      "returning": "Test",
-      "status": "Out",
-      "note": "Ruled out of Melbourne United’s game against the Cairns Taipans at John Cain Arena on Wednesday 23 December 2026 with a heel injury, the club confirmed, Fox Sports reported the same day. The NBL’s list of 23 December has him as a test.",
       "listedByNbl": true
     },
     {
@@ -117,6 +108,7 @@
       "injury": "Concussion",
       "returning": "Round 14",
       "status": "Out",
+      "note": "Did not play in New Zealand’s only Round 14 game, at Illawarra on 27 December 2026. Their next is at Cairns on 31 December.",
       "listedByNbl": true
     },
     {
@@ -151,6 +143,7 @@
       "injury": "Concussion",
       "returning": "Round 15",
       "status": "Out",
+      "note": "Recovering from a nasal fracture and concussion, Perth said on 23 December 2026. Perth’s first Round 15 game is at Tasmania on 1 January.",
       "listedByNbl": true
     },
     {
@@ -159,7 +152,7 @@
       "injury": "Foot",
       "returning": "TBC",
       "status": "Out",
-      "note": "Has a partial tear of the plantar fascia in his left foot, sources told ESPN’s Olgun Uluc. He was hurt against the Brisbane Bullets on Sunday 22 November 2026 and an MRI confirmed the tear. The Sydney Kings said on Friday 27 November that he will be evaluated next week, when his return timeline will be set. He missed six games with a calf injury earlier in the season before returning on 8 November. The NBL’s list of 4 December has his return as Round 15. The NBL’s list of 20 December has his return as TBC.",
+      "note": "Partial tear of the plantar fascia in his left foot, suffered against Brisbane on 22 November 2026, ESPN’s Olgun Uluc reported. He is not in the squad Sydney projected on 28 December for the Melbourne United game.",
       "listedByNbl": true
     },
     {
@@ -168,6 +161,7 @@
       "injury": "Ankle",
       "returning": "TBC",
       "status": "Out",
+      "note": "Not in the squad Sydney projected on 28 December 2026 for the Melbourne United game.",
       "listedByNbl": true
     },
     {
@@ -182,8 +176,9 @@
       "team": "Sydney Kings",
       "player": "Makuach Maluach",
       "injury": "Ankle",
-      "returning": "TBC",
-      "status": "Out",
+      "returning": "Possibly 29 December",
+      "status": "Day-to-Day",
+      "note": "Sydney are confident he will play against Melbourne United on Tuesday 29 December 2026, subject to medical clearance, the club said on 28 December. The NBL’s list of 26 December has his return as TBC.",
       "listedByNbl": true
     },
     {
@@ -192,15 +187,16 @@
       "injury": "Ankle",
       "returning": "Round 17",
       "status": "Out",
+      "note": "Left ankle sprain, suffered against Adelaide on 21 December 2026. Tasmania said on 23 December he will miss three weeks and be reassessed before the Round 17 game in Perth.",
       "listedByNbl": true
     },
     {
       "team": "Tasmania JackJumpers",
       "player": "Majok Deng",
       "injury": "Lower leg",
-      "returning": "TBC",
+      "returning": "Late January",
       "status": "Out",
-      "note": "Fractured fibula. The NBL said on 30 October 2026 he will miss a further six weeks, and its list of that date has him back in Round 13. The NBL’s list of 16 December has his return as TBC.",
+      "note": "Fractured fibula. Tasmania said on 16 December 2026 that it has not healed as quickly as hoped, that he is also being treated for a blood clot, and that he is expected back in late January. The NBL’s list has his return as TBC.",
       "listedByNbl": true
     },
     {
