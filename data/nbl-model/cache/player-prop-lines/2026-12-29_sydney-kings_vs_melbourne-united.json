@@ -4,7 +4,7 @@
   "homeTeam": "Sydney Kings",
   "awayTeam": "Melbourne United",
   "commenceTime": "2026-12-29T08:30:00.000Z",
-  "capturedAt": "2026-12-27T23:07:23.392Z",
+  "capturedAt": "2026-12-28T02:49:28.817Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -26,7 +26,7 @@
     "Unibet",
     "BetMGM"
   ],
-  "lineCount": 3051,
+  "lineCount": 3055,
   "lines": [
     {
       "player": "Andrew Carr",
@@ -39689,6 +39689,58 @@
       "over": "+375",
       "under": "N/A",
       "overDecimal": 4.75,
+      "underDecimal": null
+    },
+    {
+      "player": "Shea Ili",
+      "playerKey": "shea ili",
+      "book": "Sportsbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 19.5,
+      "label": "20+",
+      "over": "+2500",
+      "under": "N/A",
+      "overDecimal": 26,
+      "underDecimal": null
+    },
+    {
+      "player": "Torrey Craig",
+      "playerKey": "torrey craig",
+      "book": "Palmerbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-10000",
+      "under": "N/A",
+      "overDecimal": 1.01,
+      "underDecimal": null
+    },
+    {
+      "player": "Torrey Craig",
+      "playerKey": "torrey craig",
+      "book": "Sportsbet",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 4.5,
+      "label": "5+",
+      "over": "-10000",
+      "under": "N/A",
+      "overDecimal": 1.01,
+      "underDecimal": null
+    },
+    {
+      "player": "Torrey Craig",
+      "playerKey": "torrey craig",
+      "book": "Sportsbet",
+      "stat": "threeMade",
+      "kind": "milestone",
+      "line": 5.5,
+      "label": "6+",
+      "over": "+2500",
+      "under": "N/A",
+      "overDecimal": 26,
       "underDecimal": null
     }
   ]
