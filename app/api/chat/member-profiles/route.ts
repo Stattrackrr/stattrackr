@@ -118,17 +118,17 @@ export async function POST(request: NextRequest) {
 
       const username = row.username ? String(row.username).trim() || null : null;
       const fullName = row.full_name ? String(row.full_name).trim() || null : null;
-      const emailLocal = row.email ? String(row.email).split('@')[0]?.trim() || null : null;
       const status = String(row.subscription_status || '').toLowerCase();
       const tier = String(row.subscription_tier || '').toLowerCase();
       const isPro = (status === 'active' || status === 'trialing') && tier === 'pro';
 
+      // Never fall back to the email: other members can see this name.
       out[row.id] = {
         avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
         displayedBadgeIds: resolveDisplayedBadgeIds(badges, row.displayed_badge_ids ?? null),
         badges,
         username,
-        displayName: username || fullName || emailLocal || 'Member',
+        displayName: username || fullName || 'Member',
         createdAt: row.created_at ? String(row.created_at) : null,
         membership: isAdmin ? 'admin' : isPro ? 'pro' : 'free',
       };

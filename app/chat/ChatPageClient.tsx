@@ -38,6 +38,7 @@ import {
   type ChatMemberProfileCardData,
 } from '@/components/chat/ChatMemberProfileCard';
 import { ChatComposer, type ChatComposerHandle } from '@/components/chat/ChatComposer';
+import { ChatUsernamePrompt } from '@/components/chat/ChatUsernamePrompt';
 import type { EvaluatedBadge } from '@/lib/badges/evaluate';
 import {
   splitMentionSegments,
@@ -1447,7 +1448,7 @@ export default function ChatPageClient() {
 
   const submitMessage = useCallback(async (rawBody: string) => {
     const threadRoomId = activeThreadRoom?.id ?? null;
-    if (!threadRoomId || !canChat || sendingMessage) {
+    if (!threadRoomId || !canChat || sendingMessage || !viewer.username) {
       return;
     }
 
@@ -1521,6 +1522,7 @@ export default function ChatPageClient() {
     startMessageCooldown,
     canChat,
     viewer.isAdmin,
+    viewer.username,
     viewer.userId,
   ]);
 
@@ -2796,23 +2798,30 @@ export default function ChatPageClient() {
 
                 {activeThreadRoom ? (
                   <div className="shrink-0 border-t border-gray-200 px-5 pb-3 pt-1 dark:border-gray-700 sm:py-4">
-                    <ChatComposer
-                      ref={composerRef}
-                      mentionCandidates={mentionCandidates}
-                      knownMentionHandles={knownMentionHandles}
-                      replyTarget={replyTarget}
-                      onCancelReply={() => setReplyTargetId(null)}
-                      onSend={submitMessage}
-                      sending={sendingMessage}
-                      disabled={!canChat}
-                      isAdmin={viewer.isAdmin}
-                      composerImage={composerImage}
-                      onPickImage={handlePickImage}
-                      onClearImage={clearComposerImage}
-                      error={composerError}
-                      onClearError={() => setComposerError(null)}
-                      isCooldown={isMessageCooldownActive}
-                    />
+                    {!viewer.loading && viewer.userId && !viewer.username ? (
+                      <ChatUsernamePrompt
+                        userId={viewer.userId}
+                        onSaved={(username) => setViewer((current) => ({ ...current, username }))}
+                      />
+                    ) : (
+                      <ChatComposer
+                        ref={composerRef}
+                        mentionCandidates={mentionCandidates}
+                        knownMentionHandles={knownMentionHandles}
+                        replyTarget={replyTarget}
+                        onCancelReply={() => setReplyTargetId(null)}
+                        onSend={submitMessage}
+                        sending={sendingMessage}
+                        disabled={!canChat}
+                        isAdmin={viewer.isAdmin}
+                        composerImage={composerImage}
+                        onPickImage={handlePickImage}
+                        onClearImage={clearComposerImage}
+                        error={composerError}
+                        onClearError={() => setComposerError(null)}
+                        isCooldown={isMessageCooldownActive}
+                      />
+                    )}
                   </div>
                 ) : null}
                   </div>

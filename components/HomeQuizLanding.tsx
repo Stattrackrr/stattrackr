@@ -1120,9 +1120,10 @@ export default function HomeQuizLanding({
                   recordChoice('free');
                   onContinueFree(email || undefined);
                 }}
-                className="mt-3 w-full text-center text-sm font-medium text-gray-300 underline-offset-4 hover:text-white hover:underline"
+                className="mt-3 w-full rounded-2xl border border-white/40 bg-white/[0.06] px-4 py-2.5 text-center text-white transition-colors hover:bg-white/[0.12]"
               >
-                Continue free <span className="font-normal text-gray-500">· 1 prop per sport, limited data</span>
+                <span className="block text-[15px] font-semibold leading-5">Create free account</span>
+                <span className="mt-0.5 block text-[13px] leading-[18px] text-gray-300">See today&apos;s top prop in every sport</span>
               </button>
 
               <PlayerDashboardPreview
