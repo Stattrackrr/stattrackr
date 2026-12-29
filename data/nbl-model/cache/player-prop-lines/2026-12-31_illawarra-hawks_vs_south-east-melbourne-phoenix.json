@@ -4,7 +4,7 @@
   "homeTeam": "Illawarra Hawks",
   "awayTeam": "South East Melbourne Phoenix",
   "commenceTime": "2026-12-31T06:30:00.000Z",
-  "capturedAt": "2026-12-29T03:39:14.904Z",
+  "capturedAt": "2026-12-29T11:39:55.852Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -24,7 +24,7 @@
     "Bet Right",
     "Picklebet"
   ],
-  "lineCount": 3040,
+  "lineCount": 3047,
   "lines": [
     {
       "player": "Angus Glover",
@@ -39544,6 +39544,97 @@
       "over": "+525",
       "under": "N/A",
       "overDecimal": 6.25,
+      "underDecimal": null
+    },
+    {
+      "player": "Dash Daniels",
+      "playerKey": "dash daniels",
+      "book": "Bet Right",
+      "stat": "pr",
+      "kind": "milestone",
+      "line": 17.5,
+      "label": "18+",
+      "over": "+200",
+      "under": "N/A",
+      "overDecimal": 3,
+      "underDecimal": null
+    },
+    {
+      "player": "Dash Daniels",
+      "playerKey": "dash daniels",
+      "book": "Betr",
+      "stat": "pr",
+      "kind": "milestone",
+      "line": 17.5,
+      "label": "18+",
+      "over": "+200",
+      "under": "N/A",
+      "overDecimal": 3,
+      "underDecimal": null
+    },
+    {
+      "player": "Dash Daniels",
+      "playerKey": "dash daniels",
+      "book": "Picklebet",
+      "stat": "pr",
+      "kind": "milestone",
+      "line": 17.5,
+      "label": "18+",
+      "over": "+200",
+      "under": "N/A",
+      "overDecimal": 3,
+      "underDecimal": null
+    },
+    {
+      "player": "Dash Daniels",
+      "playerKey": "dash daniels",
+      "book": "Sportsbet",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 9.5,
+      "label": "10+",
+      "over": "+2500",
+      "under": "N/A",
+      "overDecimal": 26,
+      "underDecimal": null
+    },
+    {
+      "player": "Tanner Krebs",
+      "playerKey": "tanner krebs",
+      "book": "Bet Right",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 6.5,
+      "label": "7+",
+      "over": "+360",
+      "under": "N/A",
+      "overDecimal": 4.6,
+      "underDecimal": null
+    },
+    {
+      "player": "Tanner Krebs",
+      "playerKey": "tanner krebs",
+      "book": "Betr",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 6.5,
+      "label": "7+",
+      "over": "+360",
+      "under": "N/A",
+      "overDecimal": 4.6,
+      "underDecimal": null
+    },
+    {
+      "player": "Tanner Krebs",
+      "playerKey": "tanner krebs",
+      "book": "Picklebet",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 6.5,
+      "label": "7+",
+      "over": "+360",
+      "under": "N/A",
+      "overDecimal": 4.6,
       "underDecimal": null
     }
   ]
