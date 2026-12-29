@@ -2,11 +2,11 @@
   "years": [
     2026
   ],
-  "generatedAt": "2026-12-28T23:21:04.745Z",
-  "fixturesTotal": 104,
+  "generatedAt": "2026-12-29T20:45:05.716Z",
+  "fixturesTotal": 105,
   "fixturesCached": 104,
-  "fixturesFetched": 0,
+  "fixturesFetched": 1,
   "fixturesMissing": 0,
-  "playersCached": 149,
+  "playersCached": 150,
   "defenseTeamsCached": 10
 }

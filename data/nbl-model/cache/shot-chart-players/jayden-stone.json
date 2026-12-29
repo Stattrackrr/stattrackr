@@ -5,18 +5,18 @@
   "years": [
     2026
   ],
-  "gamesUsed": 16,
+  "gamesUsed": 17,
   "fixturesFetched": 0,
-  "fixturesCached": 16,
-  "shotCount": 67,
+  "fixturesCached": 17,
+  "shotCount": 71,
   "zones": [
     {
       "zone": "restricted",
       "label": "Restricted",
-      "fga": 10,
-      "fgm": 10,
+      "fga": 11,
+      "fgm": 11,
       "fgPct": 100,
-      "share": 14.925373134328357
+      "share": 15.492957746478872
     },
     {
       "zone": "paint",
@@ -24,7 +24,7 @@
       "fga": 7,
       "fgm": 3,
       "fgPct": 42.857142857142854,
-      "share": 10.44776119402985
+      "share": 9.859154929577464
     },
     {
       "zone": "midRange",
@@ -32,7 +32,7 @@
       "fga": 4,
       "fgm": 1,
       "fgPct": 25,
-      "share": 5.970149253731343
+      "share": 5.633802816901409
     },
     {
       "zone": "leftCorner3",
@@ -40,23 +40,23 @@
       "fga": 11,
       "fgm": 3,
       "fgPct": 27.27272727272727,
-      "share": 16.417910447761194
+      "share": 15.492957746478872
     },
     {
       "zone": "rightCorner3",
       "label": "Right Corner 3",
-      "fga": 18,
-      "fgm": 4,
-      "fgPct": 22.22222222222222,
-      "share": 26.865671641791046
+      "fga": 20,
+      "fgm": 5,
+      "fgPct": 25,
+      "share": 28.169014084507044
     },
     {
       "zone": "aboveBreak3",
       "label": "Above Break 3",
-      "fga": 17,
+      "fga": 18,
       "fgm": 5,
-      "fgPct": 29.411764705882355,
-      "share": 25.37313432835821
+      "fgPct": 27.77777777777778,
+      "share": 25.352112676056336
     }
   ],
   "points": [
@@ -421,6 +421,30 @@
       1
     ],
     [
+      12.38,
+      7.3,
+      0,
+      1
+    ],
+    [
+      14.57,
+      1.63,
+      1,
+      1
+    ],
+    [
+      6.11,
+      8.66,
+      0,
+      1
+    ],
+    [
+      8.3,
+      1.86,
+      1,
+      0
+    ],
+    [
       3.42,
       8,
       0,
@@ -463,5 +487,5 @@
       1
     ]
   ],
-  "generatedAt": "2026-12-28T23:21:03.838Z"
+  "generatedAt": "2026-12-29T20:45:05.106Z"
 }

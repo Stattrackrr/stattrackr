@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-28T23:20:22.361Z",
+  "generatedAt": "2026-12-29T20:44:32.312Z",
   "source": "rosetta.nbl.com.au",
   "gameCount": 165,
   "games": [
@@ -1131,7 +1131,7 @@
       "externalId": "37699500-58ad-11f1-888a-e79a703f0b90",
       "startTime": "2026-12-29T08:30:00.000Z",
       "round": "14",
-      "status": "scheduled",
+      "status": "complete",
       "homeTeam": "Sydney Kings",
       "homeTeamCode": "SYD",
       "homeTeamId": "39fc4268-0cdf-455f-9ca1-12e344064000",
@@ -1140,8 +1140,8 @@
       "awayTeamCode": "MEL",
       "awayTeamId": "41c8f340-4d0a-4d68-a3c7-1b31f643f803",
       "awayLogo": "https://cdn.nbl.com.au/app_assets/MEL_white.png",
-      "homeScore": null,
-      "awayScore": null,
+      "homeScore": 109,
+      "awayScore": 97,
       "venue": "Afterpay Arena",
       "matchSlug": "sydney-kings-v-melbourne-united-men-29-12-2026"
     },
