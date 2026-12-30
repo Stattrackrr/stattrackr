@@ -1,33 +1,59 @@
 /**
- * Local dev entry.
+ * Local dev entry (npm run dev). Not used by builds or production.
  *
- * Next.js 16 uses Turbopack by default. On Windows that crashes the dev server
- * the first time a browser hits localhost (EBUSY renaming files under .next),
- * so Chrome shows ERR_EMPTY_RESPONSE and the process is gone. Webpack does not.
- * Linux and macOS stay on Turbopack.
+ * Uses Turbopack: pages and API routes compile many times faster than with webpack, and
+ * turbopackFileSystemCacheForDev in next.config.ts keeps them compiled between restarts.
+ *
+ * Turbopack once crashed on Windows on the first browser request (EBUSY renaming files under .next),
+ * leaving Chrome on ERR_EMPTY_RESPONSE. If it dies like that again, we restart on webpack so
+ * localhost stays up. To pick webpack yourself: npm run dev -- --webpack
  */
 const { spawn } = require('node:child_process');
-const path = require('node:path');
 
-const args = ['dev', ...process.argv.slice(2)];
-const hasBundlerFlag = args.some((arg) =>
+const nextBin = require.resolve('next/dist/bin/next');
+const userArgs = process.argv.slice(2);
+const pickedBundler = userArgs.some((arg) =>
   arg === '--webpack' || arg === '--turbo' || arg === '--turbopack'
 );
+// Quicker exits are startup problems (port in use, bad config) that webpack would hit too.
+const CRASH_AFTER_MS = 5000;
+// The known crash hits the first request. A later exit is more likely someone killing the server.
+const CRASH_BEFORE_MS = 120000;
 
-if (process.platform === 'win32' && !hasBundlerFlag) {
-  args.push('--webpack');
+let stopping = false;
+let child;
+
+function start(extraArgs, onCrash) {
+  const startedAt = Date.now();
+  child = spawn(process.execPath, [nextBin, 'dev', ...userArgs, ...extraArgs], {
+    stdio: 'inherit',
+    env: process.env,
+  });
+  child.on('exit', (code, signal) => {
+    const ranFor = Date.now() - startedAt;
+    const crashed = code !== 0 && !signal && !stopping;
+    if (onCrash && crashed && ranFor > CRASH_AFTER_MS && ranFor < CRASH_BEFORE_MS) {
+      onCrash();
+      return;
+    }
+    process.exit(code ?? 1);
+  });
 }
 
-const nextBin = path.join(__dirname, '..', 'node_modules', 'next', 'dist', 'bin', 'next');
-const child = spawn(process.execPath, [nextBin, ...args], {
-  stdio: 'inherit',
-  env: process.env,
+// Ctrl+C reaches Next directly; let it shut down by itself and don't treat that as a crash.
+process.on('SIGINT', () => {
+  stopping = true;
+});
+process.on('SIGTERM', () => {
+  stopping = true;
+  child.kill('SIGTERM');
 });
 
-child.on('exit', (code, signal) => {
-  if (signal) {
-    process.kill(process.pid, signal);
-    return;
-  }
-  process.exit(code ?? 1);
-});
+if (pickedBundler) {
+  start([]);
+} else {
+  start(['--turbopack'], () => {
+    console.error('\nTurbopack crashed. Restarting with webpack (slower, but stable)...\n');
+    start(['--webpack']);
+  });
+}
