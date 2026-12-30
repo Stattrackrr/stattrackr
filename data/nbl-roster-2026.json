@@ -3,7 +3,7 @@
   "seasonLabel": "NBL27",
   "generatedAt": "2026-12-29T20:44:41.092Z",
   "source": "rosetta.nbl.com.au",
-  "playerCount": 164,
+  "playerCount": 162,
   "players": [
     {
       "playerId": "92012cd9-65dd-47f1-a51e-a6b5169bf359",
@@ -1106,16 +1106,6 @@
       "imageUrl": null
     },
     {
-      "playerId": "b3b5ecb0-ba46-4821-9e2b-6e4180a30f95",
-      "name": "Mawot Mag",
-      "team": "Brisbane Bullets",
-      "teamCode": "BRI",
-      "teamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
-      "position": "G",
-      "jersey": "9",
-      "imageUrl": null
-    },
-    {
       "playerId": "9b04b8b2-c234-4c8e-8653-d896d66267a9",
       "name": "Max Mackinnon",
       "team": "Brisbane Bullets",
@@ -1264,16 +1254,6 @@
       "position": "G",
       "jersey": "44",
       "imageUrl": null
-    },
-    {
-      "playerId": "006371b2-9a3f-4d04-8057-723db3ee6042",
-      "name": "Raul Neto",
-      "team": "Brisbane Bullets",
-      "teamCode": "BRI",
-      "teamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
-      "position": "G",
-      "jersey": "19",
-      "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/19204f4993094591a7da59c348449545?size=800&format=webp"
     },
     {
       "playerId": "006371b2-9a3f-4d04-8057-723db3ee6042",

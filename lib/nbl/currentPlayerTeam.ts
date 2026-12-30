@@ -75,24 +75,24 @@ function rosterClubsByPlayerId<T extends NblTeamAwarePlayer>(players: T[]): Map<
 }
 
 /**
- * Only rewrite team when Rosetta lists the same player on more than one club.
+ * Keep the roster row for the latest-game club when Rosetta lists the player twice.
+ * Rewriting only the club name would leave the previous club's teamId on that row.
  * A unique roster club stays as-is, even if a game log is missing or stale.
  */
-function applyLatestTeamIfAmbiguous<T extends NblTeamAwarePlayer>(
-  player: T,
+function preferredDuplicateRow<T extends NblTeamAwarePlayer>(
+  existing: T,
+  candidate: T,
   year: number,
   clubsById: Map<string, Set<string>>
 ): T {
-  const id = String(player.playerId || '').trim();
+  const id = String(candidate.playerId || existing.playerId || '').trim();
   const clubs = id ? clubsById.get(id) : null;
-  if (!clubs || clubs.size < 2) return player;
+  if (!clubs || clubs.size < 2) return existing;
   const latest = readLatestNblPlayerTeam(id, year);
-  if (!latest || !clubs.has(latest.team)) return player;
-  return {
-    ...player,
-    team: latest.team,
-    teamCode: latest.teamCode || player.teamCode || null,
-  };
+  if (!latest || !clubs.has(latest.team)) return existing;
+  const candidateMatches = clubName(candidate.team) === latest.team;
+  const existingMatches = clubName(existing.team) === latest.team;
+  return candidateMatches && !existingMatches ? candidate : existing;
 }
 
 /** One row per playerId. Latest-game club is used only for mid-season duplicates. */
@@ -104,23 +104,15 @@ export function collapseNblPlayersToCurrentTeam<T extends NblTeamAwarePlayer>(
   const byKey = new Map<string, T>();
   for (const raw of players) {
     if (!raw) continue;
-    const player = applyLatestTeamIfAmbiguous(raw, year, clubsById);
-    const key = player.playerId
-      ? `id:${player.playerId}`
-      : `name:${String(player.name || '').toLowerCase()}|${clubName(player.team)}`;
+    const key = raw.playerId
+      ? `id:${raw.playerId}`
+      : `name:${String(raw.name || '').toLowerCase()}|${clubName(raw.team)}`;
     const existing = byKey.get(key);
     if (!existing) {
-      byKey.set(key, player);
+      byKey.set(key, raw);
       continue;
     }
-    const clubs = player.playerId ? clubsById.get(String(player.playerId)) : null;
-    const latest =
-      player.playerId && clubs && clubs.size > 1
-        ? readLatestNblPlayerTeam(String(player.playerId), year)
-        : null;
-    const playerMatches = Boolean(latest && clubName(player.team) === latest.team);
-    const existingMatches = Boolean(latest && clubName(existing.team) === latest.team);
-    byKey.set(key, playerMatches && !existingMatches ? player : existing);
+    byKey.set(key, preferredDuplicateRow(existing, raw, year, clubsById));
   }
   return [...byKey.values()];
 }

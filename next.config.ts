@@ -400,12 +400,14 @@ const nextConfig: NextConfig = {
     '/api/nbl/ladder/route': [...NBL_STATS_TRACE],
     '/api/nbl/schedule': [...NBL_STATS_TRACE],
     '/api/nbl/schedule/route': [...NBL_STATS_TRACE],
-    '/api/nbl/league-player-stats': [...NBL_STATS_TRACE],
-    '/api/nbl/league-player-stats/route': [...NBL_STATS_TRACE],
+    // Current-club collapse reads each duplicated player's latest game log.
+    // The global cache exclude drops player-logs unless the route re-includes them.
+    '/api/nbl/league-player-stats': [...NBL_STATS_TRACE, './data/nbl-model/cache/player-logs/**/*'],
+    '/api/nbl/league-player-stats/route': [...NBL_STATS_TRACE, './data/nbl-model/cache/player-logs/**/*'],
     '/api/nbl/next-game': [...NBL_STATS_TRACE],
     '/api/nbl/next-game/route': [...NBL_STATS_TRACE],
-    '/api/nbl/players': [...NBL_STATS_TRACE],
-    '/api/nbl/players/route': [...NBL_STATS_TRACE],
+    '/api/nbl/players': [...NBL_STATS_TRACE, './data/nbl-model/cache/player-logs/**/*'],
+    '/api/nbl/players/route': [...NBL_STATS_TRACE, './data/nbl-model/cache/player-logs/**/*'],
     ...routeTrace(NBL_PROPS_ROUTES, NBL_PROPS_CWD_TRACE),
     ...routeTrace(['/api/nbl/line-movement'], NBL_LINE_MOVEMENT_TRACE),
     ...routeTrace(['/api/nbl/model', '/api/nbl/ask'], NBL_ENGINE_TRACE),
