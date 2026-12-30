@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-29T20:44:32.312Z",
+  "generatedAt": "2026-12-30T20:12:18.539Z",
   "source": "rosetta.nbl.com.au",
   "gameCount": 165,
   "games": [
@@ -1112,7 +1112,7 @@
       "externalId": "376b0d82-58ad-11f1-ba1c-11cc539397b9",
       "startTime": "2026-12-30T08:30:00.000Z",
       "round": "15",
-      "status": "scheduled",
+      "status": "complete",
       "homeTeam": "Brisbane Bullets",
       "homeTeamCode": "BRI",
       "homeTeamId": "f8185bc5-2674-4293-a2a7-aeb8c7549b30",
@@ -1121,8 +1121,8 @@
       "awayTeamCode": "ADL",
       "awayTeamId": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
       "awayLogo": "https://cdn.nbl.com.au/app_assets/ADL.png",
-      "homeScore": null,
-      "awayScore": null,
+      "homeScore": 83,
+      "awayScore": 93,
       "venue": "Brisbane Entertainment Centre",
       "matchSlug": "brisbane-bullets-v-adelaide-36ers-men-30-12-2026"
     },

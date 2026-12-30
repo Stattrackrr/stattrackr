@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-29T20:45:03.459Z",
+  "generatedAt": "2026-12-30T20:12:50.184Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
-  "sourceUpdatedText": "Saturday, December 26, 7am AEDT",
-  "injuryCount": 22,
+  "sourceUpdatedText": "Wednesday, December 30, 6:30pm AEDT",
+  "injuryCount": 21,
   "injuries": [
     {
       "team": "Adelaide 36ers",
@@ -12,7 +12,7 @@
       "injury": "Head",
       "returning": "TBC",
       "status": "Out",
-      "note": "Missed Adelaide’s 103-96 win over Perth on 24 December 2026 with concussion, as the 36ers had said the day before. Their next game is at Brisbane on 30 December.",
+      "note": "Missed Adelaide’s 93-83 win at Brisbane on 30 December 2026 with concussion. Their next game is at home to South East Melbourne on 2 January.",
       "listedByNbl": true
     },
     {
@@ -26,20 +26,11 @@
     },
     {
       "team": "Adelaide 36ers",
-      "player": "Matt Kenyon",
-      "injury": "Back",
-      "returning": "TBC",
-      "status": "Out",
-      "note": "Missed Adelaide’s 103-96 win over Perth on 24 December 2026 with a back injury, as the 36ers had said the day before. Their next game is at Brisbane on 30 December.",
-      "listedByNbl": true
-    },
-    {
-      "team": "Adelaide 36ers",
       "player": "Keanu Rasmussen",
       "injury": "Hamstring",
       "returning": "TBC",
       "status": "Out",
-      "note": "Missed Adelaide’s 103-96 win over Perth on 24 December 2026 with a hamstring injury, as the 36ers had said the day before. Their next game is at Brisbane on 30 December.",
+      "note": "Missed Adelaide’s 93-83 win at Brisbane on 30 December 2026 with a hamstring injury. Their next game is at home to South East Melbourne on 2 January.",
       "listedByNbl": true
     },
     {
@@ -48,6 +39,7 @@
       "injury": "Hip",
       "returning": "TBC",
       "status": "Out",
+      "note": "Did not play in Brisbane’s 93-83 loss to Adelaide on 30 December 2026. Their next game is at home to Melbourne United on 3 January.",
       "listedByNbl": true
     },
     {
@@ -106,7 +98,7 @@
       "team": "New Zealand Breakers",
       "player": "Anzac Rissetto",
       "injury": "Concussion",
-      "returning": "Round 14",
+      "returning": "Test",
       "status": "Out",
       "note": "Did not play in New Zealand’s only Round 14 game, at Illawarra on 27 December 2026. Their next is at Cairns on 31 December.",
       "listedByNbl": true
@@ -117,7 +109,7 @@
       "injury": "Calf",
       "returning": "TBC",
       "status": "Out",
-      "note": "Perth said on 21 October that he has had a setback with the injury and will be re-evaluated after the November FIBA break. The NBL listed his return as Round 11 on 22 October. The club had ruled him out on 1 October with a calf injury and a review in about three weeks. Development player Tana Kopa replaced him on the roster. He left Perth’s 97-93 win over the New Zealand Breakers on 26 September after 7 minutes and 38 seconds, first reported by basketball.com.au that night. The NBL’s list of 4 December has his return as TBC.",
+      "note": "Out until at least mid-January, NBL.com.au reported on 30 December 2026. He has played three games this season, the last on 26 September. Perth said on 21 October that he had had a setback with the calf. The NBL’s list has his return as TBC.",
       "listedByNbl": true
     },
     {
@@ -143,7 +135,7 @@
       "injury": "Concussion",
       "returning": "Round 15",
       "status": "Out",
-      "note": "Recovering from a nasal fracture and concussion, Perth said on 23 December 2026. Perth’s first Round 15 game is at Tasmania on 1 January.",
+      "note": "Back on the practice court after a nasal fracture and concussion, with testing to decide when he plays, NBL.com.au reported on 30 December 2026. He has missed Perth’s past two games. They are at Tasmania on 1 January and play the New Zealand Breakers on 3 January.",
       "listedByNbl": true
     },
     {
@@ -152,7 +144,7 @@
       "injury": "Foot",
       "returning": "TBC",
       "status": "Out",
-      "note": "Partial tear of the plantar fascia in his left foot, suffered against Brisbane on 22 November 2026, ESPN’s Olgun Uluc reported. He is not in the squad Sydney projected on 28 December for the Melbourne United game.",
+      "note": "Partial tear of the plantar fascia in his left foot, suffered against Brisbane on 22 November 2026, ESPN’s Olgun Uluc reported. He did not play against Melbourne United on 29 December.",
       "listedByNbl": true
     },
     {
@@ -161,7 +153,7 @@
       "injury": "Ankle",
       "returning": "TBC",
       "status": "Out",
-      "note": "Not in the squad Sydney projected on 28 December 2026 for the Melbourne United game.",
+      "note": "Did not play in Sydney’s win over Melbourne United on 29 December 2026.",
       "listedByNbl": true
     },
     {
