@@ -434,6 +434,30 @@ export async function reconcileUserSubscription(
   const primaryCustomerId =
     best?.customerId || identity.knownCustomerId || customers[0]?.id || null;
 
+  // Never subscribed (Stripe lists canceled subscriptions too): there is no status to sync, so
+  // only link the customer. Otherwise opening billing would wipe Pro that was granted by hand.
+  // A linked customer that is missing from Stripe still falls through and downgrades.
+  const linkedCustomerFound =
+    !identity.knownCustomerId || customerIds.includes(identity.knownCustomerId);
+  if (!best && linkedCustomerFound) {
+    if (persist && primaryCustomerId && primaryCustomerId !== identity.knownCustomerId) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ stripe_customer_id: primaryCustomerId })
+        .eq('id', identity.userId);
+      if (error) {
+        throw error;
+      }
+    }
+    return {
+      customerId: primaryCustomerId,
+      subscription: null,
+      entitling: false,
+      canceledDuplicateIds,
+      profileUpdates: primaryCustomerId ? { stripe_customer_id: primaryCustomerId } : {},
+    };
+  }
+
   const profileUpdates = profileUpdatesFromBestSubscription(best, {
     preserveCustomerId: primaryCustomerId,
   });
