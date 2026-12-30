@@ -4,7 +4,7 @@
   "homeTeam": "Cairns Taipans",
   "awayTeam": "New Zealand Breakers",
   "commenceTime": "2026-12-31T08:30:00.000Z",
-  "capturedAt": "2026-12-30T00:34:54.941Z",
+  "capturedAt": "2026-12-30T07:13:23.491Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -21,7 +21,7 @@
     "Unibet",
     "BetMGM"
   ],
-  "lineCount": 2032,
+  "lineCount": 2034,
   "lines": [
     {
       "player": "Carlin Davison",
@@ -26437,6 +26437,32 @@
       "over": "+350",
       "under": "N/A",
       "overDecimal": 4.5,
+      "underDecimal": null
+    },
+    {
+      "player": "Charles Bediako",
+      "playerKey": "charles bediako",
+      "book": "Dabble",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 19.5,
+      "label": "20+",
+      "over": "+1100",
+      "under": "N/A",
+      "overDecimal": 12,
+      "underDecimal": null
+    },
+    {
+      "player": "Reyne Smith",
+      "playerKey": "reyne smith",
+      "book": "Dabble",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 23.5,
+      "label": "24+",
+      "over": "+1100",
+      "under": "N/A",
+      "overDecimal": 12,
       "underDecimal": null
     }
   ]
