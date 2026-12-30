@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import NavigationLoader from "@/components/NavigationLoader";
 import SignedOutGate from "@/components/SignedOutGate";
 import { ProfileStepGate } from "@/components/ProfileStepGate";
+import { GoogleSignupTracker } from "@/components/GoogleSignupTracker";
 import { dismissBootSplashIfStranded } from "@/components/BootPropsHandoff";
 import '@/lib/disableConsoleInProduction';
 import { trackMetaEvent, trackMetaPageView } from '@/lib/metaPixel';
@@ -100,6 +101,7 @@ export default function RootLayoutClient({ children }: { children: React.ReactNo
         <ErrorBoundary>
           <NavigationLoader />
           <ProfileStepGate />
+          <GoogleSignupTracker />
           <SignedOutGate>{children}</SignedOutGate>
         </ErrorBoundary>
       </TrackedBetsProvider>
