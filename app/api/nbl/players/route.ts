@@ -6,6 +6,7 @@ import {
   NBL_CURRENT_SEASON_YEAR,
   nblSeasonLabel,
 } from '@/lib/nblTeamCanonical';
+import { collapseNblPlayersToCurrentTeam } from '@/lib/nbl/currentPlayerTeam';
 
 type RosterPlayer = {
   playerId?: string | null;
@@ -128,6 +129,9 @@ export async function GET(request: NextRequest) {
           imageUrl: player.imageUrl || existing.imageUrl,
           playerId: player.playerId || existing.playerId,
         });
+      } else if ((existing.sourceYear ?? 0) === y && player.team && player.team !== existing.team) {
+        // Same season, two clubs: keep both until current-team collapse below.
+        byKey.set(`${key}|${String(player.team)}`, player);
       } else {
         byKey.set(key, {
           ...existing,
@@ -140,7 +144,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const players = [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const players = collapseNblPlayersToCurrentTeam([...byKey.values()], year).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
 
   if (!players.length) {
     return NextResponse.json(

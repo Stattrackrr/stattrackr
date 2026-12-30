@@ -16,6 +16,7 @@ import {
   normalizePlayerBoxScore,
 } from '../lib/nbl/rosettaPlayer';
 import { isCurrentNblClubId, nblSeasonLabel } from '../lib/nblTeamCanonical';
+import { latestTeamFromGames, syncNblCurrentTeamsFromLogs } from '../lib/nbl/currentPlayerTeam';
 
 const year = Number(
   process.argv.find((arg) => arg.startsWith('--year='))?.slice(7) ||
@@ -47,7 +48,12 @@ async function main() {
   const roster = await fetchNblSeasonPlayers(year);
   if (!roster?.length) throw new Error(`Rosetta roster unavailable for ${year}`);
 
-  let entries = roster.filter((r) => isCurrentNblClubId(r.team?.id));
+  const seenIds = new Set<string>();
+  let entries = roster.filter((r) => {
+    if (!isCurrentNblClubId(r.team?.id) || !r.player?.id || seenIds.has(r.player.id)) return false;
+    seenIds.add(r.player.id);
+    return true;
+  });
   if (limit != null) entries = entries.slice(0, limit);
 
   const cacheDir = path.join(process.cwd(), 'data', 'nbl-model', 'cache', 'player-logs');
@@ -67,11 +73,12 @@ async function main() {
     const name =
       entry.player.full_name ||
       `${entry.player.first_name || ''} ${entry.player.last_name || ''}`.trim();
+    const latestTeam = latestTeamFromGames(logs);
     const payload = {
       playerId: entry.player.id,
       name,
-      team: entry.team?.name ?? '',
-      teamCode: entry.team?.team_code ?? null,
+      team: latestTeam?.team || entry.team?.name || '',
+      teamCode: latestTeam?.teamCode || entry.team?.team_code || null,
       year,
       seasonLabel: nblSeasonLabel(year),
       generatedAt: new Date().toISOString(),
@@ -89,8 +96,8 @@ async function main() {
     return {
       playerId: entry.player.id,
       name,
-      team: entry.team?.name ?? '',
-      teamCode: entry.team?.team_code ?? null,
+      team: latestTeam?.team || entry.team?.name || '',
+      teamCode: latestTeam?.teamCode || entry.team?.team_code || null,
       gameCount: logs.length,
       cacheFile: `nbl-model/cache/player-logs/${entry.player.id}-${year}.json`,
     };
@@ -114,6 +121,10 @@ async function main() {
     )
   );
   console.log(`Wrote ${indexFile} (${index.length} players, ${gamesTotal} game rows)`);
+  const synced = syncNblCurrentTeamsFromLogs(year);
+  console.log(
+    `Synced current teams from latest games (roster ${synced.roster}, stats ${synced.stats})`
+  );
 }
 
 main().catch((error) => {

@@ -11,6 +11,7 @@ import { withComputedNblBoxStats } from '@/lib/nbl/rosettaPlayer';
 import type { NblGameLogRow } from '@/lib/nbl/rosettaTypes';
 import { enrichNblGamesAdvancedRates } from '@/lib/nbl/teamBoxScores';
 import { NBL_CURRENT_SEASON_YEAR } from '@/lib/nblTeamCanonical';
+import { latestTeamFromGames } from '@/lib/nbl/currentPlayerTeam';
 
 export type NblPlayerGameLogs = {
   playerId: string;
@@ -132,5 +133,6 @@ export function loadNblPlayerGameLogs(opts: {
 
   const meta = { name: resolvedName, team: resolvedTeam };
   const games = mergeGames(opts.years.map((y) => loadYearGames(resolvedId, y, meta)));
-  return { playerId: resolvedId, name: meta.name || resolvedName, team: meta.team || resolvedTeam, games };
+  const latestTeam = latestTeamFromGames(games)?.team || meta.team || resolvedTeam;
+  return { playerId: resolvedId, name: meta.name || resolvedName, team: latestTeam, games };
 }

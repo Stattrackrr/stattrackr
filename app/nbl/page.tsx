@@ -291,7 +291,12 @@ function readInitialNblSelection(): {
     const incomingBookmaker = url.searchParams.get('bookmaker')?.trim() || null;
     const incomingOpponent = url.searchParams.get('opponent')?.trim() || null;
     const pid = url.searchParams.get('pid')?.trim() || '';
-    if (pid && !player.playerId) {
+    // Props links carry the current club. Do not keep a stale persisted team
+    // from before a mid-season trade (e.g. Raul Neto Brisbane → Illawarra).
+    if (teamParam) {
+      player = { ...player, team: resolveNblClubName(teamParam) || teamParam };
+    }
+    if (pid) {
       player = { ...player, playerId: pid };
     }
     return {
@@ -665,13 +670,12 @@ export default function NblDashboardPage() {
       if (loadingPlayerFromUrl) setLoadingPlayerFromUrl(false);
       return;
     }
-    if (selectedPlayer.playerId) {
-      if (loadingPlayerFromUrl) setLoadingPlayerFromUrl(false);
-      return;
-    }
     const want = normalizeNblPlayerNameForMatch(selectedPlayer.name);
     const teamWant = selectedPlayer.team ? normalizeTeamKey(selectedPlayer.team) : '';
     const match =
+      (selectedPlayer.playerId
+        ? rosterPlayers.find((p) => p.playerId === selectedPlayer.playerId)
+        : null) ||
       rosterPlayers.find((p) => {
         if (normalizeNblPlayerNameForMatch(p.name) !== want) return false;
         if (!teamWant) return true;
@@ -680,8 +684,10 @@ export default function NblDashboardPage() {
       rosterPlayers.find((p) => normalizeNblPlayerNameForMatch(p.name) === want) ||
       rosterPlayers.find((p) => normalizeNblPlayerNameForMatch(p.name).includes(want));
     if (match) {
-      setSelectedPlayer(match);
-      setSelectedTeam(match.team || null);
+      // Keep the club from the props URL when it is already set.
+      const team = selectedPlayer.team || match.team || '';
+      setSelectedPlayer({ ...match, team });
+      setSelectedTeam(team || null);
       setSearchQuery(match.name);
     }
     setLoadingPlayerFromUrl(false);

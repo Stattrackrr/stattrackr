@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { NBL_CURRENT_SEASON_YEAR } from '@/lib/nblTeamCanonical';
+import { collapseNblPlayersToCurrentTeam } from '@/lib/nbl/currentPlayerTeam';
 
 export async function GET(request: NextRequest) {
   const requested = Number(
@@ -20,8 +21,15 @@ export async function GET(request: NextRequest) {
     );
   }
   try {
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return NextResponse.json(data);
+    const data = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      players?: Array<Record<string, unknown>>;
+      playerCount?: number;
+    };
+    const players = collapseNblPlayersToCurrentTeam(
+      Array.isArray(data.players) ? data.players : [],
+      year
+    );
+    return NextResponse.json({ ...data, players, playerCount: players.length });
   } catch {
     return NextResponse.json({ error: 'Corrupt league player stats snapshot' }, { status: 503 });
   }
