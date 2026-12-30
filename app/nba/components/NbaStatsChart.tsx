@@ -52,6 +52,7 @@ import {
   type UpcomingRankRow,
   type UpcomingTeamAllowed,
 } from '@/lib/charts/upcomingGameBar';
+import { secondAxisIsDrawn } from '@/components/charts/supportingPlotLayout';
 import {
   UpcomingGameTooltipCard,
   upcomingGhostBarValue,
@@ -903,6 +904,8 @@ interface NbaStatsChartProps {
   statLineCounts?: Record<string, number>;
   /** Games currently plotted (after splits + timeframe), oldest→newest — keeps Supporting stats aligned. */
   onVisibleGameLogsChange?: (logs: Array<Record<string, unknown>>) => void;
+  /** Whether the right-hand axis is drawn (keeps supporting stats lined up with these bars). */
+  onSecondAxisVisibleChange?: (visible: boolean) => void;
 }
 
 export function NbaStatsChart({
@@ -946,6 +949,7 @@ export function NbaStatsChart({
   lockOtherStats = false,
   statLineCounts,
   onVisibleGameLogsChange,
+  onSecondAxisVisibleChange,
 }: NbaStatsChartProps) {
   const [chartLogoByTeam, setChartLogoByTeam] = useState<Record<string, string>>({});
   const [teammateGameKeys, setTeammateGameKeys] = useState<Set<string>>(new Set());
@@ -2049,6 +2053,14 @@ export function NbaStatsChart({
       };
     });
   }, [showAdvancedFilters, selectedAdvancedFilter, perGameFilterData, baseChartData]);
+
+  const secondAxisVisible = secondAxisIsDrawn(
+    showAdvancedFilters ? selectedAdvancedFilter : null,
+    secondAxisData
+  );
+  useEffect(() => {
+    onSecondAxisVisibleChange?.(secondAxisVisible);
+  }, [secondAxisVisible, onSecondAxisVisibleChange]);
 
   const statAverage = useMemo(() => {
     const played = chartData.filter((row) => !(row as { isUpcoming?: boolean }).isUpcoming);

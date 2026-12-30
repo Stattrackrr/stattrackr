@@ -43,6 +43,7 @@ import {
   type UpcomingRankRow,
   type UpcomingTeamAllowed,
 } from '@/lib/charts/upcomingGameBar';
+import { secondAxisIsDrawn } from '@/components/charts/supportingPlotLayout';
 import {
   UpcomingGameTooltipCard,
   upcomingGhostBarValue,
@@ -833,6 +834,10 @@ interface NblStatsChartProps {
   lockOtherStats?: boolean;
   /** Distinct odds lines per stat pill. Hidden when a stat has none. */
   statLineCounts?: Record<string, number>;
+  /** Games currently plotted, oldest first (after splits + timeframe), without the upcoming bar. */
+  onVisibleGameLogsChange?: (logs: Array<Record<string, unknown>>) => void;
+  /** Whether the right-hand axis is drawn (keeps supporting stats lined up with these bars). */
+  onSecondAxisVisibleChange?: (visible: boolean) => void;
 }
 
 export function NblStatsChart({
@@ -875,6 +880,8 @@ export function NblStatsChart({
   uiResetToken,
   lockOtherStats = false,
   statLineCounts,
+  onVisibleGameLogsChange,
+  onSecondAxisVisibleChange,
 }: NblStatsChartProps) {
   const [chartLogoByTeam, setChartLogoByTeam] = useState<Record<string, string>>({});
   const [teammateGameKeys, setTeammateGameKeys] = useState<Set<string>>(new Set());
@@ -1651,6 +1658,7 @@ export function NblStatsChart({
       venue,
       gameSeason,
       sourceGameIndex,
+      sourceLog: g,
       game: { id: key, date: gameDate, home_team: { abbreviation: opponent.toUpperCase() }, visitor_team: { abbreviation: opponent.toUpperCase() } },
     };
   }, [selectedStat, effectiveSeason]);
@@ -1862,6 +1870,15 @@ export function NblStatsChart({
     effectiveSeason,
   ]);
 
+  // Keep Supporting stats on the exact same game set / order as the main chart (incl. splits + filters).
+  useEffect(() => {
+    onVisibleGameLogsChange?.(
+      chartData
+        .filter((row) => !(row as { isUpcoming?: boolean }).isUpcoming)
+        .map((row) => row.sourceLog)
+    );
+  }, [chartData, onVisibleGameLogsChange]);
+
   const secondAxisData = useMemo(() => {
     if (!showAdvancedFilters || !selectedAdvancedFilter) return null;
 
@@ -1920,6 +1937,14 @@ export function NblStatsChart({
       };
     });
   }, [showAdvancedFilters, selectedAdvancedFilter, perGameFilterData, baseChartData]);
+
+  const secondAxisVisible = secondAxisIsDrawn(
+    showAdvancedFilters ? selectedAdvancedFilter : null,
+    secondAxisData
+  );
+  useEffect(() => {
+    onSecondAxisVisibleChange?.(secondAxisVisible);
+  }, [secondAxisVisible, onSecondAxisVisibleChange]);
 
   const statAverage = useMemo(() => {
     const played = chartData.filter((row) => !(row as { isUpcoming?: boolean }).isUpcoming);

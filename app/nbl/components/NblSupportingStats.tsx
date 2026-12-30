@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, Rectangle, type RectangleProps } from 'recharts';
 import { supportingYDomain } from '@/lib/charts/supportingYDomain';
+import { renderUpcomingBarShape, upcomingGhostBarValue } from '@/components/charts/UpcomingGameTooltip';
+import { supportingPlotClass } from '@/components/charts/supportingPlotLayout';
 import { CHART_CONFIG } from '@/app/nba/research/dashboard/constants';
 import type { NblChartTimeframe } from '@/app/nbl/components/NblStatsChart';
 import { NBL_CURRENT_SEASON_YEAR, resolveNblClubName } from '@/lib/nblTeamCanonical';
@@ -513,6 +515,13 @@ interface NblSupportingStatsProps {
   onSupportingStatKindChange: (kind: SupportingStatKind) => void;
   isDark: boolean;
   alignRightTight?: boolean;
+  /** Main chart is showing its right-hand axis, so its bars stop earlier. */
+  mainHasSecondAxis?: boolean;
+  /**
+   * When set (from main chart after splits + timeframe), use this exact game set/order
+   * so supporting bars stay aligned with the top chart.
+   */
+  alignedGameLogs?: Array<Record<string, unknown>> | null;
 }
 
 export function NblSupportingStats({
@@ -525,6 +534,8 @@ export function NblSupportingStats({
   onSupportingStatKindChange,
   isDark,
   alignRightTight = false,
+  mainHasSecondAxis = false,
+  alignedGameLogs = null,
 }: NblSupportingStatsProps) {
   const supportingOptions = useMemo(() => {
     const opts = supportingOptionsForMain(mainChartStat);
@@ -545,10 +556,13 @@ export function NblSupportingStats({
   const showSupportingToggle = true;
   const toggleRailPaddingClass = alignRightTight ? 'pl-3 pr-4 sm:pl-4 sm:pr-6' : 'px-3 sm:px-4';
 
-  // All games sorted oldest → newest (newest on the right)
+  // All games sorted oldest → newest (newest on the right). When aligned to the main
+  // chart, preserve that exact order (already oldest→newest after splits + timeframe).
+  const sourceLogs = alignedGameLogs ?? gameLogs;
+  const useAlignedLogs = alignedGameLogs != null;
   const baseData = useMemo(() => {
-    if (!Array.isArray(gameLogs) || gameLogs.length === 0) return [];
-    const sorted = [...gameLogs].sort((a, b) => {
+    if (!Array.isArray(sourceLogs) || sourceLogs.length === 0) return [];
+    const sorted = useAlignedLogs ? sourceLogs : [...sourceLogs].sort((a, b) => {
       const aDate = new Date(String(a.date ?? a.game_date ?? '')).getTime();
       const bDate = new Date(String(b.date ?? b.game_date ?? '')).getTime();
       if (Number.isFinite(aDate) && Number.isFinite(bDate) && aDate !== bDate) return aDate - bDate;
@@ -588,13 +602,13 @@ export function NblSupportingStats({
         gameSeason,
       };
     });
-  }, [gameLogs, supportingStatKind, season]);
+  }, [sourceLogs, useAlignedLogs, supportingStatKind, season]);
 
   const chartData = useMemo(() => {
-    const data = applyTimeframe(baseData, timeframe, season, nextOpponent) as (BaseRow & { value: number; isPercent: boolean; gameDate: string })[];
+    const data = (useAlignedLogs ? baseData : applyTimeframe(baseData, timeframe, season, nextOpponent)) as (BaseRow & { value: number; isPercent: boolean; gameDate: string })[];
     // Ensure unique keys per bar so Recharts doesn't merge (e.g. same game_number across seasons)
     return data.map((row, idx) => ({ ...row, key: `supporting-${idx}`, xKey: `supporting-${idx}` }));
-  }, [baseData, timeframe, season, nextOpponent]);
+  }, [baseData, useAlignedLogs, timeframe, season, nextOpponent]);
 
   const baseDataAll = useMemo(() => {
     if (!Array.isArray(gameLogs) || gameLogs.length === 0) return [];
@@ -716,7 +730,14 @@ export function NblSupportingStats({
   }
 
   const isPercent = chartData[0]?.isPercent ?? PCT_KINDS.has(supportingStatKind);
-  const yDomain = supportingYDomain(chartData.map((row) => row.value), isPercent);
+  // Same rule as the main chart: a dashed TBD bar for the next game, as tall as the tallest bar.
+  const values = chartData.map((row) => row.value);
+  const ghostValue = nextOpponent?.trim() ? upcomingGhostBarValue(values, { fallback: 1 }) : null;
+  const plotData: Array<{ xKey: string; value: number; isPercent: boolean; isUpcoming?: boolean }> =
+    ghostValue == null
+      ? chartData
+      : [...chartData, { xKey: 'supporting-upcoming', value: ghostValue, isPercent, isUpcoming: true }];
+  const yDomain = supportingYDomain(plotData.map((row) => row.value), isPercent);
 
   return (
     <div className="flex flex-col gap-3 min-w-0">
@@ -753,9 +774,9 @@ export function NblSupportingStats({
           />
         </div>
       )}
-      <div className={`w-full h-[380px] min-h-[340px] flex-shrink-0 min-w-0 pointer-events-none select-none ${alignRightTight ? 'lg:pr-6 xl:pr-7' : ''}`}>
+      <div className={`h-[380px] min-h-[340px] flex-shrink-0 min-w-0 pointer-events-none select-none ${supportingPlotClass({ hasSecondAxis: mainHasSecondAxis, tight: alignRightTight })}`}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart key={timeframe} data={chartData} margin={margin} barCategoryGap="5%">
+          <BarChart key={timeframe} data={plotData} margin={margin} barCategoryGap="5%">
             <YAxis type="number" domain={yDomain} hide allowDataOverflow />
             <XAxis
               dataKey="xKey"
@@ -770,8 +791,22 @@ export function NblSupportingStats({
               dataKey="value"
               radius={CHART_CONFIG.bar.radius}
               isAnimationActive={false}
+              shape={(props: unknown) => {
+                const p = props as RectangleProps & { index?: number; payload?: { isUpcoming?: boolean } };
+                if (!p.payload?.isUpcoming) return <Rectangle {...p} />;
+                return renderUpcomingBarShape({
+                  x: Number(p.x ?? 0),
+                  y: Number(p.y ?? 0),
+                  width: Number(p.width ?? 0),
+                  height: Number(p.height ?? 0),
+                  isDark,
+                  barIndex: p.index ?? chartData.length,
+                  idPrefix: 'supporting-',
+                });
+              }}
               label={(props) => {
-                const { x, y, width, value } = props;
+                const { x, y, width, value, index } = props;
+                if (plotData[index ?? -1]?.isUpcoming) return <g />;
                 const payload = (props as { payload?: { isPercent?: boolean } }).payload;
                 const labelX = Number(x ?? 0) + Number(width ?? 0) / 2;
                 const labelY = Number(y ?? 0) - 6;
@@ -792,7 +827,7 @@ export function NblSupportingStats({
                 );
               }}
             >
-              {chartData.map((_, index) => (
+              {plotData.map((_, index) => (
                 <Cell key={`cell-${index}`} fill={barFill} />
               ))}
             </Bar>

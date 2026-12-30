@@ -451,6 +451,8 @@ export default function NblDashboardPage() {
   const [chartTimeframe, setChartTimeframe] = useState<NblChartTimeframe>('last10');
   const [supportingStatKind, setSupportingStatKind] = useState<SupportingStatKind>('minutes');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [alignedSupportingGameLogs, setAlignedSupportingGameLogs] = useState<Array<Record<string, unknown>> | null>(null);
+  const [mainHasSecondAxis, setMainHasSecondAxis] = useState(false);
   const [nblPerGameFilterData, setNblPerGameFilterData] = useState<NblGameFilterDataItem[] | null>(null);
   const [nblGameFilters, setNblGameFilters] = useState<NblGameFiltersState>(() => ({
     ...DEFAULT_NBL_GAME_FILTERS,
@@ -1924,6 +1926,10 @@ export default function NblDashboardPage() {
                     selectedTeamName={selectedTeam}
                     gamePropsTeam={nblPropsMode === 'team' ? selectedTeam : null}
                     uiResetToken={chartUiResetToken}
+                    onVisibleGameLogsChange={
+                      nblPropsMode === 'player' ? setAlignedSupportingGameLogs : undefined
+                    }
+                    onSecondAxisVisibleChange={setMainHasSecondAxis}
                     season={NBL_SHOT_CHART_SEASON_YEAR}
                     teammateFilterName={nblPropsMode === 'player' ? teammateFilterName : null}
                     withWithoutMode={withWithoutMode}
@@ -2101,6 +2107,8 @@ export default function NblDashboardPage() {
                           onSupportingStatKindChange={setSupportingStatKind}
                           isDark={!!mounted && isDark}
                           alignRightTight={showAdvancedFilters}
+                          mainHasSecondAxis={mainHasSecondAxis}
+                          alignedGameLogs={alignedSupportingGameLogs}
                         />
                       </>
                     )}

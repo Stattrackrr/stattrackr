@@ -466,6 +466,7 @@ export default function NbaDashboardPage() {
   const [supportingStatKind, setSupportingStatKind] = useState<SupportingStatKind>('minutes');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [alignedSupportingGameLogs, setAlignedSupportingGameLogs] = useState<Array<Record<string, unknown>> | null>(null);
+  const [mainHasSecondAxis, setMainHasSecondAxis] = useState(false);
   const [nbaPerGameFilterData, setNbaPerGameFilterData] = useState<NbaGameFilterDataItem[] | null>(null);
   const [nbaGameFilters, setNbaGameFilters] = useState<NbaGameFiltersState>(() => ({
     ...DEFAULT_NBA_GAME_FILTERS,
@@ -1942,6 +1943,7 @@ export default function NbaDashboardPage() {
                     onVisibleGameLogsChange={
                       nbaPropsMode === 'player' ? setAlignedSupportingGameLogs : undefined
                     }
+                    onSecondAxisVisibleChange={setMainHasSecondAxis}
                     season={NBA_SHOT_CHART_SEASON_YEAR}
                     teammateFilterName={nbaPropsMode === 'player' ? teammateFilterName : null}
               withWithoutMode={withWithoutMode}
@@ -2115,6 +2117,7 @@ export default function NbaDashboardPage() {
                           onSupportingStatKindChange={setSupportingStatKind}
                           isDark={!!mounted && isDark}
                           alignRightTight={false}
+                          mainHasSecondAxis={mainHasSecondAxis}
                           alignedGameLogs={alignedSupportingGameLogs}
                         />
                       </>

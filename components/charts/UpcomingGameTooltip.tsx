@@ -315,6 +315,8 @@ export function renderUpcomingBarShape(opts: {
   isDark: boolean;
   barIndex: number;
   hoverPad?: number;
+  /** Set on charts other than the main one: keeps SVG ids unique and opts out of its DOM bar recolouring. */
+  idPrefix?: string;
 }): JSX.Element {
   const { x, width, isDark, barIndex } = opts;
   const HOVER_H = opts.hoverPad ?? 400;
@@ -329,7 +331,7 @@ export function renderUpcomingBarShape(opts: {
   const fillTop = isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(14, 165, 233, 0.14)';
   const fillBot = isDark ? 'rgba(56, 189, 248, 0.03)' : 'rgba(14, 165, 233, 0.03)';
   const glow = isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(14, 165, 233, 0.22)';
-  const uid = `upcoming-bar-${barIndex}`;
+  const uid = `${opts.idPrefix ?? ''}upcoming-bar-${barIndex}`;
   const hoverY = rectY - HOVER_H;
 
   return (
@@ -390,7 +392,7 @@ export function renderUpcomingBarShape(opts: {
         fill={`url(#${uid}-fill)`}
         rx={cap}
         ry={cap}
-        data-bar-index={barIndex}
+        data-bar-index={opts.idPrefix ? undefined : barIndex}
         data-upcoming="1"
       />
 
