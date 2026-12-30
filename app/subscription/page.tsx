@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { clearSubscriptionReturn, LOGIN_FOR_SUBSCRIPTION } from "@/lib/billing/billingReturn";
 import { useRouter } from "next/navigation";
 
 /**
@@ -16,9 +17,10 @@ export default function SubscriptionPage() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) {
-          router.replace('/home');
+          router.replace(LOGIN_FOR_SUBSCRIPTION);
           return;
         }
+        clearSubscriptionReturn();
 
         const response = await fetch('/api/portal-client', {
           method: 'POST',

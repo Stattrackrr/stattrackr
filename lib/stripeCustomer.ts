@@ -55,7 +55,7 @@ export function billingCycleFromSubscription(subscription: Stripe.Subscription):
 }
 
 /** Newer Stripe API versions keep current_period_end on the item, not the subscription. */
-function subscriptionPeriodEnd(subscription: Stripe.Subscription): number | null {
+export function subscriptionPeriodEnd(subscription: Stripe.Subscription): number | null {
   const top = (subscription as any).current_period_end as number | null | undefined;
   if (top) return top;
   const item = subscription.items?.data?.[0] as any;
