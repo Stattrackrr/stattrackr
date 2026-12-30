@@ -61,9 +61,33 @@ export function readLatestNblPlayerTeam(playerId: string, year: number): NblLate
   }
 }
 
-function applyLatestTeam<T extends NblTeamAwarePlayer>(player: T, year: number): T {
-  const latest = player.playerId ? readLatestNblPlayerTeam(String(player.playerId), year) : null;
-  if (!latest) return player;
+function rosterClubsByPlayerId<T extends NblTeamAwarePlayer>(players: T[]): Map<string, Set<string>> {
+  const clubs = new Map<string, Set<string>>();
+  for (const player of players) {
+    const id = String(player.playerId || '').trim();
+    const team = clubName(player.team);
+    if (!id || !team) continue;
+    const set = clubs.get(id) || new Set<string>();
+    set.add(team);
+    clubs.set(id, set);
+  }
+  return clubs;
+}
+
+/**
+ * Only rewrite team when Rosetta lists the same player on more than one club.
+ * A unique roster club stays as-is, even if a game log is missing or stale.
+ */
+function applyLatestTeamIfAmbiguous<T extends NblTeamAwarePlayer>(
+  player: T,
+  year: number,
+  clubsById: Map<string, Set<string>>
+): T {
+  const id = String(player.playerId || '').trim();
+  const clubs = id ? clubsById.get(id) : null;
+  if (!clubs || clubs.size < 2) return player;
+  const latest = readLatestNblPlayerTeam(id, year);
+  if (!latest || !clubs.has(latest.team)) return player;
   return {
     ...player,
     team: latest.team,
@@ -71,15 +95,16 @@ function applyLatestTeam<T extends NblTeamAwarePlayer>(player: T, year: number):
   };
 }
 
-/** One row per playerId, with team set from the latest game when logs exist. */
+/** One row per playerId. Latest-game club is used only for mid-season duplicates. */
 export function collapseNblPlayersToCurrentTeam<T extends NblTeamAwarePlayer>(
   players: T[],
   year: number
 ): T[] {
+  const clubsById = rosterClubsByPlayerId(players);
   const byKey = new Map<string, T>();
   for (const raw of players) {
     if (!raw) continue;
-    const player = applyLatestTeam(raw, year);
+    const player = applyLatestTeamIfAmbiguous(raw, year, clubsById);
     const key = player.playerId
       ? `id:${player.playerId}`
       : `name:${String(player.name || '').toLowerCase()}|${clubName(player.team)}`;
@@ -88,9 +113,13 @@ export function collapseNblPlayersToCurrentTeam<T extends NblTeamAwarePlayer>(
       byKey.set(key, player);
       continue;
     }
-    const latest = player.playerId ? readLatestNblPlayerTeam(String(player.playerId), year) : null;
-    const playerMatches = latest && clubName(player.team) === latest.team;
-    const existingMatches = latest && clubName(existing.team) === latest.team;
+    const clubs = player.playerId ? clubsById.get(String(player.playerId)) : null;
+    const latest =
+      player.playerId && clubs && clubs.size > 1
+        ? readLatestNblPlayerTeam(String(player.playerId), year)
+        : null;
+    const playerMatches = Boolean(latest && clubName(player.team) === latest.team);
+    const existingMatches = Boolean(latest && clubName(existing.team) === latest.team);
     byKey.set(key, playerMatches && !existingMatches ? player : existing);
   }
   return [...byKey.values()];
