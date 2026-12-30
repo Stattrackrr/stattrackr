@@ -170,6 +170,25 @@ describe('loading screen for Pro users on the way to /props', () => {
     expect(cover()).not.toBeNull();
   }
 
+  it('goes to billing instead when Google sign-in started from /subscription', async () => {
+    sessionStorage.setItem('stattrackr_google_return_subscription', '1');
+    getSession.mockImplementation(signedIn);
+    resolveViewerProfile.mockImplementation(async () => ({ isPro: true }));
+    await show(<HomePage />);
+    await advance(3000);
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/subscription');
+    dismissBootSplashIfStranded('/subscription'); // the layout does this on every page change
+    expect(cover()).toBeNull();
+  });
+
+  it('asks signed-out visitors to /subscription to log in, not the home page', async () => {
+    pathname = '/subscription';
+    await show(<SignedOutGate><div>billing</div></SignedOutGate>);
+    await act(async () => authListener('INITIAL_SESSION', null));
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/login?redirect=/subscription');
+    pathname = '/home';
+  });
+
   it('fades out once the board is ready', async () => {
     await loadProHome();
     await show(<BootPropsHandoff />);

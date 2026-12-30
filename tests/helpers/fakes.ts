@@ -12,6 +12,7 @@ type Row = Record<string, any>;
 const PRIMARY_KEYS: Record<string, string> = {
   profiles: 'id',
   stripe_webhook_events: 'event_id',
+  access_ending_emails: 'reminder_key',
 };
 
 function likeToRegex(pattern: string): RegExp {
@@ -258,6 +259,9 @@ type FakeSub = {
   intervalCount?: number;
   created?: number;
   latestInvoice?: string;
+  cancelAt?: number | null;
+  cancelAtPeriodEnd?: boolean;
+  periodEnd?: number;
 };
 
 type FakeInvoice = {
@@ -311,15 +315,15 @@ export function toStripeSubscription(sub: FakeSub): any {
     status: sub.status,
     created: sub.created ?? 1_700_000_000,
     latest_invoice: sub.latestInvoice ?? null,
-    cancel_at_period_end: false,
-    cancel_at: null,
+    cancel_at_period_end: sub.cancelAtPeriodEnd ?? false,
+    cancel_at: sub.cancelAt ?? null,
     trial_start: null,
     trial_end: null,
     metadata: {},
     items: {
       data: [
         {
-          current_period_end: 1_800_000_000,
+          current_period_end: sub.periodEnd ?? 1_800_000_000,
           price: {
             id: sub.priceId,
             recurring: { interval: sub.interval ?? 'month', interval_count: sub.intervalCount ?? 1 },
@@ -415,9 +419,10 @@ export const fakeStripe = {
       if (!s) throw Object.assign(new Error('No such subscription'), { code: 'resource_missing' });
       return toStripeSubscription(s);
     }),
-    list: vi.fn(async ({ customer }: { customer: string }) => ({
+    list: vi.fn(async ({ customer, status }: { customer?: string; status?: string }) => ({
       data: [...stripeState.subscriptions.values()]
-        .filter((s) => s.customer === customer)
+        .filter((s) => !customer || s.customer === customer)
+        .filter((s) => !status || status === 'all' || s.status === status)
         .map(toStripeSubscription),
     })),
     cancel: vi.fn(async (id: string) => {

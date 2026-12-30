@@ -4,6 +4,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { SUBSCRIPTION_PATH, takeGoogleSubscriptionReturn } from '@/lib/billing/billingReturn';
 import { signOutFully, supabase } from '@/lib/supabaseClient';
 import { authErrorMessage, emailAccountExists, signInWithEmailPassword } from '@/lib/auth/emailAccount';
 import {
@@ -478,6 +479,10 @@ export default function HomePage() {
   const goProToProps = () => {
     if (redirectingRef.current) return;
     redirectingRef.current = true;
+    if (takeGoogleSubscriptionReturn()) {
+      router.replace(SUBSCRIPTION_PATH);
+      return;
+    }
     // Same body splash already covering /home — keep it through warm → soft-nav → props.
     markBootPropsEnter();
     setHasPremium(true);

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { invalidateViewerProfileCache } from '@/lib/profileSubscriptionGate';
+import { LOGIN_FOR_SUBSCRIPTION, SUBSCRIPTION_PATH } from '@/lib/billing/billingReturn';
 
 // /pricing redirects server-side to /home (kept public for old referral links).
 // /welcome is where Stripe sends people who paid before having an account.
@@ -39,7 +40,8 @@ export default function SignedOutGate({ children }: { children: React.ReactNode 
         setSignedIn(false);
         // /home sends a cached Pro straight back here, so a stale cache would loop forever.
         invalidateViewerProfileCache();
-        router.replace('/home');
+        // Emails link to /subscription, so let them log in and carry on to Stripe.
+        router.replace(pathname === SUBSCRIPTION_PATH ? LOGIN_FOR_SUBSCRIPTION : '/home');
       }
     });
 
@@ -47,7 +49,7 @@ export default function SignedOutGate({ children }: { children: React.ReactNode 
       cancelled = true;
       subscription.unsubscribe();
     };
-  }, [isPublic, router]);
+  }, [isPublic, pathname, router]);
 
   if (isPublic || signedIn) return children;
   return <div className="min-h-dvh bg-[#050d1a]" />;

@@ -3,6 +3,10 @@
   "regions": ["syd1"],
   "crons": [
     {
+      "path": "/api/cron/access-ending-emails",
+      "schedule": "10 * * * *"
+    },
+    {
       "path": "/api/check-journal-bets",
       "schedule": "*/10 * * * *"
     },

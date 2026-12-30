@@ -7,6 +7,7 @@ import { Eye, EyeOff, Mail, Lock, TrendingUp, BarChart3, PieChart, Database, Use
 import { StatTrackrLogoWithText } from "@/components/StatTrackrLogo";
 import { trackMetaEvent } from "@/lib/metaPixel";
 import { authErrorMessage, emailAccountExists, signInWithEmailPassword } from "@/lib/auth/emailAccount";
+import { rememberSubscriptionForGoogle } from "@/lib/billing/billingReturn";
 import { readSignupEmail, readSurveyVisitorId, redirectForEntryIntent } from "@/lib/entryIntent";
 
 const HOME_ROUTE = "/home";
@@ -304,6 +305,7 @@ export default function LoginPage() {
     setError("");
     try {
       const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+      rememberSubscriptionForGoogle(pathAfterLogin());
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: `${baseUrl}${HOME_ROUTE}` }
