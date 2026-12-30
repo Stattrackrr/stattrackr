@@ -184,14 +184,14 @@ describe('survey → board → plan, no email screen', () => {
     expect(startPro.compareDocumentPosition(tableRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('Continue free goes to Create Account', async () => {
+  it('Create free account goes to the sign-up form', async () => {
     await answerSurvey();
     await advance(1600);
-    await click(byText('Continue free'));
+    await click(byText('Create free account'));
     expect(onContinueFree).toHaveBeenCalledWith(undefined);
   });
 
-  it('"Email me my board" posts the lead and hands the email to Continue free', async () => {
+  it('"Email me my board" posts the lead and hands the email to the free sign-up', async () => {
     await answerSurvey();
     await advance(1600);
     await click(byText('Not ready? Email me my board'));
@@ -208,7 +208,7 @@ describe('survey → board → plan, no email screen', () => {
     expect(body.visitorId).toBe(sessionStorage.getItem('stattrackr_survey_visitor'));
     expect(container.textContent).toContain('Sent! Check your inbox');
 
-    await click(byText('Continue free'));
+    await click(byText('Create free account'));
     expect(onContinueFree).toHaveBeenCalledWith('lead@example.com');
   });
 });

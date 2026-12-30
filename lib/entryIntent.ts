@@ -1,5 +1,6 @@
 import { trackMetaEvent } from '@/lib/metaPixel';
 import { readReferralCode } from '@/lib/referral/storage';
+import { profileStepHref } from '@/lib/profileStep';
 
 const INTENT_KEY = 'stattrackr_entry_intent';
 const CYCLE_KEY = 'stattrackr_entry_cycle';
@@ -236,7 +237,8 @@ export async function redirectForEntryIntent(accessToken: string): Promise<boole
   try {
     if (intent === 'free') {
       clearEntryIntent();
-      window.location.replace(PROPS_HREF);
+      // Goes straight on to the props board if they already have a username.
+      window.location.replace(profileStepHref(PROPS_HREF));
       return true;
     }
 
