@@ -4,7 +4,7 @@
   "homeTeam": "Tasmania JackJumpers",
   "awayTeam": "Perth Wildcats",
   "commenceTime": "2027-01-01T08:30:00.000Z",
-  "capturedAt": "2026-12-30T21:29:03.313Z",
+  "capturedAt": "2026-12-31T01:52:42.506Z",
   "closing": false,
   "source": "odds-api-net",
   "books": [
@@ -18,7 +18,7 @@
     "Bet365_es",
     "BetMGM"
   ],
-  "lineCount": 1619,
+  "lineCount": 1623,
   "lines": [
     {
       "player": "Anthony Dell'Orso",
@@ -21065,6 +21065,58 @@
       "over": "+600",
       "under": "N/A",
       "overDecimal": 7,
+      "underDecimal": null
+    },
+    {
+      "player": "Brandon Knight",
+      "playerKey": "brandon knight",
+      "book": "Dabble",
+      "stat": "assists",
+      "kind": "milestone",
+      "line": 8.5,
+      "label": "9+",
+      "over": "+1100",
+      "under": "N/A",
+      "overDecimal": 12,
+      "underDecimal": null
+    },
+    {
+      "player": "Jaron Rillie",
+      "playerKey": "jaron rillie",
+      "book": "Dabble",
+      "stat": "points",
+      "kind": "milestone",
+      "line": 16.5,
+      "label": "17+",
+      "over": "+1000",
+      "under": "N/A",
+      "overDecimal": 11,
+      "underDecimal": null
+    },
+    {
+      "player": "Jaron Rillie",
+      "playerKey": "jaron rillie",
+      "book": "Dabble",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 6.5,
+      "label": "7+",
+      "over": "+550",
+      "under": "N/A",
+      "overDecimal": 6.5,
+      "underDecimal": null
+    },
+    {
+      "player": "Jaron Rillie",
+      "playerKey": "jaron rillie",
+      "book": "Dabble",
+      "stat": "rebounds",
+      "kind": "milestone",
+      "line": 7.5,
+      "label": "8+",
+      "over": "+1100",
+      "under": "N/A",
+      "overDecimal": 12,
       "underDecimal": null
     }
   ]
