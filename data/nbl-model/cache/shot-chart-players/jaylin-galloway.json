@@ -5,18 +5,18 @@
   "years": [
     2026
   ],
-  "gamesUsed": 4,
+  "gamesUsed": 5,
   "fixturesFetched": 0,
-  "fixturesCached": 4,
-  "shotCount": 21,
+  "fixturesCached": 5,
+  "shotCount": 32,
   "zones": [
     {
       "zone": "restricted",
       "label": "Restricted",
-      "fga": 9,
-      "fgm": 6,
-      "fgPct": 66.66666666666666,
-      "share": 42.857142857142854
+      "fga": 11,
+      "fgm": 7,
+      "fgPct": 63.63636363636363,
+      "share": 34.375
     },
     {
       "zone": "paint",
@@ -24,39 +24,39 @@
       "fga": 2,
       "fgm": 1,
       "fgPct": 50,
-      "share": 9.523809523809524
+      "share": 6.25
     },
     {
       "zone": "midRange",
       "label": "Mid-Range",
-      "fga": 2,
+      "fga": 3,
       "fgm": 1,
-      "fgPct": 50,
-      "share": 9.523809523809524
+      "fgPct": 33.33333333333333,
+      "share": 9.375
     },
     {
       "zone": "leftCorner3",
       "label": "Left Corner 3",
-      "fga": 1,
+      "fga": 3,
       "fgm": 0,
       "fgPct": 0,
-      "share": 4.761904761904762
+      "share": 9.375
     },
     {
       "zone": "rightCorner3",
       "label": "Right Corner 3",
-      "fga": 2,
-      "fgm": 0,
-      "fgPct": 0,
-      "share": 9.523809523809524
+      "fga": 5,
+      "fgm": 1,
+      "fgPct": 20,
+      "share": 15.625
     },
     {
       "zone": "aboveBreak3",
       "label": "Above Break 3",
-      "fga": 5,
-      "fgm": 3,
-      "fgPct": 60,
-      "share": 23.809523809523807
+      "fga": 8,
+      "fgm": 5,
+      "fgPct": 62.5,
+      "share": 25
     }
   ],
   "points": [
@@ -169,6 +169,72 @@
       0
     ],
     [
+      0.52,
+      2,
+      0,
+      1
+    ],
+    [
+      3.17,
+      8.34,
+      1,
+      1
+    ],
+    [
+      9.75,
+      9.18,
+      0,
+      1
+    ],
+    [
+      12.74,
+      7.25,
+      0,
+      1
+    ],
+    [
+      2.28,
+      7.78,
+      0,
+      1
+    ],
+    [
+      5.97,
+      9.16,
+      1,
+      1
+    ],
+    [
+      11.22,
+      5.92,
+      0,
+      0
+    ],
+    [
+      8.01,
+      2.18,
+      1,
+      0
+    ],
+    [
+      8.35,
+      2.54,
+      0,
+      0
+    ],
+    [
+      12.53,
+      7.62,
+      0,
+      1
+    ],
+    [
+      13.87,
+      5.85,
+      1,
+      1
+    ],
+    [
       3.93,
       7.85,
       0,
@@ -187,5 +253,5 @@
       0
     ]
   ],
-  "generatedAt": "2026-12-30T20:12:51.868Z"
+  "generatedAt": "2026-12-31T20:33:10.362Z"
 }

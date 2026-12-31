@@ -1,94 +1,10 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-30T20:12:19.543Z",
+  "generatedAt": "2026-12-31T20:32:03.178Z",
   "source": "rosetta.nbl.com.au",
   "teamCount": 10,
   "teams": [
-    {
-      "id": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
-      "name": "Illawarra Hawks",
-      "team_code": "ILL",
-      "nextMatches": [
-        {
-          "id": "48490263-6349-4c38-bb0f-7af39f76c635",
-          "match_slug": "illawarra-hawks-v-south-east-melbourne-phoenix-men-31-12-2026",
-          "match_title": "Illawarra Hawks v South East Melbourne Phoenix men 31-12-2026",
-          "match_ticket_url": "https://www.ticketmaster.com.au/illawarra-hawks-tickets/artist/1055493",
-          "external_id": "376b1b7d-58ad-11f1-9638-61e4f965035a",
-          "start_time_datetime": "2026-12-31T06:30:00.000Z",
-          "is_home": true,
-          "opponent_id": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
-          "opponent_name": "South East Melbourne Phoenix",
-          "opponent_logo": "https://cdn.nbl.com.au/app_assets/SEM.png",
-          "venue": "WIN Entertainment Centre",
-          "opponent_logo_blurhash": "LABY*iy8YtcBgxi}tMpDP$RBy6yP"
-        }
-      ]
-    },
-    {
-      "id": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
-      "name": "South East Melbourne Phoenix",
-      "team_code": "SEM",
-      "nextMatches": [
-        {
-          "id": "48490263-6349-4c38-bb0f-7af39f76c635",
-          "match_slug": "illawarra-hawks-v-south-east-melbourne-phoenix-men-31-12-2026",
-          "match_title": "Illawarra Hawks v South East Melbourne Phoenix men 31-12-2026",
-          "match_ticket_url": "https://www.axs.com/au/series/33674/s-e-melbourne-phoenix-2026-27-tickets-tickets",
-          "external_id": "376b1b7d-58ad-11f1-9638-61e4f965035a",
-          "start_time_datetime": "2026-12-31T06:30:00.000Z",
-          "is_home": false,
-          "opponent_id": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
-          "opponent_name": "Illawarra Hawks",
-          "opponent_logo": "https://cdn.nbl.com.au/app_assets/ILL.png",
-          "venue": "WIN Entertainment Centre",
-          "opponent_logo_blurhash": "L7QOWT@apv@t|MtmHrtl00pIH?o#"
-        }
-      ]
-    },
-    {
-      "id": "6bf2a6e3-2626-491d-962b-48805205c06e",
-      "name": "Cairns Taipans",
-      "team_code": "CNS",
-      "nextMatches": [
-        {
-          "id": "48a01275-ab39-4a84-959f-d2fa05441508",
-          "match_slug": "cairns-taipans-v-nz-breakers-men-31-12-2026",
-          "match_title": "Cairns Taipans v NZ Breakers men 31-12-2026",
-          "match_ticket_url": "https://tickets.taipans.com/",
-          "external_id": "3769a2ba-58ad-11f1-ba9d-6f9744c8d3ab",
-          "start_time_datetime": "2026-12-31T08:30:00.000Z",
-          "is_home": true,
-          "opponent_id": "bbae77db-317d-4c17-aa04-75d53d20ad15",
-          "opponent_name": "NZ Breakers",
-          "opponent_logo": "https://images.dc.connect.sportradar.com/b1sjj/9c43694837504a4d8ec00f739bcfff0d?size=200&format=webp",
-          "venue": "Cairns Convention Centre",
-          "opponent_logo_blurhash": "L6PZfSi_.AyE_3t7t7R**0o#DgR4"
-        }
-      ]
-    },
-    {
-      "id": "bbae77db-317d-4c17-aa04-75d53d20ad15",
-      "name": "NZ Breakers",
-      "team_code": "NZL",
-      "nextMatches": [
-        {
-          "id": "48a01275-ab39-4a84-959f-d2fa05441508",
-          "match_slug": "cairns-taipans-v-nz-breakers-men-31-12-2026",
-          "match_title": "Cairns Taipans v NZ Breakers men 31-12-2026",
-          "match_ticket_url": "https://fans.nzbreakers.basketball/schedule",
-          "external_id": "3769a2ba-58ad-11f1-ba9d-6f9744c8d3ab",
-          "start_time_datetime": "2026-12-31T08:30:00.000Z",
-          "is_home": false,
-          "opponent_id": "6bf2a6e3-2626-491d-962b-48805205c06e",
-          "opponent_name": "Cairns Taipans",
-          "opponent_logo": "https://cdn.nbl.com.au/app_assets/CNS.png",
-          "venue": "Cairns Convention Centre",
-          "opponent_logo_blurhash": "L6PZfSi_.AyE_3t7t7R**0o#DgR4"
-        }
-      ]
-    },
     {
       "id": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
       "name": "Tasmania JackJumpers",
@@ -132,6 +48,48 @@
       ]
     },
     {
+      "id": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
+      "name": "Illawarra Hawks",
+      "team_code": "ILL",
+      "nextMatches": [
+        {
+          "id": "242fb970-dd58-4bc0-864f-20ff311ad5cd",
+          "match_slug": "illawarra-hawks-v-cairns-taipans-men-02-01-2027",
+          "match_title": "Illawarra Hawks v Cairns Taipans men 02-01-2027",
+          "match_ticket_url": "https://www.ticketmaster.com.au/illawarra-hawks-tickets/artist/1055493",
+          "external_id": "3791ec9a-58ad-11f1-8e37-819ec06531e4",
+          "start_time_datetime": "2027-01-02T06:30:00.000Z",
+          "is_home": true,
+          "opponent_id": "6bf2a6e3-2626-491d-962b-48805205c06e",
+          "opponent_name": "Cairns Taipans",
+          "opponent_logo": "https://cdn.nbl.com.au/app_assets/CNS.png",
+          "venue": "WIN Entertainment Centre",
+          "opponent_logo_blurhash": "L6PZfSi_.AyE_3t7t7R**0o#DgR4"
+        }
+      ]
+    },
+    {
+      "id": "6bf2a6e3-2626-491d-962b-48805205c06e",
+      "name": "Cairns Taipans",
+      "team_code": "CNS",
+      "nextMatches": [
+        {
+          "id": "242fb970-dd58-4bc0-864f-20ff311ad5cd",
+          "match_slug": "illawarra-hawks-v-cairns-taipans-men-02-01-2027",
+          "match_title": "Illawarra Hawks v Cairns Taipans men 02-01-2027",
+          "match_ticket_url": "https://tickets.taipans.com/",
+          "external_id": "3791ec9a-58ad-11f1-8e37-819ec06531e4",
+          "start_time_datetime": "2027-01-02T06:30:00.000Z",
+          "is_home": false,
+          "opponent_id": "105249a3-251d-4a9d-94f4-f57b8e0854b3",
+          "opponent_name": "Illawarra Hawks",
+          "opponent_logo": "https://cdn.nbl.com.au/app_assets/ILL.png",
+          "venue": "WIN Entertainment Centre",
+          "opponent_logo_blurhash": "L7QOWT@apv@t|MtmHrtl00pIH?o#"
+        }
+      ]
+    },
+    {
       "id": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
       "name": "Adelaide 36ers",
       "team_code": "ADL",
@@ -149,6 +107,48 @@
           "opponent_logo": "https://cdn.nbl.com.au/app_assets/SEM.png",
           "venue": "Adelaide Entertainment Centre",
           "opponent_logo_blurhash": "LABY*iy8YtcBgxi}tMpDP$RBy6yP"
+        }
+      ]
+    },
+    {
+      "id": "3bdb8ad6-7cf0-464d-b62c-eaca9145d06e",
+      "name": "South East Melbourne Phoenix",
+      "team_code": "SEM",
+      "nextMatches": [
+        {
+          "id": "55edfe67-4560-4a04-8f2b-015dfeb72eed",
+          "match_slug": "adelaide-36ers-v-south-east-melbourne-phoenix-men-02-01-2027",
+          "match_title": "Adelaide 36ers v South East Melbourne Phoenix men 02-01-2027",
+          "match_ticket_url": "https://www.axs.com/au/series/33674/s-e-melbourne-phoenix-2026-27-tickets-tickets",
+          "external_id": "376dd566-58ad-11f1-a40d-e78395b5c13c",
+          "start_time_datetime": "2027-01-02T08:30:00.000Z",
+          "is_home": false,
+          "opponent_id": "3164912c-7e74-463b-8fc3-5f7d45edfcc6",
+          "opponent_name": "Adelaide 36ers",
+          "opponent_logo": "https://cdn.nbl.com.au/app_assets/ADL.png",
+          "venue": "Adelaide Entertainment Centre",
+          "opponent_logo_blurhash": "L268Q{xv00NI%OfRoIt600Rj~qoe"
+        }
+      ]
+    },
+    {
+      "id": "bbae77db-317d-4c17-aa04-75d53d20ad15",
+      "name": "NZ Breakers",
+      "team_code": "NZL",
+      "nextMatches": [
+        {
+          "id": "eadd9fa4-2c99-40f8-8a07-a192d3ae50c5",
+          "match_slug": "nz-breakers-v-perth-wildcats-men-03-01-2027",
+          "match_title": "NZ Breakers v Perth Wildcats men 03-01-2027",
+          "match_ticket_url": "https://fans.nzbreakers.basketball/schedule",
+          "external_id": "377a706f-58ad-11f1-9081-95101c4b3f9d",
+          "start_time_datetime": "2027-01-03T04:00:00.000Z",
+          "is_home": true,
+          "opponent_id": "bc5327d5-322e-4796-b103-4c3b63869edb",
+          "opponent_name": "Perth Wildcats",
+          "opponent_logo": "https://nxs.nbl.com.au/assets/b6393791-e4fa-4e34-a861-1c6096ab168e.png",
+          "venue": "Spark Arena",
+          "opponent_logo_blurhash": "LDH_Pv_N1b?HHrkCTJD%1v?HD456"
         }
       ]
     },

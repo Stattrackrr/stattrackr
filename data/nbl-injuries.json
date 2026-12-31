@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-30T20:12:50.184Z",
+  "generatedAt": "2026-12-31T20:33:08.783Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
   "sourceUpdatedText": "Wednesday, December 30, 6:30pm AEDT",
-  "injuryCount": 21,
+  "injuryCount": 24,
   "injuries": [
     {
       "team": "Adelaide 36ers",
@@ -44,11 +44,29 @@
     },
     {
       "team": "Cairns Taipans",
+      "player": "Sunday Dech",
+      "injury": "Flu-like Symptoms",
+      "returning": "Test",
+      "status": "Out",
+      "note": "A game-time decision against the New Zealand Breakers in Cairns on Thursday 31 December, the Taipans said on 30 December 2026. He has flu-like symptoms and will take a fitness test.",
+      "listedByNbl": true
+    },
+    {
+      "team": "Cairns Taipans",
       "player": "Malique Lewis",
       "injury": "Foot (Lisfranc fracture)",
       "returning": "Season",
       "status": "Out for the season",
       "note": "The Taipans ruled him out for the rest of NBL27 on 24 December 2026. Scans showed a Lisfranc ligament fracture in his left foot, suffered in the 113-108 win over Perth on 20 December, and the club says it will likely require surgery. Derek Cooke Jr has signed as his injury replacement player for the rest of the season, the club announced on 26 December.",
+      "listedByNbl": true
+    },
+    {
+      "team": "Illawarra Hawks",
+      "player": "Raul Neto",
+      "injury": "Calf",
+      "returning": "Possibly Round 16",
+      "status": "Out",
+      "note": "Mild calf strain. He will miss Illawarra’s games against South East Melbourne on 31 December and Cairns on 2 January and will be re-assessed after them, ESPN’s Olgun Uluc reported on 30 December 2026. Kyle Adnam replaces him. He limped off late in the win over the New Zealand Breakers on 27 December. Illawarra next play on 6 January, against Perth in Round 16.",
       "listedByNbl": true
     },
     {
@@ -136,6 +154,15 @@
       "returning": "Round 15",
       "status": "Out",
       "note": "Back on the practice court after a nasal fracture and concussion, with testing to decide when he plays, NBL.com.au reported on 30 December 2026. He has missed Perth’s past two games. They are at Tasmania on 1 January and play the New Zealand Breakers on 3 January.",
+      "listedByNbl": true
+    },
+    {
+      "team": "South East Melbourne Phoenix",
+      "player": "Will Cherry",
+      "injury": "Unavailable",
+      "returning": "TBC",
+      "status": "Out",
+      "note": "Unavailable for the game at Illawarra on 31 December, the Phoenix said, and he will not be replaced in the team. ESPN’s Olgun Uluc reported on 29 December 2026 that Basketball Australia had suspended him.",
       "listedByNbl": true
     },
     {
