@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-31T20:32:17.538Z",
+  "generatedAt": "2027-01-01T20:48:37.063Z",
   "source": "rosetta.nbl.com.au",
   "playerCount": 163,
   "players": [
@@ -971,8 +971,8 @@
       "team": "Perth Wildcats",
       "teamCode": "PER",
       "teamId": "bc5327d5-322e-4796-b103-4c3b63869edb",
-      "position": null,
-      "jersey": null,
+      "position": "F",
+      "jersey": "22",
       "imageUrl": "https://images.dc.connect.sportradar.com/b1sjj/6381b729f9ff4fbcb2661a73fd2b3eeb?size=800&format=webp"
     },
     {

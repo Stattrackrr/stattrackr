@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "seasonLabel": "NBL27",
-  "generatedAt": "2026-12-31T20:32:01.480Z",
+  "generatedAt": "2027-01-01T20:48:25.195Z",
   "source": "rosetta.nbl.com.au",
   "gameCount": 165,
   "games": [
@@ -1055,7 +1055,7 @@
       "externalId": "378eac70-58ad-11f1-89d4-c958368c756f",
       "startTime": "2027-01-01T08:30:00.000Z",
       "round": "15",
-      "status": "scheduled",
+      "status": "complete",
       "homeTeam": "Tasmania JackJumpers",
       "homeTeamCode": "TAS",
       "homeTeamId": "0602b1bc-8dfb-488c-ac11-7895de1a7556",
@@ -1064,8 +1064,8 @@
       "awayTeamCode": "PER",
       "awayTeamId": "bc5327d5-322e-4796-b103-4c3b63869edb",
       "awayLogo": "https://nxs.nbl.com.au/assets/b6393791-e4fa-4e34-a861-1c6096ab168e.png",
-      "homeScore": null,
-      "awayScore": null,
+      "homeScore": 69,
+      "awayScore": 96,
       "venue": "MyState Bank Arena",
       "matchSlug": "tasmania-jackjumpers-v-perth-wildcats-men-01-01-2027"
     },

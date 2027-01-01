@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-31T20:33:08.783Z",
+  "generatedAt": "2027-01-01T20:48:57.341Z",
   "source": "basketball.com.au",
   "sourceUrl": "https://www.basketball.com.au/news/nbl-injury-report",
   "sourcePage": "/news/nbl-injury-report",
   "sourceUpdatedText": "Wednesday, December 30, 6:30pm AEDT",
-  "injuryCount": 24,
+  "injuryCount": 25,
   "injuries": [
     {
       "team": "Adelaide 36ers",
@@ -119,6 +119,15 @@
       "returning": "Test",
       "status": "Out",
       "note": "Did not play in New Zealand’s only Round 14 game, at Illawarra on 27 December 2026. Their next is at Cairns on 31 December.",
+      "listedByNbl": true
+    },
+    {
+      "team": "Perth Wildcats",
+      "player": "Brandon Knight",
+      "injury": "Groin",
+      "returning": "TBC",
+      "status": "Out",
+      "note": "Groin strain. He will miss Perth’s game at Tasmania on Friday 1 January, NBL.com.au reported on 30 December 2026. He was hurt late in the loss at Adelaide on 24 December. No return date has been given, and the NBL’s list does not have him. Perth then play the New Zealand Breakers on 3 January.",
       "listedByNbl": true
     },
     {
