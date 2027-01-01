@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   arbStakes,
   bonusFlip,
+  breakEvenStakes,
   evFraction,
   middleExpected,
   middleStakes,
@@ -22,6 +23,45 @@ describe('tools math', () => {
 
   it('rejects non-arb prices', () => {
     assert.equal(arbStakes(1.9, 1.9, 100), null);
+  });
+
+  it('break-even split puts the whole arb margin on one side', () => {
+    const s = breakEvenStakes(2.5, 1.8, 500)!;
+    assert.equal(s.evenStake, 277.78);
+    assert.equal(s.upsideStake, 222.22);
+    assert.ok(s.evenProfit >= 0 && s.evenProfit < 0.02);
+    assert.equal(s.upsideProfit, 55.55);
+    // On average it pays the same as the equalised arb.
+    const arb = arbStakes(2.5, 1.8, 500)!;
+    assert.ok(Math.abs(s.upsideChance * s.upsideRoi - arb.roi) < 1e-3);
+  });
+
+  it('break-even side never loses after cent rounding, at any stake', () => {
+    for (const stake of [10, 37.5, 500, 999.99, 12345]) {
+      for (const [a, b] of [[2.08, 2.08], [3.4, 1.47], [1.47, 3.4], [15, 1.1]]) {
+        const s = breakEvenStakes(a!, b!, stake)!;
+        assert.ok(s, `${a}/${b} at ${stake}`);
+        assert.ok(s.evenProfit >= 0);
+        assert.ok(Math.abs(s.upsideStake + s.evenStake - stake) < 1e-6);
+      }
+    }
+  });
+
+  it('break-even split needs a real arb and a real stake', () => {
+    assert.equal(breakEvenStakes(1.9, 1.9, 500), null);
+    assert.equal(breakEvenStakes(2, 2, 500), null);
+    assert.equal(breakEvenStakes(2.2, 2.2, 0), null);
+    assert.equal(breakEvenStakes(2.2, 2.2, NaN), null);
+  });
+
+  it('break-even win % times win chance ranks the same as the arb margin', () => {
+    // Upside on the shorter price: chance is never under 50%.
+    const pairs = [[1.8, 2.5], [2.08, 2.08], [1.1, 15], [1.5, 3.2]] as const;
+    for (const [short, long] of pairs) {
+      const s = breakEvenStakes(short, long, 100000)!;
+      assert.ok(s.upsideChance >= 0.5);
+      assert.ok(Math.abs(s.upsideChance * s.upsideRoi - arbStakes(short, long, 100000)!.roi) < 1e-5);
+    }
   });
 
   it('bonus flip locks cash correctly', () => {

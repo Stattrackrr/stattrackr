@@ -11,13 +11,14 @@ import { openProUpgrade } from '@/components/ProFeatureLock';
 import { ToolsArbAlertsButton } from '@/components/tools/ToolsArbAlertsButton';
 import { TOOLS_SOFT_BOOKS, displayBook } from '@/lib/tools/books';
 import { readToolsOpsCache, writeToolsOpsCache } from '@/lib/tools/clientCache';
-import { arbStakes } from '@/lib/tools/math';
+import { arbStakes, breakEvenStakes } from '@/lib/tools/math';
 import { clientNbaLogo, clientNblLogo, clientNflHeadshot, clientNflLogo } from '@/lib/tools/mediaClient';
 import type { ToolsBonusFlip, ToolsOpportunity } from '@/lib/tools/types';
 import { supabase } from '@/lib/supabaseClient';
 import { BonusFlipSkeletonGrid, ToolsBoardSkeleton, ToolsOpsSkeletonGrid } from './ToolsSkeletons';
 
 const ARB_BANKROLL = 1000;
+const BREAK_EVEN_DEFAULT_STAKE = '500';
 
 /** Recompute arb leg stakes on $1000 so stale $100 cache/API payloads don't paint tiny numbers. */
 function withArbBankroll(op: ToolsOpportunity): ToolsOpportunity {
@@ -97,8 +98,8 @@ function interleaveBoardKindsClient(ops: ToolsOpportunity[]): ToolsOpportunity[]
   return out;
 }
 
-type BoardTab = 'all' | 'arb' | 'middles' | 'ev' | 'bonus';
-type ToolCardId = 'all' | 'arb' | 'ev' | 'middles' | 'bonus';
+type BoardTab = 'all' | 'arb' | 'middles' | 'ev' | 'bonus' | 'breakeven';
+type ToolCardId = BoardTab;
 type MiddleSort = 'best' | 'gap' | 'risk' | 'profit';
 
 const MIDDLE_SORTS: { id: MiddleSort; label: string }[] = [
@@ -130,6 +131,13 @@ const TOOL_CARDS: { id: ToolCardId; short: string; title: string }[] = [
   { id: 'middles', short: 'MID', title: 'Middles' },
   { id: 'bonus', short: 'BF', title: 'Bonus Flipper' },
 ];
+
+/** Primary admin account only — appended when ToolsBoard gets showBreakEven. */
+const BREAK_EVEN_CARD: { id: ToolCardId; short: string; title: string } = {
+  id: 'breakeven',
+  short: 'B/E',
+  title: 'Break-Even Arb',
+};
 
 const KIND_META = {
   arb: {
@@ -380,12 +388,17 @@ export function ToolsBoard({
   isDark,
   isPro = false,
   authReady = true,
+  showBreakEven = false,
 }: {
   isDark: boolean;
   isPro?: boolean;
   authReady?: boolean;
+  /** Primary admin account only: adds the Break-Even Arb tab. */
+  showBreakEven?: boolean;
 }) {
-  const [tab, setTab] = useState<BoardTab>('all');
+  const [selectedTab, setTab] = useState<BoardTab>('all');
+  const tab: BoardTab = selectedTab === 'breakeven' && !showBreakEven ? 'all' : selectedTab;
+  const [breakEvenStake, setBreakEvenStake] = useState(BREAK_EVEN_DEFAULT_STAKE);
   const [middleSort, setMiddleSort] = useState<MiddleSort>('best');
   const [ops, setOps] = useState<ToolsOpportunity[]>(() => normalizeOps(readToolsOpsCache() ?? []));
   const [flips, setFlips] = useState<ToolsBonusFlip[]>([]);
@@ -530,6 +543,10 @@ export function ToolsBoard({
     if (tab === 'arb' || tab === 'ev') {
       return ranked(ops.filter((o) => o.kind === tab));
     }
+    if (tab === 'breakeven') {
+      // Win % × win chance works out to the arb margin, so this ranks on both together.
+      return ranked(ops.filter((o) => o.kind === 'arb'));
+    }
     return interleaveBoardKindsClient(
       ops.filter((o) => o.kind === 'arb' || o.kind === 'middles' || o.kind === 'ev')
     );
@@ -630,7 +647,7 @@ export function ToolsBoard({
         }`}
       >
         <nav className="-mb-px flex flex-wrap gap-1" aria-label="Tools">
-          {TOOL_CARDS.map((t) => {
+          {(showBreakEven ? [...TOOL_CARDS, BREAK_EVEN_CARD] : TOOL_CARDS).map((t) => {
             const active = tab === t.id;
             return (
               <button
@@ -701,6 +718,34 @@ export function ToolsBoard({
         </div>
       ) : null}
 
+      {tab === 'breakeven' ? (
+        <section className={`mb-4 flex flex-wrap items-end justify-between gap-3 rounded-xl border p-4 ${card}`}>
+          <div className="min-w-0">
+            <h2 className={`text-base font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Break-Even Arb</h2>
+            <p className={`mt-0.5 text-sm ${muted}`}>
+              One side gets your money back, the other side takes all of the margin.
+            </p>
+          </div>
+          <label className="block w-40">
+            <span className={`text-[10px] font-medium uppercase tracking-wide ${muted}`}>Total stake</span>
+            <div className="relative mt-1.5">
+              <span className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm ${muted}`}>$</span>
+              <input
+                type="number"
+                min={1}
+                step="any"
+                inputMode="decimal"
+                value={breakEvenStake}
+                onChange={(e) => setBreakEvenStake(e.target.value)}
+                className={`w-full rounded-lg border py-2.5 pl-7 pr-3 text-sm outline-none ${
+                  isDark ? 'border-white/10 bg-black/25 text-white' : 'border-gray-200 bg-white text-gray-900'
+                }`}
+              />
+            </div>
+          </label>
+        </section>
+      ) : null}
+
       {error ? <p className="mb-4 text-sm text-red-400">{error}</p> : null}
 
       {tab === 'bonus' ? (
@@ -733,9 +778,13 @@ export function ToolsBoard({
         </div>
       ) : (
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3">
-          {pagedOps.map((op) => (
-            <OpportunityCard key={op.id} op={op} isDark={isDark} />
-          ))}
+          {pagedOps.map((op) =>
+            tab === 'breakeven' ? (
+              <BreakEvenCard key={op.id} op={op} stake={Number(breakEvenStake)} isDark={isDark} />
+            ) : (
+              <OpportunityCard key={op.id} op={op} isDark={isDark} />
+            )
+          )}
         </div>
       )}
 
@@ -807,6 +856,102 @@ function cardStats(op: ToolsOpportunity): { label: string; value: string }[] {
     ];
   }
   return [];
+}
+
+/** Arb re-split so one leg returns the stake and the other takes the margin (admin only). */
+function BreakEvenCard({ op, stake, isDark }: { op: ToolsOpportunity; stake: number; isDark: boolean }) {
+  const meta = KIND_META.arb;
+  const [a, b] = op.legs;
+  if (!a || !b) return null;
+  // Upside goes on the shorter price, so the winning side is always the likelier one.
+  const upsideIsA = a.odds <= b.odds;
+  const upside = upsideIsA ? a : b;
+  const even = upsideIsA ? b : a;
+  const split = breakEvenStakes(upside.odds, even.odds, stake);
+  const muted = isDark ? 'text-slate-400' : 'text-gray-500';
+  const strong = isDark ? 'text-white' : 'text-gray-900';
+  const edge = isDark ? meta.edge : meta.edgeLight;
+  const stats = [
+    { label: 'Win', value: split ? `+$${split.upsideProfit.toFixed(2)}` : '—' },
+    { label: 'Win chance', value: split ? `~${Math.round(split.upsideChance * 100)}%` : '—' },
+    { label: 'Normal arb', value: `+${(op.edge * 100).toFixed(1)}%` },
+  ];
+  return (
+    <article className={`min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5 ${isDark ? meta.card : meta.cardLight}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${isDark ? meta.chip : meta.chipLight}`}>
+            {BREAK_EVEN_CARD.title}
+          </span>
+          <span className={`text-[11px] font-medium ${muted}`}>{sportLabel(op.sport)}</span>
+        </div>
+        <div className={`shrink-0 text-sm font-semibold tabular-nums ${edge}`}>
+          {split ? `$0 or +${(split.upsideRoi * 100).toFixed(1)}%` : '—'}
+        </div>
+      </div>
+
+      <MatchHeader
+        home={op.home}
+        away={op.away}
+        homeImageUrl={op.homeImageUrl}
+        awayImageUrl={op.awayImageUrl}
+        subjectName={op.subjectName}
+        subjectImageUrl={op.subjectImageUrl}
+        match={op.match}
+        market={op.market}
+        sport={op.sport}
+        isDark={isDark}
+      />
+
+      <div className="mt-3 grid min-w-0 grid-cols-3 gap-2">
+        {stats.map((stat) => (
+          <div
+            key={stat.label}
+            className={`min-w-0 rounded-lg border px-2 py-2 sm:px-3 ${isDark ? STAT_TILE.borderDark : STAT_TILE.borderLight}`}
+          >
+            <div
+              className={`text-[10px] font-medium uppercase tracking-wide ${
+                isDark ? STAT_TILE.labelDark : STAT_TILE.labelLight
+              }`}
+            >
+              {stat.label}
+            </div>
+            <div className={`mt-0.5 truncate text-sm font-semibold tabular-nums ${strong}`}>{stat.value}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 grid min-w-0 gap-1.5">
+        {[a, b].map((leg, i) => {
+          const isUpside = leg === upside;
+          const legStake = split ? (isUpside ? split.upsideStake : split.evenStake) : null;
+          return (
+            <div
+              key={i}
+              className={`min-w-0 overflow-hidden rounded-lg border px-3 py-2.5 ${isDark ? meta.leg : meta.legLight}`}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                  <BookmakerLogo bookKey={leg.bookKey || leg.book} className="h-5 w-5 shrink-0 rounded object-contain" />
+                  <span className="block min-w-0 truncate text-sm">
+                    <span className={muted}>{leg.book}</span>
+                    <span className={`font-semibold ${strong}`}> {legSelectionLabel(leg.selection || '', op.market || '')}</span>
+                  </span>
+                </span>
+                <span className={`shrink-0 text-base font-semibold tabular-nums ${strong}`}>{leg.odds.toFixed(2)}</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2 text-xs tabular-nums">
+                <span className={muted}>{legStake != null ? `Stake $${legStake.toFixed(2)}` : 'Enter a stake'}</span>
+                <span className={isUpside ? `font-semibold ${edge}` : muted}>
+                  {isUpside ? (split ? `Wins +$${split.upsideProfit.toFixed(2)}` : 'Wins') : 'Breaks even'}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </article>
+  );
 }
 
 function OpportunityCard({ op, isDark }: { op: ToolsOpportunity; isDark: boolean }) {

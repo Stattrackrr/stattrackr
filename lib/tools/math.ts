@@ -27,6 +27,43 @@ export function arbStakes(
 }
 
 /**
+ * Skewed arb: same two bets, but one side only returns the full stake and the other
+ * side collects all of the margin. Needs a real arb (1/a + 1/b < 1), otherwise one
+ * side has to lose. Average return matches the equalised arb; only the spread changes.
+ * The break-even stake rounds up to the cent so that side never lands below zero.
+ */
+export function breakEvenStakes(
+  upsideOdds: number,
+  evenOdds: number,
+  bankroll: number
+): {
+  upsideStake: number;
+  evenStake: number;
+  upsideProfit: number;
+  evenProfit: number;
+  upsideRoi: number;
+  /** Upside win chance implied by the two prices with the margin removed. */
+  upsideChance: number;
+} | null {
+  if (!(upsideOdds > 1 && evenOdds > 1 && bankroll > 0 && Number.isFinite(bankroll))) return null;
+  const inv = 1 / upsideOdds + 1 / evenOdds;
+  if (!(inv < 1)) return null;
+  const evenStake = Math.ceil((bankroll / evenOdds) * 100 - 1e-6) / 100;
+  const upsideStake = round2(bankroll - evenStake);
+  const upsideProfit = round2(upsideStake * upsideOdds - bankroll);
+  // Tiny stakes on thin arbs can lose the whole margin to cent rounding.
+  if (!(upsideStake > 0 && upsideProfit > 0)) return null;
+  return {
+    upsideStake,
+    evenStake,
+    upsideProfit,
+    evenProfit: round2(evenStake * evenOdds - bankroll),
+    upsideRoi: upsideProfit / bankroll,
+    upsideChance: 1 / upsideOdds / inv,
+  };
+}
+
+/**
  * Bonus bet at o1 (stake not returned), hedge cash at o2:
  *   H = B(o1-1)/o2
  *   locked cash = B(o1-1)(o2-1)/o2

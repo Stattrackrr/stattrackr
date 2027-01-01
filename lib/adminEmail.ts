@@ -24,6 +24,11 @@ function toolsAdminEmails(): Set<string> {
   return new Set([...TOOLS_ADMIN_EMAILS, ...fromEnv]);
 }
 
+/** The one primary admin account — no env extras, no Tools-only admins. */
+export function isPrimaryAdminEmail(email: string | null | undefined): boolean {
+  return (email ?? '').trim().toLowerCase() === DATA_ADMIN_EMAIL;
+}
+
 /** Full admin (AI picks, data, etc.) — primary account only (+ optional env). */
 export function isDataAdminEmail(email: string | null | undefined): boolean {
   const normalized = (email ?? '').trim().toLowerCase();

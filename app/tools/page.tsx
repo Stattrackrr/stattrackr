@@ -14,7 +14,7 @@ import { ProUpgradeHost } from '@/components/ProFeatureLock';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useViewerProfile } from '@/hooks/useViewerProfile';
 import { DEFAULT_ODDS_FORMAT, readOddsFormatPreference } from '@/lib/currencyUtils';
-import { isToolsAdminEmail } from '@/lib/adminEmail';
+import { isPrimaryAdminEmail, isToolsAdminEmail } from '@/lib/adminEmail';
 import { supabase } from '@/lib/supabaseClient';
 import { ToolsBoard } from './ToolsBoard';
 
@@ -152,6 +152,7 @@ export default function ToolsPage() {
                   isDark={shellDark}
                   isPro={isPro || isAdmin}
                   authReady={subscriptionChecked}
+                  showBreakEven={isPrimaryAdminEmail(userEmail)}
                 />
               </div>
             </div>
