@@ -418,6 +418,8 @@ export function ToolsBoard({
   const [bonusLoading, setBonusLoading] = useState(false);
   /** Freshest book as-of from the shared Redis backpack (not the Tools rescan clock). */
   const [boardScannedAt, setBoardScannedAt] = useState<string | null>(null);
+  /** When this browser last finished loading the board (B/E panel). */
+  const [refreshedAt, setRefreshedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [proRequired, setProRequired] = useState(false);
   const bootstrappedRef = useRef(false);
@@ -477,6 +479,7 @@ export function ToolsBoard({
       writeToolsOpsCache(next);
       const scannedAt = typeof json?.meta?.scannedAt === 'string' ? json.meta.scannedAt : null;
       setBoardScannedAt(scannedAt);
+      setRefreshedAt(Date.now());
     } catch (e) {
       if (!quiet || !opsLenRef.current) {
         setError(e instanceof Error ? e.message : 'Could not load tools.');
@@ -694,14 +697,17 @@ export function ToolsBoard({
         <div className="flex flex-wrap items-center gap-2">
           {boardAgeLabel ? <span className={`text-[11px] tabular-nums ${muted}`}>{boardAgeLabel}</span> : null}
           <ToolsArbAlertsButton />
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => (tab === 'bonus' ? void loadBonus() : void loadOpportunities({ fresh: true }))}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${pillIdle} disabled:opacity-50`}
-          >
-            {loading ? 'Updating…' : 'Refresh'}
-          </button>
+          {/* B/E has its own bigger Refresh next to the stake. */}
+          {tab !== 'breakeven' ? (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => (tab === 'bonus' ? void loadBonus() : void loadOpportunities({ fresh: true }))}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${pillIdle} disabled:opacity-50`}
+            >
+              {loading ? 'Updating…' : 'Refresh'}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -739,6 +745,9 @@ export function ToolsBoard({
           setStake={setBreakEvenStake}
           total={breakEvenTotal}
           count={boardOps.length}
+          loading={loading}
+          refreshedAt={refreshedAt}
+          onRefresh={() => void loadOpportunities({ fresh: true })}
         />
       ) : null}
 
@@ -876,6 +885,9 @@ function BreakEvenHeader({
   setStake,
   total,
   count,
+  loading,
+  refreshedAt,
+  onRefresh,
 }: {
   isDark: boolean;
   card: string;
@@ -884,10 +896,13 @@ function BreakEvenHeader({
   setStake: (value: string) => void;
   total: number;
   count: number;
+  loading: boolean;
+  refreshedAt: number | null;
+  onRefresh: () => void;
 }) {
   const strong = isDark ? 'text-white' : 'text-gray-900';
   return (
-    <section className={`mb-4 rounded-2xl border p-4 sm:p-5 ${card}`}>
+    <section className={`mb-4 rounded-2xl border p-4 sm:p-5 lg:sticky lg:top-0 lg:z-20 ${card}`}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <h2 className={`text-lg font-semibold tracking-tight ${strong}`}>{BREAK_EVEN_CARD.title}</h2>
@@ -899,25 +914,46 @@ function BreakEvenHeader({
             . Stakes are in ${BREAK_EVEN_STAKE_STEP} steps.{count ? ` ${count} available now.` : ''}
           </p>
         </div>
-        <label className="block w-full sm:w-52">
-          <span className={`text-xs font-medium ${muted}`}>Total stake per card</span>
-          <div className="relative mt-1.5">
-            <span className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-semibold ${muted}`}>
-              $
-            </span>
-            <input
-              type="number"
-              min={BREAK_EVEN_STAKE_STEP}
-              step={BREAK_EVEN_STAKE_STEP}
-              inputMode="numeric"
-              value={stake}
-              onChange={(e) => setStake(e.target.value)}
-              className={`w-full rounded-xl border py-2.5 pl-9 pr-3 text-xl font-semibold tabular-nums outline-none focus:border-emerald-500 ${
-                isDark ? 'border-white/15 bg-black/30 text-white' : 'border-gray-300 bg-white text-gray-900'
+        <div className="w-full sm:w-auto">
+          <div className="flex items-end gap-2.5">
+            <label className="block min-w-0 flex-1 sm:w-44 sm:flex-none">
+              <span className={`text-xs font-medium ${muted}`}>Total stake per card</span>
+              <div className="relative mt-1.5">
+                <span className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-semibold ${muted}`}>
+                  $
+                </span>
+                <input
+                  type="number"
+                  min={BREAK_EVEN_STAKE_STEP}
+                  step={BREAK_EVEN_STAKE_STEP}
+                  inputMode="numeric"
+                  value={stake}
+                  onChange={(e) => setStake(e.target.value)}
+                  className={`w-full rounded-xl border py-2.5 pl-9 pr-3 text-xl font-semibold tabular-nums outline-none focus:border-emerald-500 ${
+                    isDark ? 'border-white/15 bg-black/30 text-white' : 'border-gray-300 bg-white text-gray-900'
+                  }`}
+                />
+              </div>
+            </label>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onRefresh}
+              className={`min-w-[7rem] shrink-0 rounded-xl border border-transparent px-4 py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                isDark ? 'bg-white text-gray-900 hover:bg-slate-100' : 'bg-gray-900 text-white hover:bg-gray-800'
               }`}
-            />
+            >
+              {loading ? 'Updating…' : 'Refresh'}
+            </button>
           </div>
-        </label>
+          <p className={`mt-1.5 text-xs tabular-nums ${muted}`} aria-live="polite">
+            {loading
+              ? 'Checking for new prices…'
+              : refreshedAt
+                ? `Last refreshed ${new Date(refreshedAt).toLocaleTimeString('en-AU')}`
+                : 'Not refreshed yet'}
+          </p>
+        </div>
       </div>
     </section>
   );
