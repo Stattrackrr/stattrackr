@@ -30,12 +30,17 @@ export function arbStakes(
  * Skewed arb: same two bets, but one side only returns the full stake and the other
  * side collects all of the margin. Needs a real arb (1/a + 1/b < 1), otherwise one
  * side has to lose. Average return matches the equalised arb; only the spread changes.
- * The break-even stake rounds up to the cent so that side never lands below zero.
+ * maxLoss (fraction of the bankroll) lets the other side lose that much for a bigger win.
+ * That side's stake rounds up to stakeStep so it never loses more than maxLoss. Pass a
+ * bankroll that is a multiple of stakeStep and both stakes land on the step. A big step can
+ * push evenProfit above zero, or leave no win on the upside (returns null).
  */
 export function breakEvenStakes(
   upsideOdds: number,
   evenOdds: number,
-  bankroll: number
+  bankroll: number,
+  maxLoss = 0,
+  stakeStep = 0.01
 ): {
   upsideStake: number;
   evenStake: number;
@@ -48,10 +53,11 @@ export function breakEvenStakes(
   if (!(upsideOdds > 1 && evenOdds > 1 && bankroll > 0 && Number.isFinite(bankroll))) return null;
   const inv = 1 / upsideOdds + 1 / evenOdds;
   if (!(inv < 1)) return null;
-  const evenStake = Math.ceil((bankroll / evenOdds) * 100 - 1e-6) / 100;
+  if (!(maxLoss >= 0 && maxLoss < 1 && stakeStep > 0)) return null;
+  const evenStake = round2(Math.ceil((bankroll * (1 - maxLoss)) / evenOdds / stakeStep - 1e-6) * stakeStep);
   const upsideStake = round2(bankroll - evenStake);
   const upsideProfit = round2(upsideStake * upsideOdds - bankroll);
-  // Tiny stakes on thin arbs can lose the whole margin to cent rounding.
+  // Small bankrolls on thin arbs can lose the whole margin to stake rounding.
   if (!(upsideStake > 0 && upsideProfit > 0)) return null;
   return {
     upsideStake,
@@ -61,6 +67,14 @@ export function breakEvenStakes(
     upsideRoi: upsideProfit / bankroll,
     upsideChance: 1 / upsideOdds / inv,
   };
+}
+
+/** Put the upside on the longer price (bigger win) unless its implied chance is under minChance. */
+export function breakEvenUpsideIsA(oddsA: number, oddsB: number, minChance: number): boolean {
+  const chanceA = 1 / oddsA / (1 / oddsA + 1 / oddsB);
+  const aIsLonger = oddsA >= oddsB;
+  const longerChance = aIsLonger ? chanceA : 1 - chanceA;
+  return longerChance >= minChance ? aIsLonger : !aIsLonger;
 }
 
 /**

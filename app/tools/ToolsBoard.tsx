@@ -11,7 +11,7 @@ import { openProUpgrade } from '@/components/ProFeatureLock';
 import { ToolsArbAlertsButton } from '@/components/tools/ToolsArbAlertsButton';
 import { TOOLS_SOFT_BOOKS, displayBook } from '@/lib/tools/books';
 import { readToolsOpsCache, writeToolsOpsCache } from '@/lib/tools/clientCache';
-import { arbStakes, breakEvenStakes } from '@/lib/tools/math';
+import { arbStakes, breakEvenStakes, breakEvenUpsideIsA } from '@/lib/tools/math';
 import { clientNbaLogo, clientNblLogo, clientNflHeadshot, clientNflLogo } from '@/lib/tools/mediaClient';
 import type { ToolsBonusFlip, ToolsOpportunity } from '@/lib/tools/types';
 import { supabase } from '@/lib/supabaseClient';
@@ -19,6 +19,12 @@ import { BonusFlipSkeletonGrid, ToolsBoardSkeleton, ToolsOpsSkeletonGrid } from 
 
 const ARB_BANKROLL = 1000;
 const BREAK_EVEN_DEFAULT_STAKE = '500';
+/** Most the non-winning side may lose, as a fraction of the total stake ($10 on $500). */
+const BREAK_EVEN_MAX_LOSS = 0.02;
+/** Both stakes are whole multiples of this. */
+const BREAK_EVEN_STAKE_STEP = 5;
+/** Never put the win on a side less likely than this. */
+const BREAK_EVEN_MIN_CHANCE = 0.4;
 
 /** Recompute arb leg stakes on $1000 so stale $100 cache/API payloads don't paint tiny numbers. */
 function withArbBankroll(op: ToolsOpportunity): ToolsOpportunity {
@@ -337,6 +343,7 @@ function MatchHeader({
   market,
   sport,
   isDark,
+  wrapTitle = false,
 }: {
   home: string;
   away: string;
@@ -348,7 +355,10 @@ function MatchHeader({
   market: string;
   sport: string;
   isDark: boolean;
+  /** Show the full title over several lines instead of cutting it off. */
+  wrapTitle?: boolean;
 }) {
+  const titleFit = wrapTitle ? 'break-words' : 'truncate';
   const homeName = home || match.split(/\s+vs\s+/i)[0]?.trim() || match;
   const awayName = away || match.split(/\s+vs\s+/i)[1]?.trim() || match;
   // Player props: one headshot + player market title; match stays as context.
@@ -362,7 +372,7 @@ function MatchHeader({
           isDark={isDark}
         />
         <div className="min-w-0 flex-1">
-          <h2 className={`truncate text-base font-semibold tracking-tight sm:text-lg ${isDark ? 'text-white' : 'text-gray-900'}`}>
+          <h2 className={`${titleFit} text-base font-semibold tracking-tight sm:text-lg ${isDark ? 'text-white' : 'text-gray-900'}`}>
             {market}
           </h2>
           <p className={`mt-0.5 truncate text-sm ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>{match}</p>
@@ -374,7 +384,7 @@ function MatchHeader({
     <div className="mt-3 flex items-center gap-3">
       <ToolsSideAvatarRetry sport={sport} name={homeName} provided={homeImageUrl} isDark={isDark} />
       <div className="min-w-0 flex-1">
-        <h2 className={`truncate text-base font-semibold tracking-tight sm:text-lg ${isDark ? 'text-white' : 'text-gray-900'}`}>
+        <h2 className={`${titleFit} text-base font-semibold tracking-tight sm:text-lg ${isDark ? 'text-white' : 'text-gray-900'}`}>
           {match}
         </h2>
         <p className={`mt-0.5 text-sm ${isDark ? 'text-slate-400' : 'text-gray-500'}`}>{market}</p>
@@ -399,6 +409,8 @@ export function ToolsBoard({
   const [selectedTab, setTab] = useState<BoardTab>('all');
   const tab: BoardTab = selectedTab === 'breakeven' && !showBreakEven ? 'all' : selectedTab;
   const [breakEvenStake, setBreakEvenStake] = useState(BREAK_EVEN_DEFAULT_STAKE);
+  // Rounded down so the two stakes never add up to more than was typed.
+  const breakEvenTotal = Math.floor((Number(breakEvenStake) || 0) / BREAK_EVEN_STAKE_STEP) * BREAK_EVEN_STAKE_STEP;
   const [middleSort, setMiddleSort] = useState<MiddleSort>('best');
   const [ops, setOps] = useState<ToolsOpportunity[]>(() => normalizeOps(readToolsOpsCache() ?? []));
   const [flips, setFlips] = useState<ToolsBonusFlip[]>([]);
@@ -544,13 +556,13 @@ export function ToolsBoard({
       return ranked(ops.filter((o) => o.kind === tab));
     }
     if (tab === 'breakeven') {
-      // Win % × win chance works out to the arb margin, so this ranks on both together.
-      return ranked(ops.filter((o) => o.kind === 'arb'));
+      // Win and loss weighted by chance average out to the arb margin, so this ranks on all of it.
+      return ranked(ops.filter((o) => o.kind === 'arb' && breakEvenSplit(o, breakEvenTotal)));
     }
     return interleaveBoardKindsClient(
       ops.filter((o) => o.kind === 'arb' || o.kind === 'middles' || o.kind === 'ev')
     );
-  }, [ops, tab, middleSort]);
+  }, [ops, tab, middleSort, breakEvenTotal]);
 
   const listCount = tab === 'bonus' ? flips.length : boardOps.length;
   const totalPages = Math.max(1, Math.ceil(listCount / pageSize));
@@ -719,31 +731,15 @@ export function ToolsBoard({
       ) : null}
 
       {tab === 'breakeven' ? (
-        <section className={`mb-4 flex flex-wrap items-end justify-between gap-3 rounded-xl border p-4 ${card}`}>
-          <div className="min-w-0">
-            <h2 className={`text-base font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>Break-Even Arb</h2>
-            <p className={`mt-0.5 text-sm ${muted}`}>
-              One side gets your money back, the other side takes all of the margin.
-            </p>
-          </div>
-          <label className="block w-40">
-            <span className={`text-[10px] font-medium uppercase tracking-wide ${muted}`}>Total stake</span>
-            <div className="relative mt-1.5">
-              <span className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm ${muted}`}>$</span>
-              <input
-                type="number"
-                min={1}
-                step="any"
-                inputMode="decimal"
-                value={breakEvenStake}
-                onChange={(e) => setBreakEvenStake(e.target.value)}
-                className={`w-full rounded-lg border py-2.5 pl-7 pr-3 text-sm outline-none ${
-                  isDark ? 'border-white/10 bg-black/25 text-white' : 'border-gray-200 bg-white text-gray-900'
-                }`}
-              />
-            </div>
-          </label>
-        </section>
+        <BreakEvenHeader
+          isDark={isDark}
+          card={card}
+          muted={muted}
+          stake={breakEvenStake}
+          setStake={setBreakEvenStake}
+          total={breakEvenTotal}
+          count={boardOps.length}
+        />
       ) : null}
 
       {error ? <p className="mb-4 text-sm text-red-400">{error}</p> : null}
@@ -774,13 +770,19 @@ export function ToolsBoard({
         <ToolsOpsSkeletonGrid isDark={isDark} />
       ) : boardOps.length === 0 ? (
         <div className={`rounded-xl border border-dashed px-6 py-14 text-center text-sm ${muted}`}>
-          No opportunities right now. Try Refresh.
+          {tab === 'breakeven' && ops.some((o) => o.kind === 'arb')
+            ? `No arb splits into $${BREAK_EVEN_STAKE_STEP} bets at this stake. Try a bigger total stake.`
+            : 'No opportunities right now. Try Refresh.'}
         </div>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3">
+        <div
+          className={`grid min-w-0 grid-cols-1 ${
+            tab === 'breakeven' ? 'gap-4 xl:grid-cols-2' : 'gap-3 sm:grid-cols-2 sm:gap-3'
+          }`}
+        >
           {pagedOps.map((op) =>
             tab === 'breakeven' ? (
-              <BreakEvenCard key={op.id} op={op} stake={Number(breakEvenStake)} isDark={isDark} />
+              <BreakEvenCard key={op.id} op={op} total={breakEvenTotal} isDark={isDark} />
             ) : (
               <OpportunityCard key={op.id} op={op} isDark={isDark} />
             )
@@ -858,98 +860,260 @@ function cardStats(op: ToolsOpportunity): { label: string; value: string }[] {
   return [];
 }
 
-/** Arb re-split so one leg returns the stake and the other takes the margin (admin only). */
-function BreakEvenCard({ op, stake, isDark }: { op: ToolsOpportunity; stake: number; isDark: boolean }) {
-  const meta = KIND_META.arb;
+function money(value: number): string {
+  return `$${Math.abs(value).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function signedMoney(value: number): string {
+  return `${value < 0 ? '-' : '+'}${money(value)}`;
+}
+
+function BreakEvenHeader({
+  isDark,
+  card,
+  muted,
+  stake,
+  setStake,
+  total,
+  count,
+}: {
+  isDark: boolean;
+  card: string;
+  muted: string;
+  stake: string;
+  setStake: (value: string) => void;
+  total: number;
+  count: number;
+}) {
+  const strong = isDark ? 'text-white' : 'text-gray-900';
+  return (
+    <section className={`mb-4 rounded-2xl border p-4 sm:p-5 ${card}`}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className={`text-lg font-semibold tracking-tight ${strong}`}>{BREAK_EVEN_CARD.title}</h2>
+          <p className={`mt-1 text-sm ${muted}`}>
+            Place both bets. One wins bigger, the other loses no more than{' '}
+            <span className={`font-semibold ${strong}`}>
+              {total > 0 ? money(total * BREAK_EVEN_MAX_LOSS) : `${BREAK_EVEN_MAX_LOSS * 100}%`}
+            </span>
+            . Stakes are in ${BREAK_EVEN_STAKE_STEP} steps.{count ? ` ${count} available now.` : ''}
+          </p>
+        </div>
+        <label className="block w-full sm:w-52">
+          <span className={`text-xs font-medium ${muted}`}>Total stake per card</span>
+          <div className="relative mt-1.5">
+            <span className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-semibold ${muted}`}>
+              $
+            </span>
+            <input
+              type="number"
+              min={BREAK_EVEN_STAKE_STEP}
+              step={BREAK_EVEN_STAKE_STEP}
+              inputMode="numeric"
+              value={stake}
+              onChange={(e) => setStake(e.target.value)}
+              className={`w-full rounded-xl border py-2.5 pl-9 pr-3 text-xl font-semibold tabular-nums outline-none focus:border-emerald-500 ${
+                isDark ? 'border-white/15 bg-black/30 text-white' : 'border-gray-300 bg-white text-gray-900'
+              }`}
+            />
+          </div>
+        </label>
+      </div>
+    </section>
+  );
+}
+
+/** "1d 4h 05m", "4h 05m 09s" or "5m 09s". */
+function countdownLabel(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const d = Math.floor(total / 86_400);
+  const h = Math.floor((total % 86_400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (d > 0) return `${d}d ${h}h ${pad(m)}m`;
+  if (h > 0) return `${h}h ${pad(m)}m ${pad(sec)}s`;
+  return `${m}m ${pad(sec)}s`;
+}
+
+/** Live countdown to the start. Amber in the last 30 minutes, red once under way. */
+function StartCountdown({ startMs, isDark }: { startMs: number; isDark: boolean }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (!(startMs > 0)) return null;
+  const left = startMs - now;
+  const tone =
+    left <= 0
+      ? isDark
+        ? 'text-rose-300'
+        : 'text-rose-700'
+      : left <= 30 * 60_000
+        ? isDark
+          ? 'text-amber-300'
+          : 'text-amber-700'
+        : isDark
+          ? 'text-slate-200'
+          : 'text-gray-700';
+  return (
+    <span
+      className={`text-xs font-semibold tabular-nums ${tone}`}
+      title={new Date(startMs).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+    >
+      {left <= 0 ? 'Started' : `Starts in ${countdownLabel(left)}`}
+    </span>
+  );
+}
+
+/** Which leg takes the win, and the two rounded stakes. Null when $5 stakes leave no win. */
+function breakEvenSplit(op: ToolsOpportunity, total: number) {
   const [a, b] = op.legs;
   if (!a || !b) return null;
-  // Upside goes on the shorter price, so the winning side is always the likelier one.
-  const upsideIsA = a.odds <= b.odds;
+  const upsideIsA = breakEvenUpsideIsA(a.odds, b.odds, BREAK_EVEN_MIN_CHANCE);
   const upside = upsideIsA ? a : b;
   const even = upsideIsA ? b : a;
-  const split = breakEvenStakes(upside.odds, even.odds, stake);
+  const split = breakEvenStakes(upside.odds, even.odds, total, BREAK_EVEN_MAX_LOSS, BREAK_EVEN_STAKE_STEP);
+  return split ? { ...split, upside, even } : null;
+}
+
+/** Arb re-split so one leg takes a bigger win and the other loses at most 2% (admin only). */
+function BreakEvenCard({ op, total, isDark }: { op: ToolsOpportunity; total: number; isDark: boolean }) {
+  const split = breakEvenSplit(op, total);
+  if (!split) return null;
+  const { upside, even } = split;
+  const winChance = Math.round(split.upsideChance * 100);
+  // Rounding up to $5 can leave the second bet at break-even or a small win too.
+  const canLose = split.evenProfit < 0;
+  const diff = split.upsideProfit - (canLose ? -split.evenProfit : 0);
+
   const muted = isDark ? 'text-slate-400' : 'text-gray-500';
   const strong = isDark ? 'text-white' : 'text-gray-900';
-  const edge = isDark ? meta.edge : meta.edgeLight;
-  const stats = [
-    { label: 'Win', value: split ? `+$${split.upsideProfit.toFixed(2)}` : '—' },
-    { label: 'Win chance', value: split ? `~${Math.round(split.upsideChance * 100)}%` : '—' },
-    { label: 'Normal arb', value: `+${(op.edge * 100).toFixed(1)}%` },
+  const green = isDark ? 'text-emerald-300' : 'text-emerald-700';
+  const red = isDark ? 'text-rose-300' : 'text-rose-700';
+  const divide = isDark ? 'border-white/10' : 'border-gray-200';
+
+  const bets = [
+    {
+      leg: upside,
+      stake: split.upsideStake,
+      result: split.upsideProfit,
+      chance: winChance,
+      tone: green,
+      box: isDark ? 'border-emerald-400/30 bg-emerald-400/[0.06]' : 'border-emerald-200 bg-emerald-50/60',
+    },
+    {
+      leg: even,
+      stake: split.evenStake,
+      result: split.evenProfit,
+      chance: 100 - winChance,
+      tone: canLose ? red : green,
+      box: isDark ? 'border-white/10 bg-black/25' : 'border-gray-200 bg-gray-50',
+    },
   ];
+
+  const summary = [
+    { label: 'Win', value: signedMoney(split.upsideProfit), tone: green },
+    { label: 'Loss', value: canLose ? signedMoney(split.evenProfit) : 'None', tone: canLose ? red : strong },
+    { label: 'Difference', value: signedMoney(diff), tone: diff < 0 ? red : strong },
+  ];
+
   return (
-    <article className={`min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5 ${isDark ? meta.card : meta.cardLight}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${isDark ? meta.chip : meta.chipLight}`}>
-            {BREAK_EVEN_CARD.title}
-          </span>
-          <span className={`text-[11px] font-medium ${muted}`}>{sportLabel(op.sport)}</span>
+    <article className={`min-w-0 overflow-hidden rounded-2xl border ${isDark ? 'border-white/10 bg-[#0a1524]' : 'border-gray-200 bg-white'}`}>
+      <div className="p-4 sm:px-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 pt-1">
+            <span className={`text-xs font-medium ${muted}`}>{sportLabel(op.sport)}</span>
+            <StartCountdown startMs={op.startMs} isDark={isDark} />
+          </div>
+          <div className="shrink-0 text-right">
+            <div className={`text-2xl font-bold leading-none tracking-tight tabular-nums ${green}`}>
+              +{(split.upsideRoi * 100).toFixed(1)}%
+            </div>
+            <div className={`mt-1 text-xs ${muted}`}>profit if it wins</div>
+          </div>
         </div>
-        <div className={`shrink-0 text-sm font-semibold tabular-nums ${edge}`}>
-          {split ? `$0 or +${(split.upsideRoi * 100).toFixed(1)}%` : '—'}
+        <MatchHeader
+          home={op.home}
+          away={op.away}
+          homeImageUrl={op.homeImageUrl}
+          awayImageUrl={op.awayImageUrl}
+          subjectName={op.subjectName}
+          subjectImageUrl={op.subjectImageUrl}
+          match={op.match}
+          market={op.market}
+          sport={op.sport}
+          isDark={isDark}
+          wrapTitle
+        />
+
+        <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+          {bets.map((bet, i) => (
+            <div key={i} className={`min-w-0 rounded-xl border p-3.5 ${bet.box}`}>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <BookmakerLogo
+                  bookKey={bet.leg.bookKey || bet.leg.book}
+                  className="h-8 w-8 shrink-0 rounded-lg object-contain"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className={`truncate text-sm font-semibold ${strong}`}>{bet.leg.book}</div>
+                  <div className={`text-xs ${muted}`}>Bet {i + 1}</div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className={`text-lg font-semibold leading-tight tabular-nums ${strong}`}>{bet.leg.odds.toFixed(2)}</div>
+                  <div className={`text-xs ${muted}`}>odds</div>
+                </div>
+              </div>
+
+              <div className={`mt-3 break-words text-sm font-medium ${strong}`}>
+                {legSelectionLabel(bet.leg.selection || '', op.market || '')}
+              </div>
+
+              <div className="mt-2">
+                <div className={`text-xs ${muted}`}>Stake</div>
+                <div className={`text-2xl font-bold leading-tight tracking-tight tabular-nums ${strong}`}>
+                  ${bet.stake.toLocaleString('en-AU')}
+                </div>
+              </div>
+
+              <div className={`mt-3 flex items-baseline justify-between gap-2 border-t pt-2.5 text-sm ${divide}`}>
+                <span className={muted}>If this lands ({bet.chance}%)</span>
+                <span className={`font-semibold tabular-nums ${bet.tone}`}>
+                  {signedMoney(bet.result)}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4">
+          <div className="flex items-baseline justify-between gap-2 text-sm font-semibold tabular-nums">
+            <span className={green}>{winChance}% chance to win</span>
+            <span className={canLose ? red : muted}>
+              {100 - winChance}% {canLose ? 'to lose' : `for ${signedMoney(split.evenProfit)}`}
+            </span>
+          </div>
+          <div className="mt-1.5 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+            <div className="bg-emerald-500" style={{ width: `${winChance}%` }} />
+            <div
+              className={`flex-1 ${
+                canLose ? (isDark ? 'bg-rose-400/70' : 'bg-rose-400') : isDark ? 'bg-slate-600' : 'bg-gray-300'
+              }`}
+            />
+          </div>
+          <p className={`mt-1.5 text-xs ${muted}`}>Worked out from the two odds, not a model.</p>
         </div>
       </div>
 
-      <MatchHeader
-        home={op.home}
-        away={op.away}
-        homeImageUrl={op.homeImageUrl}
-        awayImageUrl={op.awayImageUrl}
-        subjectName={op.subjectName}
-        subjectImageUrl={op.subjectImageUrl}
-        match={op.match}
-        market={op.market}
-        sport={op.sport}
-        isDark={isDark}
-      />
-
-      <div className="mt-3 grid min-w-0 grid-cols-3 gap-2">
-        {stats.map((stat) => (
-          <div
-            key={stat.label}
-            className={`min-w-0 rounded-lg border px-2 py-2 sm:px-3 ${isDark ? STAT_TILE.borderDark : STAT_TILE.borderLight}`}
-          >
-            <div
-              className={`text-[10px] font-medium uppercase tracking-wide ${
-                isDark ? STAT_TILE.labelDark : STAT_TILE.labelLight
-              }`}
-            >
-              {stat.label}
-            </div>
-            <div className={`mt-0.5 truncate text-sm font-semibold tabular-nums ${strong}`}>{stat.value}</div>
+      <dl className={`grid grid-cols-3 border-t ${divide} ${isDark ? 'bg-black/20' : 'bg-gray-50'}`}>
+        {summary.map((item, i) => (
+          <div key={item.label} className={`min-w-0 px-3 py-3 sm:px-5 ${i ? `border-l ${divide}` : ''}`}>
+            <dt className={`text-xs ${muted}`}>{item.label}</dt>
+            <dd className={`mt-0.5 truncate text-base font-bold tabular-nums sm:text-lg ${item.tone}`}>{item.value}</dd>
           </div>
         ))}
-      </div>
-
-      <div className="mt-3 grid min-w-0 gap-1.5">
-        {[a, b].map((leg, i) => {
-          const isUpside = leg === upside;
-          const legStake = split ? (isUpside ? split.upsideStake : split.evenStake) : null;
-          return (
-            <div
-              key={i}
-              className={`min-w-0 overflow-hidden rounded-lg border px-3 py-2.5 ${isDark ? meta.leg : meta.legLight}`}
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                  <BookmakerLogo bookKey={leg.bookKey || leg.book} className="h-5 w-5 shrink-0 rounded object-contain" />
-                  <span className="block min-w-0 truncate text-sm">
-                    <span className={muted}>{leg.book}</span>
-                    <span className={`font-semibold ${strong}`}> {legSelectionLabel(leg.selection || '', op.market || '')}</span>
-                  </span>
-                </span>
-                <span className={`shrink-0 text-base font-semibold tabular-nums ${strong}`}>{leg.odds.toFixed(2)}</span>
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-2 text-xs tabular-nums">
-                <span className={muted}>{legStake != null ? `Stake $${legStake.toFixed(2)}` : 'Enter a stake'}</span>
-                <span className={isUpside ? `font-semibold ${edge}` : muted}>
-                  {isUpside ? (split ? `Wins +$${split.upsideProfit.toFixed(2)}` : 'Wins') : 'Breaks even'}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      </dl>
     </article>
   );
 }

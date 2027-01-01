@@ -4,6 +4,7 @@ import {
   arbStakes,
   bonusFlip,
   breakEvenStakes,
+  breakEvenUpsideIsA,
   evFraction,
   middleExpected,
   middleStakes,
@@ -61,6 +62,53 @@ describe('tools math', () => {
       const s = breakEvenStakes(short, long, 100000)!;
       assert.ok(s.upsideChance >= 0.5);
       assert.ok(Math.abs(s.upsideChance * s.upsideRoi - arbStakes(short, long, 100000)!.roi) < 1e-5);
+    }
+  });
+
+  it('never loses more than the allowed 2%, and the average still matches the arb', () => {
+    for (const stake of [10, 37.5, 500, 12345]) {
+      for (const [a, b] of [[2.15, 1.95], [2.5, 1.8], [1.55, 2.9], [1.1, 15]] as const) {
+        const s = breakEvenStakes(a, b, stake, 0.02)!;
+        assert.ok(s.evenProfit >= -stake * 0.02 - 0.005, `${a}/${b} at ${stake}`);
+        assert.ok(s.upsideProfit > breakEvenStakes(a, b, stake)!.upsideProfit);
+      }
+    }
+    const s = breakEvenStakes(2.15, 1.95, 500, 0.02)!;
+    assert.equal(s.evenProfit, -9.98); // stake rounds up to the cent, so just inside $10
+    const avg = s.upsideChance * s.upsideProfit + (1 - s.upsideChance) * s.evenProfit;
+    assert.ok(Math.abs(avg - arbStakes(2.15, 1.95, 500)!.profit) < 0.02);
+  });
+
+  it('$5 stakes stay whole, add up, and keep the loss within 2%', () => {
+    for (const stake of [250, 500, 505, 1000, 5000]) {
+      for (const [a, b] of [[2.15, 1.95], [2.25, 1.87], [1.55, 2.9], [1.62, 2.7]] as const) {
+        const s = breakEvenStakes(a, b, stake, 0.02, 5);
+        if (!s) continue;
+        assert.equal(s.evenStake % 5, 0);
+        assert.equal(s.upsideStake % 5, 0);
+        assert.equal(s.evenStake + s.upsideStake, stake);
+        assert.ok(s.evenProfit >= -stake * 0.02, `${a}/${b} at ${stake}`);
+        assert.ok(s.upsideProfit > 0);
+        // Rounding moves money between the sides; the average still matches the arb.
+        const avg = s.upsideChance * s.upsideProfit + (1 - s.upsideChance) * s.evenProfit;
+        assert.ok(Math.abs(avg - arbStakes(a, b, stake)!.roi * stake) < 0.02);
+      }
+    }
+    const s = breakEvenStakes(2.15, 1.95, 500, 0.02, 5)!;
+    assert.deepEqual([s.upsideStake, s.evenStake, s.upsideProfit, s.evenProfit], [245, 255, 26.75, -2.75]);
+    assert.equal(breakEvenStakes(2.15, 1.95, 10, 0.02, 5), null); // too small to split in $5s
+  });
+
+  it('upside takes the longer price only at 40%+ chance', () => {
+    assert.equal(breakEvenUpsideIsA(2.15, 1.95, 0.4), true); // longer side 48%
+    assert.equal(breakEvenUpsideIsA(1.8, 2.5, 0.4), false); // longer side 42%
+    assert.equal(breakEvenUpsideIsA(1.55, 2.9, 0.4), true); // longer side 35%, so favourite
+    assert.equal(breakEvenUpsideIsA(7, 1.18, 0.4), false); // longshot, so favourite
+    for (let a = 1.05; a < 15; a += 0.05) {
+      for (let b = 1.05; b < 15; b += 0.05) {
+        const chanceA = 1 / a / (1 / a + 1 / b);
+        assert.ok((breakEvenUpsideIsA(a, b, 0.4) ? chanceA : 1 - chanceA) >= 0.4 - 1e-9);
+      }
     }
   });
 
