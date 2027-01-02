@@ -1,3 +1,4 @@
+import { memoizeName } from '@/lib/soccer/memoizeName';
 import { soccerTeamsMatch } from '@/lib/soccer/teamNameMatch';
 
 /** Generic tokens that must not alone decide a loose name match. */
@@ -24,8 +25,8 @@ const GENERIC_NAME_TOKENS = new Set([
   'sporting',
 ]);
 
-export function normSoccerName(value: string | null | undefined): string {
-  return String(value || '')
+export const normSoccerName = memoizeName((value) =>
+  value
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
@@ -36,8 +37,8 @@ export function normSoccerName(value: string | null | undefined): string {
       ' '
     )
     .replace(/\s+/g, ' ')
-    .trim();
-}
+    .trim()
+);
 
 export function slugifySoccerName(value: string | null | undefined): string {
   return String(value || '')

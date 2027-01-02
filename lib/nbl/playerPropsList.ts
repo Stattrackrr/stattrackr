@@ -40,7 +40,7 @@ import {
   getNblPulseScoreBoard,
   isPulsePlayerName,
   namesMatch,
-  pulseBooksByStat,
+  pulseBooksForPlayer,
   pulseMarketPlayerName,
   type PulseNblGame,
 } from '@/lib/nbl/pulseScore';
@@ -811,7 +811,7 @@ async function buildNblPlayerPropsList(): Promise<NblPlayerPropsListPayload> {
       ...new Set([...pulsePlayers(game), ...(snap ? snapshotPlayers(snap) : [])]),
     ].filter(isPulsePlayerName);
     considerGame(game, players, (player, stat) => {
-      const live = pulseBooksByStat(game, player)[stat] || [];
+      const live = pulseBooksForPlayer(game, player, stat);
       const fromSnap = snap ? booksFromSnapshot(snap, player, stat) : [];
       if (!live.length) return fromSnap;
       if (!booksHaveTwoWayOu(live) && booksHaveTwoWayOu(fromSnap)) return live;

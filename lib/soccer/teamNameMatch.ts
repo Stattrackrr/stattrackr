@@ -3,6 +3,8 @@
  * Odds boards ("Athletic Bilbao") often differ from API-Football ("Athletic Club").
  */
 
+import { memoizeName } from '@/lib/soccer/memoizeName';
+
 function normalizeToken(value: string | null | undefined): string {
   return String(value || '')
     .trim()
@@ -22,11 +24,7 @@ function collapseClubInitials(text: string): string {
     .trim();
 }
 
-/**
- * Canonical opponent / club key for equality checks.
- * Keep aliases aligned with Defense-tab DVP + props logo lookup.
- */
-export function normalizeSoccerOpponentKey(value: string | null | undefined): string {
+function computeSoccerOpponentKey(value: string): string {
   let text = collapseClubInitials(normalizeToken(value))
     .replace(/\b(fc|afc|cf|sc|sk|cfc|ac|as|ss|ud|cd|rc)\b/g, '')
     .replace(/\s+/g, ' ')
@@ -131,6 +129,12 @@ export function normalizeSoccerOpponentKey(value: string | null | undefined): st
   }
   return text;
 }
+
+/**
+ * Canonical opponent / club key for equality checks.
+ * Keep aliases aligned with Defense-tab DVP + props logo lookup.
+ */
+export const normalizeSoccerOpponentKey = memoizeName(computeSoccerOpponentKey);
 
 /** True when two club strings refer to the same side (odds name vs AF name). */
 export function soccerTeamsMatch(
