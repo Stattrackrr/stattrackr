@@ -19,6 +19,17 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 /**
+ * When each step stops starting API-Football work, measured from the start of the run. Every step
+ * keeps a share, and the boards built from the results still run inside maxDuration.
+ */
+const PRODUCT_BUDGET_MS = 125_000;
+const FEEDER_BUDGET_MS = 155_000;
+const CUP_BUDGET_MS = 185_000;
+const H2H_BUDGET_MS = 195_000;
+/** Stop starting new board builds here. Whatever is left is picked up by the next run. */
+const BUILD_BUDGET_MS = 255_000;
+
+/**
  * Incremental API-Football club warm → soccer:af:v1:* Redis.
  *
  * Default: all 11 domestics × 3 chart-history seasons (chips away pending fixtures).
@@ -50,6 +61,9 @@ async function handle(request: NextRequest) {
     const auth = authorizeCronRequest(request);
     if (!auth.authorized) return auth.response;
   }
+
+  const startedAt = Date.now();
+  const buildDeadlineAt = startedAt + BUILD_BUDGET_MS;
 
   const sp = request.nextUrl.searchParams;
   const parseBool = (key: string, defaultValue: boolean) => {
@@ -94,6 +108,7 @@ async function handle(request: NextRequest) {
       includeTeamStats: parseBool('includeTeamStats', true),
       force: parseBool('force', false),
       resetWarmed: parseBool('resetWarmed', false),
+      deadlineAt: startedAt + PRODUCT_BUDGET_MS,
     });
 
     const scopeLower = String(scope || 'all').trim().toLowerCase();
@@ -119,6 +134,7 @@ async function handle(request: NextRequest) {
           includeTeamStats: parseBool('includeTeamStats', true),
           force: parseBool('force', false),
           resetWarmed: parseBool('resetWarmed', false),
+          deadlineAt: startedAt + FEEDER_BUDGET_MS,
         })
       : null;
 
@@ -137,6 +153,7 @@ async function handle(request: NextRequest) {
           includeTeamStats: parseBool('includeTeamStats', true),
           force: parseBool('force', false),
           resetWarmed: parseBool('resetWarmed', false),
+          deadlineAt: startedAt + CUP_BUDGET_MS,
         })
       : null;
 
@@ -156,6 +173,7 @@ async function handle(request: NextRequest) {
           yearsBack: sp.get('h2hYearsBack')
             ? Number.parseInt(String(sp.get('h2hYearsBack')), 10)
             : Math.max(5, yearsBack ?? SOCCER_CHART_HISTORY_YEARS_COUNT),
+          deadlineAt: startedAt + H2H_BUDGET_MS,
         })
       : null;
 
@@ -176,6 +194,7 @@ async function handle(request: NextRequest) {
       ? await reconcileSoccerTeamResultsFromWarmed({
           scope: dvpSteScope,
           seasons: result.seasons,
+          deadlineAt: buildDeadlineAt,
         })
       : null;
 
@@ -185,6 +204,7 @@ async function handle(request: NextRequest) {
           scope: dvpSteScope,
           seasons: result.seasons,
           force: parseBool('forceSte', false) || Boolean(reconcile && reconcile.repaired > 0),
+          deadlineAt: buildDeadlineAt,
         })
       : null;
 
@@ -196,6 +216,7 @@ async function handle(request: NextRequest) {
           scope: dvpSteScope,
           seasons: [dvpSeason, dvpSeason - 1],
           force: parseBool('forceDvp', false),
+          deadlineAt: buildDeadlineAt,
         })
       : null;
 

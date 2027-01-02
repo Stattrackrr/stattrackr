@@ -140,6 +140,8 @@ export async function apiFootballFetch<T>(
       const res = await fetch(url.toString(), {
         headers: { 'x-apisports-key': apiKey(), Accept: 'application/json' },
         cache: 'no-store',
+        // A stalled request must not use up a cron's whole time limit.
+        signal: AbortSignal.timeout(20_000),
       });
       if (res.status === 429) {
         await new Promise((r) => setTimeout(r, 1500 * attempt));

@@ -9,6 +9,7 @@ import {
   soccerClubChartHistoryYears,
 } from '@/lib/soccer/clubLeagues';
 import { buildSoccerSteStatsPayload } from '@/lib/soccer/teamSteStats';
+import { isPastDeadline } from '@/lib/soccer/warmPacing';
 
 /** Windows used by Team Matchup (L5 / L10 / season) + Opponent Breakdown (season). */
 export const SOCCER_STE_WARM_WINDOWS = [0, 5, 10] as const;
@@ -18,6 +19,8 @@ export type SoccerSteWarmOptions = {
   /** Season years to warm (default: chart history years). */
   seasons?: number[] | null;
   yearsBack?: number | null;
+  /** Epoch ms after which no new league is started. */
+  deadlineAt?: number | null;
   windows?: number[] | null;
   force?: boolean;
 };
@@ -90,6 +93,7 @@ export async function warmSoccerSteStats(
 
   for (const season of seasons) {
     for (const league of leagues) {
+      if (isPastDeadline(options.deadlineAt)) break;
       for (const window of uniqueWindows) {
         const slot: SoccerSteWarmSlotResult = {
           leagueId: league.leagueId,

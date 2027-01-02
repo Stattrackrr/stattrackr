@@ -378,6 +378,12 @@ export async function readSoccerAfNextGame(teamId: number): Promise<SoccerAfNext
   return sharedCache.getJSON<SoccerAfNextGameCache>(soccerAfNextGameKey(teamId));
 }
 
+export async function readSoccerAfNextGameMany(
+  teamIds: number[]
+): Promise<Array<SoccerAfNextGameCache | null>> {
+  return sharedCache.getJSONMany<SoccerAfNextGameCache>(teamIds.map(soccerAfNextGameKey));
+}
+
 export async function writeSoccerAfNextGame(payload: SoccerAfNextGameCache): Promise<void> {
   await sharedCache.setJSON(soccerAfNextGameKey(payload.teamId), payload, NEXT_GAME_TTL);
 }

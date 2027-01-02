@@ -13,6 +13,7 @@ import {
   writeSoccerAfDvpMatrix,
   type SoccerAfDvpTimeframe,
 } from '@/lib/soccer/clubCache';
+import { isPastDeadline } from '@/lib/soccer/warmPacing';
 import { buildSoccerLeagueDvpMatrixFromAf, loadSoccerAfDvpRows } from '@/lib/soccerDvp';
 
 export const SOCCER_DVP_WARM_TIMEFRAMES: SoccerAfDvpTimeframe[] = ['season', 'last10', 'last5'];
@@ -23,6 +24,8 @@ export type SoccerDvpWarmOptions = {
   yearsBack?: number | null;
   timeframes?: SoccerAfDvpTimeframe[] | null;
   force?: boolean;
+  /** Epoch ms after which no new league is started. */
+  deadlineAt?: number | null;
 };
 
 export type SoccerDvpWarmSlotResult = {
@@ -154,6 +157,7 @@ export async function warmSoccerDvpStats(
 
   for (const season of seasons) {
     for (const league of leagues) {
+      if (isPastDeadline(options.deadlineAt)) break;
       // Lazy so a fully warm league reads no player logs. Never share across jobs.
       const inputs = {};
       for (const timeframe of uniqueTimeframes) {
